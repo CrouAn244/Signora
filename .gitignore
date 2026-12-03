@@ -1,0 +1,66 @@
+quy-tac.md
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Đóng gói .exe
+build/
+dist/
+*.spec.bak
+
+# Secret và cấu hình máy
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Dữ liệu, video, keypoint, checkpoint: luôn ngoài Git (manifest nhỏ thì đặt trong configs/ hoặc data_manifests/)
+/data/
+*.zip
+*.7z
+*.tar
+*.tar.gz
+*.mp4
+*.webm
+*.avi
+*.mov
+*.mkv
+*.npy
+*.npz
+*.h5
+*.hdf5
+*.parquet
+*.pt
+*.pth
+*.ckpt
+*.onnx
+*.safetensors
+*.joblib
+*.pkl
+*.task
+*.tflite
+
+# Artifact MLflow, DVC, log
+mlruns/
+mlartifacts/
+.dvc/cache/
+.dvc/tmp/
+/outputs/
+/logs/
+*.log
+
+# Editor, hệ điều hành
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
