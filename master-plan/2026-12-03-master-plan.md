@@ -308,7 +308,7 @@ Nếu M3 trễ hoặc số đo vượt khả năng, ghi nguyên nhân/ETA, ưu t
 
 ## 8. Quy trình làm việc
 
-- Theo `CLAUDE.md`: người dùng duyệt plan trước code, mỗi task worktree từ `develop`, agy code theo TDD, Codex review, Opus xác minh. Tối đa 3 vòng mỗi giai đoạn; merge `develop` mới nhất vào nhánh task, review toàn nhánh và lưu SHA/lệnh/exit code. Tuần 5 rà release tích hợp, tuần 6 cổng cuối trên SHA phát hành.
+- Theo `CLAUDE.md`: người dùng duyệt plan trước code, mỗi task worktree từ `develop`, Codex code (`gpt-6.1-sol`, medium; thay agy từ 04/12/2026) theo TDD, Codex review, Opus xác minh. Tối đa 3 vòng mỗi giai đoạn; merge `develop` mới nhất vào nhánh task, review toàn nhánh và lưu SHA/lệnh/exit code. Tuần 5 rà release tích hợp, tuần 6 cổng cuối trên SHA phát hành.
 - Không chạy trích keypoint/train song song với agent code hoặc Codex trên laptop A (GPU 8 GB, RAM). Lịch chạy máy nặng: ban đêm.
 - B kiểm dev/CI bằng fixture tổng hợp và nhận bundle theo S08/D11. Q2 cho phép A chép một số clip VieSign vào thư mục riêng ngoài Git trên máy B. Smoke thủ công được phép có thể trích điểm trong bộ nhớ; keypoint người thật không được bàn giao, lưu trong fixture, log hoặc upload. A chạy nghiệm thu thực trên dữ liệu được phép và chia sẻ kết quả tổng hợp. Ngoại lệ mục 0.3 chỉ cho ảnh 2D đã lọc ở S36; B không nhận file keypoint số/caches người thật.
 - Đồng bộ: cập nhật Trello mỗi tối; họp ngắn 15 phút thứ Hai và thứ Năm (xem tiến độ theo bảng mục 7, chuyển việc nếu lệch).
