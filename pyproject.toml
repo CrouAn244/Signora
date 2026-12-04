@@ -1,0 +1,71 @@
+[build-system]
+requires = ["uv_build==0.13.6"]
+build-backend = "uv_build"
+
+[project]
+name = "signora"
+version = "0.1.0"
+requires-python = ">=3.12,<3.13"
+dependencies = ["numpy==2.5.5", "pydantic==2.14.4"]
+
+[dependency-groups]
+dev = ["ruff==0.17.6", "mypy==2.4.1", "pytest==9.2.0"]
+app = [
+  "pyside6==6.12.1; sys_platform == 'win32'",
+  "mediapipe==1.2.3; sys_platform == 'win32'",
+  "opencv-contrib-python==5.1.0.95; sys_platform == 'win32'",
+]
+infer = [
+  "torch==2.11.0+cu128; sys_platform == 'win32'",
+  "torch==2.11.0+cpu; sys_platform == 'linux'",
+  "scikit-learn==1.9.1",
+]
+api = [{include-group = "infer"}, "fastapi==0.165.0", "uvicorn"]
+ml = [{include-group = "infer"}]
+
+[tool.uv]
+default-groups = ["dev"]
+environments = [
+  "sys_platform == 'win32' and platform_machine == 'AMD64'",
+  "sys_platform == 'linux' and platform_machine == 'x86_64'",
+]
+required-environments = [
+  "sys_platform == 'win32' and platform_machine == 'AMD64'",
+  "sys_platform == 'linux' and platform_machine == 'x86_64'",
+]
+
+[tool.uv.sources]
+torch = [
+  {index = "pytorch-cu128", marker = "sys_platform == 'win32'"},
+  {index = "pytorch-cpu", marker = "sys_platform == 'linux'"},
+]
+
+[[tool.uv.index]]
+name = "pytorch-cu128"
+url = "https://download.pytorch.org/whl/cu128"
+explicit = true
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+files = ["src", "tests", "scripts"]
+
+[[tool.mypy.overrides]]
+module = ["cv2", "mediapipe.tasks.python.vision", "PySide6", "sklearn", "torch", "fastapi", "uvicorn"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--strict-markers"
