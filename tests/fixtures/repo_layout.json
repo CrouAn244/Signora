@@ -1,0 +1,21 @@
+[
+  "pyproject.toml",
+  "uv.lock",
+  ".python-version",
+  "src/signora",
+  "src/signora/keypoints",
+  "src/signora/contracts",
+  "src/signora/features",
+  "src/signora/segmentation",
+  "src/signora/retrieval",
+  "src/signora/bundle",
+  "ml",
+  "services/api",
+  "apps/desktop",
+  "infra",
+  "scripts",
+  "manifests",
+  "releases",
+  "tests",
+  "docs"
+]
