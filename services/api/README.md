@@ -9,6 +9,7 @@ Chạy local: đặt `SIGNORA_BUNDLE_DIR` (thư mục bundle) rồi `python -m s
 | `GET /readyz` | Bundle đã chạy thử suy luận + PostgreSQL có pgvector và đủ migration; hỏng thì 503 |
 | `GET /v1/version` | `VersionInfo` của bundle đang phục vụ |
 | `POST /v1/recognize` | Một đoạn `KeypointSequence`, tối đa 900 frame / 2 MB |
+| `WS /v1/stream` | Chuỗi có khoảng nghỉ; quy tắc phía server ở đầu `stream.py` |
 | `GET /metrics` | Prometheus |
 
 Bundle nạp một lần lúc khởi động và không đổi tới khi tiến trình dừng. Bundle hỏng thì API vẫn lên

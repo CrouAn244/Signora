@@ -5,7 +5,7 @@ from collections.abc import AsyncIterator, Callable, Iterable
 from contextlib import asynccontextmanager
 from uuid import uuid4
 
-from fastapi import APIRouter, FastAPI, Request, Response
+from fastapi import APIRouter, FastAPI, Request, Response, WebSocket
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
@@ -19,6 +19,7 @@ from services.api.gate import Gate
 from services.api.logs import log
 from services.api.metrics import Metrics
 from services.api.settings import Settings
+from services.api.stream import StreamConnection, StreamLimits
 from signora.contracts.interfaces import Recognizer
 from signora.contracts.results import (
     API_VERSION,
@@ -52,6 +53,7 @@ def create_app(
     checks: kiểm phụ thuộc ngoài bundle (database...), gọi trong threadpool ở mỗi lần /readyz.
     """
     metrics = Metrics()
+    limits = StreamLimits()
     engine: Engine | None = None
     problem: str | None = bundle_error or "chưa cấu hình bundle"
     if recognizer is not None:
@@ -180,6 +182,11 @@ def create_app(
             )
         finally:
             pending -= 1
+
+    @app.websocket("/v1/stream")
+    async def stream(ws: WebSocket) -> None:
+        ready = engine if problem is None else None
+        await StreamConnection(ws, ready, settings, metrics, limits).run()
 
     for router in routers:
         app.include_router(router)
