@@ -15,7 +15,7 @@ from pathlib import Path
 from statistics import median
 
 from ml.sequences.annotations import Annotation, AnnotationError, Mark, read_annotations
-from ml.sequences.metrics import TOLERANCE_MS
+from ml.sequences.manifest import TOLERANCE_MS
 
 REVIEW_MS = 150  # docs/data/pause-recording.md: lệch quá mức này thì hai người nên xem lại
 SIDES = ("Bắt đầu", "Kết thúc")
