@@ -21,6 +21,7 @@ STATUS = {
     ApiState.CHECKING: ("Đang kiểm tra API", "wait"),
     ApiState.READY: ("API sẵn sàng", "ok"),
     ApiState.OFFLINE: ("Chưa có API", "bad"),
+    ApiState.NO_MODEL: ("API chưa có mô hình", "wait"),
     ApiState.INCOMPATIBLE: ("API không tương thích", "bad"),
 }
 

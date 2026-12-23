@@ -62,6 +62,7 @@ class ApiState(StrEnum):
     CHECKING = "checking"
     READY = "ready"
     OFFLINE = "offline"  # tự thử lại
+    NO_MODEL = "no_model"  # API chạy nhưng chưa có bundle: vẫn tra cứu được, tự thử lại
     INCOMPATIBLE = "incompatible"  # người dùng phải cập nhật
 
 
@@ -87,15 +88,22 @@ class AppContext(QObject):
     def ready(self) -> bool:
         return self.state is ApiState.READY
 
+    @property
+    def lookup_ready(self) -> bool:
+        """Tra cứu không dùng mô hình hay extractor, chỉ cần API nhận phiên bản client này."""
+        if self.state is ApiState.INCOMPATIBLE and self.version is not None:
+            return CLIENT_VERSION in self.version.supported_client_versions
+        return self.state in (ApiState.READY, ApiState.NO_MODEL)
+
     def run(self, work: Coroutine[Any, Any, Any]) -> NetTask:
         return NetTask(self.network, work, self)
 
     def check_api(self, *, quiet: bool = False) -> None:
-        """quiet: kiểm ngầm, chỉ đổi trạng thái khi có kết quả."""
+        """quiet: kiểm ngầm, giữ trạng thái cũ tới khi có kết quả. Tự thử lại luôn là kiểm ngầm."""
         self._retry.stop()
         if self._task:
             self._task.cancel()
-        if not quiet and self.state is not ApiState.OFFLINE:  # tự thử lại thì giữ thông báo lỗi
+        if not quiet and self.state not in (ApiState.OFFLINE, ApiState.NO_MODEL):
             self._set(ApiState.CHECKING)
         self._task = self.run(self.client.version())
         self._task.done.connect(self._on_version)
@@ -119,6 +127,9 @@ class AppContext(QObject):
 
     def close(self) -> None:
         self._retry.stop()
+        if self._task:  # để lỗi do đóng kết nối không bị hiểu là API mất và hẹn thử lại
+            self._task.cancel()
+            self._task = None
         with suppress(Exception):
             self.network.submit(self.client.aclose()).result(2)
         self.network.close()
@@ -138,7 +149,9 @@ class AppContext(QObject):
     def _on_failed(self, error: ClientError) -> None:
         self._task = None
         self.version = None
-        self._set(ApiState.OFFLINE, error.message + " Đang tự thử lại.")
+        waiting = error.code is ErrorCode.NOT_READY
+        state = ApiState.NO_MODEL if waiting else ApiState.OFFLINE
+        self._set(state, error.message + " Đang tự thử lại.")
         self._retry.start()
 
     def _set(self, state: ApiState, problem: str = "") -> None:

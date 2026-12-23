@@ -104,6 +104,8 @@ class Script:
     recognize: Callable[[KeypointSequence], SegmentResult] = lambda _: segment(["cảm ơn", "chào"])
     lookup: Callable[[LookupRequest], LookupResponse] | None = None
     media: dict[str, tuple[str, bytes]] = field(default_factory=dict)
+    has_model: bool = True
+    version_delay_s: float = 0.0
     error: tuple[int, ApiError] | None = None  # áp cho mọi route REST trừ version
     delay_s: float = 0.0
     # Luồng: cứ frames_per_segment frame thì chốt từ kế tiếp trong stream_words.
@@ -139,6 +141,9 @@ def create_fake_app(script: Script) -> FastAPI:
 
     @app.get("/v1/version")
     def version() -> VersionInfo:
+        time.sleep(script.version_delay_s)
+        if not script.has_model:
+            raise _Failure(503, ApiError(code=ErrorCode.NOT_READY, message="chưa có bundle"))
         return script.version
 
     @app.post("/v1/recognize")

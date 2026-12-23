@@ -134,6 +134,8 @@ class CapturePanel(QWidget):
         self.preview.set_overlay(countdown=self._left, recording=active)
         if self._context.state is ApiState.INCOMPATIBLE:
             hint = "API không cùng phiên bản với app nên nhận diện bị khoá."
+        elif self._context.state is ApiState.NO_MODEL:
+            hint = "API chưa nạp mô hình nên chưa nhận diện được. Tab Tra cứu vẫn dùng được."
         elif not self._context.ready:
             hint = "Chưa kết nối được API nên chưa nhận diện được."
         elif self._camera.state is not CameraState.ON:

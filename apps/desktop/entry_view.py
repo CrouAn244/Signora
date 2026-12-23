@@ -16,8 +16,10 @@ NO_CLIP = "Ký hiệu này chưa có clip được phép phát. Thông tin tra c
 NO_REGION = "nguồn không ghi vùng"
 
 
-def variant_name(index: int, entry: Entry) -> str:
-    return f"Biến thể {index + 1}: {entry.region or NO_REGION}"
+def variant_name(index: int, entry: Entry, label_vi: str) -> str:
+    """Nhãn của clip chỉ ghi khi khác nhãn chung của thẻ, ví dụ hai nghĩa của cùng một chữ."""
+    sense = "" if entry.label_vi == label_vi else f"{entry.label_vi}, "
+    return f"Biến thể {index + 1}: {sense}{entry.region or NO_REGION}"
 
 
 class VariantBox(QComboBox):
@@ -157,7 +159,8 @@ class EntryView(QWidget):
         self._variants = list(match.variants)
         self.variants.blockSignals(True)
         self.variants.clear()
-        self.variants.addItems([variant_name(i, e) for i, e in enumerate(self._variants)])
+        names = [variant_name(i, e, match.label_vi) for i, e in enumerate(self._variants)]
+        self.variants.addItems(names)
         self.variants.blockSignals(False)
         self.variants.setEnabled(len(self._variants) > 1)
         self._on_variant(0)

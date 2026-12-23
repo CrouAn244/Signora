@@ -30,6 +30,7 @@ from apps.desktop.highlight import (
 from apps.desktop.net import ClientError
 from apps.desktop.widgets import button, clear_layout, label, named, set_state
 from signora.contracts.lookup import MAX_LOOKUP_TEXT, LookupResponse, Match
+from signora.contracts.results import ErrorCode
 
 KIND_NAMES = {
     "exact": "khớp từ điển",
@@ -198,15 +199,14 @@ class LookupTab(QWidget):
 
     def _refresh_button(self) -> None:
         text = self.query.toPlainText()
-        # Tra cứu không dùng extractor, nhưng client lệch phiên bản thì vẫn phải khoá.
-        reachable = self._context.ready
+        reachable = self._context.lookup_ready
         fits = len(text) <= MAX_LOOKUP_TEXT
         self.go.setEnabled(bool(text.strip()) and fits and reachable and self._task is None)
         if not fits:
             self._say(f"Văn bản dài quá {MAX_LOOKUP_TEXT} ký tự.", "error")
         elif self._context.state is ApiState.OFFLINE:
             self._say("Chưa kết nối được API nên chưa tra cứu được.", "error")
-        elif self._context.state is ApiState.INCOMPATIBLE:
+        elif self._context.state is ApiState.INCOMPATIBLE and not reachable:
             self._say("API không cùng phiên bản với app nên tra cứu bị khoá.", "error")
 
     def _on_response(self, response: LookupResponse) -> None:
@@ -232,7 +232,9 @@ class LookupTab(QWidget):
     def _on_failed(self, error: ClientError) -> None:
         self._task = None
         self._context.report(error)
-        self._say(error.message, "error")
+        waiting = error.code is ErrorCode.NOT_READY
+        text = "Danh mục tra cứu chưa sẵn sàng. Hãy thử lại sau vài giây."
+        self._say(text if waiting else error.message, "error")
         self._refresh_button()
 
     def _refresh(self) -> None:

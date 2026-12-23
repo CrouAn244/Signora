@@ -585,6 +585,32 @@ def test_semantic_candidate_needs_confirmation(app: App) -> None:
     assert tab.current is None and "1 đoạn chưa hỗ trợ" in tab.status.text()
 
 
+@pytest.mark.parametrize("extractor_only", [True, False])
+def test_lookup_works_without_usable_model(app: App, extractor_only: bool) -> None:
+    app.until(lambda: app.window.context.ready)
+    if extractor_only:
+        app.api.script.version = version_info(extractor_version="khac")
+        state = ApiState.INCOMPATIBLE
+    else:
+        app.api.script.has_model = False
+        state = ApiState.NO_MODEL
+    app.window.context.check_api()
+    app.until(lambda: app.window.context.state is state)
+    app.window.tabs.setCurrentIndex(2)
+    serve(app, lambda t: [found(t, "mẹ", entry("mẹ"))])
+    search(app, "mẹ")
+    assert app.window.lookup.entry.word.text() == "mẹ"
+
+
+def test_lookup_locked_when_client_is_too_old(app: App) -> None:
+    app.until(lambda: app.window.context.ready)
+    app.api.script.version = version_info(supported_client_versions=["9.0"])
+    app.window.context.check_api()
+    app.until(lambda: app.window.context.state is ApiState.INCOMPATIBLE)
+    app.window.lookup.query.setPlainText("mẹ")
+    assert not app.window.lookup.go.isEnabled()
+
+
 def test_editing_text_clears_stale_results(app: App) -> None:
     app.ready(2, camera=False)
     serve(app, lambda t: [found(t, "mẹ", entry("mẹ"))])
@@ -604,6 +630,7 @@ def test_variant_choice_plays_its_own_clip(app: App, suffix: str) -> None:
     assert view.media.currentWidget() is view.message and "chưa có clip" in view.message.text()
     assert "VieSign" in view.source.text() and "chưa xác minh" in view.rights.text()
     assert view.variants.itemText(0) == "Biến thể 1: nguồn không ghi vùng"
+    assert view.variants.itemText(1) == "Biến thể 2: mẹ 2, Hà Nội"
     view.variants.setCurrentIndex(1)
     app.until(lambda: view.player.frames_shown > 3)
     assert view.media.currentWidget() is view.player
@@ -708,6 +735,18 @@ def test_player_clear_releases_clip(qtbot: Any) -> None:
 
 
 # Đóng app
+
+
+def test_closing_during_version_check_does_not_restart_it(
+    qtbot: Any, api: FakeApi, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("apps.desktop.context.RETRY_MS", 50)
+    api.script.version_delay_s = 0.5
+    app = App(qtbot, api)
+    qtbot.wait(100)
+    app.window.close()
+    qtbot.wait(300)  # kiểm lại sau khi luồng mạng đã đóng sẽ ném lỗi trong vòng lặp Qt
+    assert app.window.clean and app.window.context.state is ApiState.CHECKING
 
 
 def test_close_in_the_middle_of_everything(qtbot: Any, api: FakeApi) -> None:
