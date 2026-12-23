@@ -1,6 +1,6 @@
 # Kiến trúc hệ thống
 
-Cập nhật 24/12/2026, theo mã trên `develop` và các nhánh `feat/sn-011-ml`, `feat/sn-013-api`, `feat/sn-014-desktop`, `feat/sn-021-retrieval`. Phần `infra/`, CI mở rộng, CD và đóng gói `.exe` mô tả theo bản đang hoàn thiện, chưa commit lúc viết. Trạng thái từng phần: [report/huong-phat-trien.md](report/huong-phat-trien.md).
+Cập nhật 24/12/2026, theo mã trên `develop` (`8509ed5`) và nhánh `feat/sn-021-retrieval` (tra cứu, chưa gộp). Trạng thái từng phần: [report/huong-phat-trien.md](report/huong-phat-trien.md).
 
 ## 1. Toàn cảnh
 
