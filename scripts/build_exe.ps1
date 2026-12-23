@@ -1,6 +1,9 @@
 ﻿<#
 .SYNOPSIS
-  Đóng gói app desktop thành thư mục onedir rồi tự kiểm trong thư mục có dấu.
+  Đóng gói app desktop thành thư mục onedir, tự kiểm trong thư mục có dấu rồi nén thành client của release.
+.DESCRIPTION
+  Tự kiểm đạt thì xuất Signora-<12 ký tự đầu của SHA>.zip và .zip.sha256 vào OutDir. Mã chưa commit thì tên tệp và
+  build-info.json có hậu tố -dirty, release_manifest.py và deploy.ps1 từ chối bản đó. -SkipSmoke không xuất .zip.
 .EXAMPLE
   powershell -File scripts/build_exe.ps1 -Python .venv/Scripts/python.exe -Model D:/models/holistic_landmarker.task
 #>
@@ -37,11 +40,16 @@ function Get-Sha256([string]$Path) {
   finally { $stream.Dispose(); $hasher.Dispose() }
 }
 
+if ($SourceSha -match "^[0-9a-f]{40}$") { throw "SHA phát hành chỉ lấy từ Git; -SourceSha dành cho bản thử, cần có hậu tố" }
 if (-not $SourceSha) {
   $SourceSha = Invoke-Checked { git -C $Root rev-parse HEAD } "git rev-parse"
-  if (git -C $Root status --porcelain -- apps src scripts pyproject.toml uv.lock) { $SourceSha += "-dirty" }
+  if (Invoke-Checked { git -C $Root status --porcelain -- apps src scripts pyproject.toml uv.lock } "git status") { $SourceSha += "-dirty" }
 }
 if (-not $BuildId) { $BuildId = (Get-Date).ToUniversalTime().ToString("yyyyMMdd-HHmmss") }
+
+# Xoá tệp .zip cũ của cùng mã ngay từ đầu: lượt này lỗi giữa chừng thì không để lại bản chưa tự kiểm.
+$Zip = Join-Path $OutDir ("Signora-{0}.zip" -f ($SourceSha -replace "^([0-9a-f]{12})[0-9a-f]{28}", '$1'))
+foreach ($Old in $Zip, "$Zip.sha256") { if (Test-Path -LiteralPath $Old) { Remove-Item -LiteralPath $Old } }
 
 $env:PYTHONPATH = "$Root\src;$Root"
 $env:PYTHONUTF8 = "1"
@@ -111,3 +119,9 @@ Copy-Item $Report (Join-Path $OutDir "smoke-report.json") -Force
 Remove-Item -Recurse -Force $Trial
 if (-not $Result.ok -or $Process.ExitCode -ne 0) { throw "Tự kiểm bản đóng gói không đạt" }
 Write-Host "Tự kiểm đạt."
+
+# Không dùng Compress-Archive: bản đi kèm 5.1 ghi tên tệp trong .zip bằng "\".
+Invoke-Checked { & $Python -m zipfile -c $Zip $App } "Nén client"
+$ZipSha = Get-Sha256 $Zip
+[IO.File]::WriteAllText("$Zip.sha256", "$ZipSha  $(Split-Path -Leaf $Zip)`n")
+Write-Host ("Client {0}: {1:N0} MB, SHA-256 {2}" -f $Zip, ((Get-Item -LiteralPath $Zip).Length / 1MB), $ZipSha)

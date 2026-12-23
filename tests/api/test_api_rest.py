@@ -1,9 +1,11 @@
 import io
 import json
 import logging
+import re
 import socket
 import sys
 import threading
+from base64 import b64encode
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
@@ -19,7 +21,7 @@ from services.api.app import create_app
 from services.api.logs import JsonFormatter
 from services.api.settings import Settings
 from signora.contracts.results import ApiError, ErrorCode, SegmentResult, VersionInfo
-from signora.contracts.sequence import MAX_REST_BODY_BYTES, MAX_REST_FRAMES
+from signora.contracts.sequence import MAX_REST_BODY_BYTES, MAX_REST_FRAMES, KeypointSequence
 from tests.api.support import (
     EXTRACTOR,
     FakeRecognizer,
@@ -106,6 +108,16 @@ def test_missing_frames_counted_within_segment_only() -> None:
         (lambda b: b.update(extractor_version="khac"), 409, ErrorCode.INCOMPATIBLE),
         (lambda b: b.update(schema_version="kp-v2"), 422, ErrorCode.INVALID_PAYLOAD),
         (lambda b: b["frames"][1].update(points_b64="!!"), 422, ErrorCode.INVALID_PAYLOAD),
+        (
+            lambda b: b["frames"][1].update(points_b64=b64encode(b"\0" * 803).decode()),
+            422,
+            ErrorCode.INVALID_PAYLOAD,
+        ),
+        (
+            lambda b: b["frames"][1].update(points_b64=b["frames"][1]["points_b64"] + "="),
+            422,
+            ErrorCode.INVALID_PAYLOAD,
+        ),
         (lambda b: b["frames"].reverse(), 422, ErrorCode.INVALID_PAYLOAD),
         (lambda b: b.update(frames=[]), 422, ErrorCode.INVALID_PAYLOAD),
         (
@@ -123,6 +135,28 @@ def test_bad_payload_rejected(mutate: Any, status: int, code: ErrorCode) -> None
         warm = len(recognizer.seen)
         assert error_of(client.post("/v1/recognize", json=body), status).code is code
     assert len(recognizer.seen) == warm
+
+
+def test_openapi_describes_recognize_body_and_errors() -> None:
+    app = make_app()
+    with client_for(app) as client:
+        document = client.get("/openapi.json").json()
+        assert document == client.get("/openapi.json").json()
+    operation = document["paths"]["/v1/recognize"]["post"]
+    body = operation["requestBody"]
+    reference = body["content"]["application/json"]["schema"]["$ref"]
+    assert body["required"] and reference == "#/components/schemas/KeypointSequence"
+    schemas = document["components"]["schemas"]
+    expected = KeypointSequence.model_json_schema()
+    assert schemas["KeypointSequence"]["required"] == expected["required"]
+    assert schemas["KeypointSequence"]["properties"]["frames"]["maxItems"] == MAX_REST_FRAMES
+    assert schemas["Frame"] == expected["$defs"]["Frame"]
+    for item in re.findall(r'"\$ref": "([^"]+)"', json.dumps(document)):
+        prefix, _, name = item.rpartition("/")
+        assert prefix == "#/components/schemas" and name in schemas, item
+    failure = operation["responses"]["default"]["content"]["application/json"]["schema"]
+    assert failure == {"$ref": "#/components/schemas/ApiError"}
+    assert "HTTPValidationError" not in schemas
 
 
 @pytest.mark.parametrize("body", [b"", b"{", b"[1]", b"\xff\xfe", b"[" * 100_000])

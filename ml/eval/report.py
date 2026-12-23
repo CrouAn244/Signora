@@ -48,13 +48,23 @@ def _evaluation(vocabulary: str, runs: Sequence[dict[str, Any]]) -> list[str]:
         "",
     ]
     lines += _table(
-        ["Phương pháp", "Seed", "Macro-F1", "Top-1", "Clip hỏng", "Train (s)", "VRAM đỉnh (MB)"],
+        [
+            "Phương pháp",
+            "Seed",
+            "Macro-F1",
+            "Top-1",
+            "Top-3",
+            "Clip hỏng",
+            "Train (s)",
+            "VRAM đỉnh (MB)",
+        ],
         (
             [
                 NAMES[kind],
                 _seeds(kind, items),
                 _spread([run["metrics"]["macro_f1"] for run in items]),
                 _spread([run["metrics"]["top1"] for run in items]),
+                _spread([run["metrics"]["top3"] for run in items]),
                 items[0]["metrics"]["invalid"],
                 _spread([run["fit"]["seconds"] for run in items], 0),
                 _spread([run["fit"]["peak_vram_mb"] for run in items], 0),
@@ -68,6 +78,24 @@ def _evaluation(vocabulary: str, runs: Sequence[dict[str, Any]]) -> list[str]:
         "Từ chối ngoài vocab tại ngưỡng đã khoá trên validation:",
         "",
         *_rejection(runs),
+        *_signers(runs),
+    ]
+
+
+def _signers(runs: Sequence[dict[str, Any]]) -> list[str]:
+    """Mọi run của một vocab chấm cùng clip nên số clip, số lớp lấy từ run đầu."""
+    groups = _by_kind(runs)
+    rows = []
+    for i, first in enumerate(runs[0]["per_signer"]):
+        cells = [_spread([run["per_signer"][i]["top1"] for run in items]) for _, items in groups]
+        rows.append([first["signer"], first["clips"], first["classes"], *cells])
+    return [
+        "Top-1 theo từng người test (mã người trong manifest):",
+        "",
+        *_table(["Người", "Clip", "Lớp", *(NAMES[kind] for kind, _ in groups)], rows),
+        "",
+        "Người có ít clip thì một clip đã làm Top-1 đổi nhiều; đọc cùng cột Clip.",
+        "",
     ]
 
 
@@ -112,16 +140,18 @@ def _app(runs: Sequence[dict[str, Any]]) -> list[str]:
                 part["signers"],
                 _spread([part["macro_f1"]]),
                 _spread([part["top1"]]),
+                _spread([part["top3"]]),
                 ", ".join(part["labels_without_test"]) or "không",
             ]
             for tier, part in run["tiers"].items()
         ]
-        header = ["Nhóm", "Lớp có test", "Clip", "Người", "Macro-F1", "Top-1", "Lớp không có test"]
+        header = ["Nhóm", "Lớp có test", "Clip", "Người", "Macro-F1", "Top-1", "Top-3"]
+        header.append("Lớp không có test")
         lines += [
             f"Bundle `{run['run']}` ({NAMES[run['kind']]}), ngưỡng: {run['threshold_source']}."
         ]
         lines += ["", *_table(header, rows), ""]
-    return [*lines, *_rejection(runs)]
+    return [*lines, *_rejection(runs), *_signers(runs)]
 
 
 def render_markdown(output: dict[str, Any]) -> str:
@@ -180,6 +210,6 @@ def write_reports(output: dict[str, Any], directory: Path) -> None:
             for run in runs
         ],
     )
-    for name in ("per_class", "confusion"):
+    for name in ("per_class", "per_signer", "confusion"):
         rows = [{"run": run["run"], **row} for run in runs for row in run[name]]
         _write_csv(directory / f"{name}.csv", rows)

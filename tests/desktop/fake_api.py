@@ -189,6 +189,7 @@ async def _serve(socket: WebSocket, script: Script) -> None:
         await socket.send_text(
             Incompatible(version=script.version, reasons=reasons).model_dump_json()
         )
+        await socket.close(1008)
         return
     await socket.send_text(HelloAck(version=script.version).model_dump_json())
     session, frames, segments, first_t = "", 0, 0, 0
@@ -205,6 +206,9 @@ async def _serve(socket: WebSocket, script: Script) -> None:
                 if script.fatal:
                     error = ApiError(code=script.fatal, message="lỗi giả")
                     await socket.send_text(ErrorEvent(fatal=True, error=error).model_dump_json())
+                    # Như API thật: thiếu khung đóng thì uvicorn cắt TCP khi client còn đang gửi,
+                    # và lý do lỗi có thể mất trước khi client kịp đọc.
+                    await socket.close(1008)
                     return
                 if script.session_error:
                     error = ApiError(code=script.session_error, message="lỗi giả")

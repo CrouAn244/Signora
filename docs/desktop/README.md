@@ -19,7 +19,7 @@ uv sync --no-default-groups --group app --group build
 powershell -File scripts/build_exe.ps1 -Python .venv\Scripts\python.exe -Model D:\models\holistic_landmarker.task
 ```
 
-Script kiểm SHA-256 của model, tạo `dist/Signora/` (phát hành cả thư mục), quét tệp cấm (trọng số, video, dữ liệu, secret), ghi `SHA256SUMS`, rồi chạy `Signora.exe --smoke` từ một thư mục có dấu với `PATH` chỉ còn Windows và không có biến `PYTHON*`. Kết quả nằm ở `dist/smoke-report.json`. Đặt `SIGNORA_API_URL` trước khi chạy script thì tự kiểm gọi cả REST và WebSocket của API đó.
+Script kiểm SHA-256 của model, tạo `dist/Signora/` (phát hành cả thư mục), quét tệp cấm (trọng số, video, dữ liệu, secret), ghi `SHA256SUMS`, rồi chạy `Signora.exe --smoke` từ một thư mục có dấu với `PATH` chỉ còn Windows và không có biến `PYTHON*`. Kết quả nằm ở `dist/smoke-report.json`. Tự kiểm đạt thì script nén cả thư mục thành `dist/Signora-<12 ký tự đầu của SHA>.zip` kèm `.zip.sha256`, là client để ghim vào release (`docs/ops/cd-rollback.md`). Còn thay đổi chưa commit thì tên và `build-info.json` có hậu tố `-dirty`, release không nhận. Đặt `SIGNORA_API_URL` trước khi chạy script thì tự kiểm gọi cả REST và WebSocket của API đó.
 
 ## Khi có sự cố
 

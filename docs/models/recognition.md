@@ -72,6 +72,11 @@ python -m ml.eval.freeze
 python -m ml.eval.score_test
 ```
 
+Bảng test ngoài macro-F1 và Top-1 còn có hai chỉ số báo cáo thêm, chốt trước khi freeze. Chúng không tham gia chọn mô hình, ngưỡng hay run:
+
+- **Top-3**: nhãn đúng nằm trong ba nhãn điểm cao nhất, lấy từ chính `predict()` của API. Không xét ngưỡng từ chối. Clip bị pipeline từ chối tính là sai, như Top-1.
+- **Theo từng người test**: số clip, số lớp có mẫu, số clip hỏng, số đúng và Top-1 (`per_signer.csv` và bảng trong `tables.md`). Người ghi bằng mã trong manifest. Số clip mỗi người chênh nhau nhiều, nên luôn đọc Top-1 cùng số clip.
+
 Thêm `--synthetic` vào cả ba lệnh để chạy thử trên dữ liệu tổng hợp ở thư mục riêng. Lệnh 1 dừng lúc nào cũng chạy tiếp được. Sau freeze, thư mục kết quả không nhận thêm run. Mỗi lần chấm test ghi một dòng vào `test-access.jsonl`.
 
 MLflow lấy URI từ `MLFLOW_TRACKING_URI`, mặc định sqlite ở `D:/signora-derived/mlflow`. Registry tách `signora-eval-subset`, `signora-eval-447`, `signora-app-demo`.

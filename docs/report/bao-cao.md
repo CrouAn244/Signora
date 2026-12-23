@@ -14,13 +14,13 @@
 
 ## Tóm tắt
 
-Đề tài xây dựng một ứng dụng Windows có hai chức năng. Chức năng thứ nhất nhận diện từng ký hiệu trước camera và hiện từ tiếng Việt tương ứng. Chức năng thứ hai nhận văn bản tiếng Việt và tìm clip ký hiệu cho từng từ. Nhóm so sánh bốn phương pháp nhận diện (SVM, GRU, TCN, ST-GCN) trên bộ SI447 của VieSign-10K, trong đó người ở tập kiểm thử không xuất hiện khi huấn luyện.
+Đề tài xây dựng một ứng dụng Windows có hai chức năng. Chức năng thứ nhất nhận diện từng ký hiệu trước camera và hiện từ tiếng Việt tương ứng. Chức năng thứ hai nhận văn bản tiếng Việt và tìm clip ký hiệu cho từng từ. Nhóm so sánh bốn phương pháp nhận diện (SVM, GRU, TCN, ST-GCN) trên bộ SI447 của VieSign-10K [1], trong đó người ở tập kiểm thử không xuất hiện khi huấn luyện.
 
 Hệ thống nhận diện **từ riêng lẻ**. Chế độ chuỗi yêu cầu người dùng nghỉ giữa các từ, sau đó ghép từ bằng quy tắc. Đây không phải là dịch câu ký hiệu tự nhiên. Nhóm cũng chưa có người biết ngôn ngữ ký hiệu tham gia kiểm chứng.
 
 Kết quả chính: [CẦN ĐIỀN: hai đến ba câu, lấy từ `D:/signora-derived/runs/test/tables.md`].
 
-Báo cáo theo mười bước của quy trình khoa học dữ liệu ở chương 3 của học phần.
+Báo cáo theo mười bước của quy trình khoa học dữ liệu ở chương 3 của học phần [3].
 
 ---
 
@@ -57,7 +57,7 @@ Nhóm không đặt trước một con số độ chính xác, vì chưa có cơ
 
 Chiều ký hiệu sang chữ là **bài toán phân loại có từ chối**. Một đoạn video được đổi thành chuỗi toạ độ điểm mốc của thân và hai tay, rồi mô hình chọn một từ trong danh sách hoặc báo chưa chắc.
 
-Chiều chữ sang ký hiệu là **bài toán truy xuất thông tin**. Hệ thống khớp chính xác trước, sau đó mới gợi ý theo từ khoá (BM25) và theo nghĩa (embedding).
+Chiều chữ sang ký hiệu là **bài toán truy xuất thông tin**. Hệ thống khớp chính xác trước, sau đó mới gợi ý theo từ khoá (BM25 [13]) và theo nghĩa (embedding, mô hình E5 đa ngữ [14]).
 
 | Quyết định | Lý do | Đánh đổi |
 |---|---|---|
@@ -66,7 +66,7 @@ Chiều chữ sang ký hiệu là **bài toán truy xuất thông tin**. Hệ th
 | Chia dữ liệu theo người | Người dùng thật là người mô hình chưa gặp | Điểm thấp hơn cách chia ngẫu nhiên |
 | Chuỗi có khoảng nghỉ | Không có dữ liệu câu | Người dùng phải ra dấu chậm và có nghỉ |
 
-Bốn mô hình đại diện cho bốn cách nhìn dữ liệu: đặc trưng thống kê (SVM), thứ tự thời gian (GRU), mẫu cục bộ theo thời gian (TCN), quan hệ giữa các khớp (ST-GCN).
+Bốn mô hình đại diện cho bốn cách nhìn dữ liệu: đặc trưng thống kê (SVM [9]), thứ tự thời gian (GRU [10]), mẫu cục bộ theo thời gian (TCN [11]), quan hệ giữa các khớp (ST-GCN [12]).
 
 ## 3. Yêu cầu dữ liệu (Data requirements)
 
@@ -81,10 +81,10 @@ Bốn mô hình đại diện cho bốn cách nhìn dữ liệu: đặc trưng t
 
 ## 4. Thu thập dữ liệu (Data collection)
 
-Nhóm dùng bộ công khai **VieSign-10K** (Zenodo, record 23610105), video gốc từ YouTube và QIPEDC. Nhóm không quay thêm dữ liệu huấn luyện.
+Nhóm dùng bộ công khai **VieSign-10K** [1] (Zenodo, record 23610105), video gốc từ YouTube và QIPEDC [2]. Nhóm không quay thêm dữ liệu huấn luyện.
 
-- VSL400: đã xin quyền ngày 25/11/2026, chưa được duyệt, không dùng.
-- Multi-VSL: bản đầy đủ và điều khoản chưa công khai, không dùng.
+- VSL400 [4]: đã xin quyền ngày 25/11/2026, chưa được duyệt, không dùng.
+- Multi-VSL [5]: bản đầy đủ và điều khoản chưa công khai, không dùng.
 - Video tự quay của hai thành viên: chỉ để đo ranh giới khoảng nghỉ. **Chưa quay** (SN-029).
 
 Các tệp trong `data/` là bản gốc, chỉ đọc. Mã SHA-256 của từng tệp nằm trong `manifests/viesign/inventory.csv`.
@@ -144,7 +144,7 @@ Nhiều lớp là danh từ: đồ vật, con vật, món ăn. Video quay ổn �
 
 ### Trích điểm mốc
 
-MediaPipe Holistic 1.2.3 trích điểm từ từng frame. Mô hình dùng 67 điểm: 25 điểm thân và 21 điểm mỗi tay. Huấn luyện và ứng dụng gọi cùng một mã.
+MediaPipe [6] phiên bản 1.2.3, bộ Holistic Landmarker [7], [8], trích điểm từ từng frame. Mô hình dùng 67 điểm: 25 điểm thân và 21 điểm mỗi tay. Huấn luyện và ứng dụng gọi cùng một mã.
 
 | Chỉ số trên 56 clip train/validation (7.052 frame) | Giá trị |
 |---|---|
@@ -177,7 +177,7 @@ Giá trị thiếu chỉ được nội suy ở khoảng ngắn. Điền khoản
 | TCN | 5 khối tích chập giãn, 128 kênh | 3 seed |
 | ST-GCN nhỏ | 6 khối, 48 và 96 kênh, đồ thị 67 khớp | 3 seed |
 
-Cấu hình đầy đủ: `configs/experiment.json` và [recognition.md](../models/recognition.md).
+SVM dùng thư viện scikit-learn [17]; ba mạng viết bằng PyTorch [18]. Cấu hình đầy đủ: `configs/experiment.json` và [recognition.md](../models/recognition.md).
 
 ### Chống quá khớp
 
@@ -232,7 +232,7 @@ Nguồn: `D:/signora-derived/runs/test/tables.md` và `results.json`, sinh bởi
 
 Ba từ **bạn, muốn, ai không có clip test**, nên không có điểm. Từ **nhà** học từ một người duy nhất.
 
-Phân tích lỗi: [CẦN ĐIỀN: các cặp từ hay nhầm từ `D:/signora-derived/runs/test/confusion.csv`, lớp yếu từ `per_class.csv`]. Bộ chấm chưa tách kết quả theo từng người test, nên chưa trả lời được mô hình có kém hẳn với một người nào không.
+Phân tích lỗi: [CẦN ĐIỀN: các cặp từ hay nhầm từ `D:/signora-derived/runs/test/confusion.csv`, lớp yếu từ `per_class.csv`]. Kết quả theo từng người test nằm ở `per_signer.csv`: [CẦN ĐIỀN: mô hình có kém hẳn với người nào không].
 
 ### 8.2 Tách từ trong chuỗi
 
@@ -250,13 +250,21 @@ Nguồn: kết quả `python -m ml.sequences.evaluate --role test`, cấu hình 
 
 Bộ thử có 110 truy vấn, chia đôi thành phần chỉnh ngưỡng và phần kiểm thử. Truy vấn và đáp án mong đợi **do công cụ AI soạn, An chưa duyệt**. Bộ thử đo việc tra từ, không đo chất lượng dịch.
 
+Kết quả trên phần kiểm thử: 34 truy vấn khái niệm, 9 truy vấn ngoài danh mục.
+
 | Cách tìm | Top-1 | Recall@5 | Recall@5 sau ngưỡng | Từ chối đúng từ ngoài danh mục |
 |---|---|---|---|---|
-| Khớp từ điển | NOT VERIFIED | NOT VERIFIED | NOT VERIFIED | NOT VERIFIED |
-| BM25 | NOT VERIFIED | NOT VERIFIED | NOT VERIFIED | NOT VERIFIED |
-| Embedding (e5-small) | NOT VERIFIED | NOT VERIFIED | NOT VERIFIED | NOT VERIFIED |
+| Khớp từ điển | 10/34 | 10/34 | 10/34 | 9/9 |
+| BM25 (thư viện rank_bm25 [15]) | 24/34 | 26/34 | 23/34 | 9/9 |
+| Embedding (e5-small [14]) | 21/34 | 22/34 | 20/34 | 9/9 |
+| Dịch vụ, không embedding | 23/34 | không đo | 23/34 | 9/9 |
+| **Dịch vụ, có e5-small (đang dùng)** | **24/34** | không đo | **24/34** | 9/9 |
 
-Nguồn: `docs/retrieval/danh-gia-tra-cuu.md`, sinh từ `python -m ml.retrieval_eval.run --split test` (SN-021, chưa có lúc viết).
+Hai dòng dịch vụ là số của **lần chấm đầu tiên**. Lần chấm đó lộ một lỗi logic; sửa xong recall@5 của bản đang dùng là 25/34, nhưng số này không còn độc lập với tập kiểm thử nên không dùng làm kết quả.
+
+Embedding chỉ thêm được một truy vấn so với khi không dùng. Tập nhỏ, nên chưa kết luận được là embedding có ích. Điểm yếu rõ nhất là **từ đồng nghĩa: chỉ đúng 1/10**.
+
+Nguồn: `docs/retrieval/danh-gia-tra-cuu.md`, sinh từ `python -m ml.retrieval_eval.run --split test` (SN-021).
 
 ### 8.4 Độ trễ
 
@@ -267,7 +275,7 @@ Nguồn: `docs/retrieval/danh-gia-tra-cuu.md`, sinh từ `python -m ml.retrieval
 | Chuẩn hoá và suy luận | NOT VERIFIED | NOT VERIFIED |
 | Từ lúc nghỉ đến lúc hiện từ | NOT VERIFIED | NOT VERIFIED |
 
-Cách đo: máy cố định, một yêu cầu mỗi lần, có làm nóng, ít nhất 100 lượt. Tệp kết quả: [CẦN ĐIỀN: SN-028 chưa có script và tên tệp].
+Cách đo: máy cố định, một yêu cầu mỗi lần, có làm nóng, ít nhất 100 lượt. Script `scripts/measure_latency.py`, định nghĩa từng khâu ở `docs/ops/do-tre.md`. Mới có lượt chạy thử với hình và mô hình tổng hợp, không dùng làm kết quả. Tệp kết quả: [CẦN ĐIỀN: tên tệp đo chính thức trong `D:/signora-derived/latency/`].
 
 Số tham khảo khi chọn bộ trích điểm (SN-001, 12 clip, chạy một mình): Holistic trung vị 21,1 ms/frame, p95 25,6 ms. Đây không phải độ trễ của ứng dụng.
 
@@ -282,11 +290,15 @@ Số tham khảo khi chọn bộ trích điểm (SN-001, 12 clip, chạy một m
 
 ## 9. Triển khai (Deployment)
 
-Sơ đồ chi tiết: [architecture.md](../architecture.md).
+![Sơ đồ hệ thống: ứng dụng Windows gửi toạ độ và văn bản tới các dịch vụ trong Docker trên cùng máy](so-do-he-thong.png)
+
+*Sơ đồ hệ thống. Ứng dụng và dịch vụ chạy trên cùng một laptop, app chỉ gửi toạ độ và văn bản tới API.*
+
+Sơ đồ từng luồng: [architecture.md](../architecture.md).
 
 ### Ứng dụng
 
-Ứng dụng Windows viết bằng PySide6, có ba màn hình.
+Ứng dụng Windows viết bằng PySide6 [19], có ba màn hình.
 
 | Màn hình | Chức năng |
 |---|---|
@@ -302,16 +314,16 @@ Sơ đồ chi tiết: [architecture.md](../architecture.md).
 
 | Thành phần | Vai trò |
 |---|---|
-| FastAPI | Nhận toạ độ, suy luận, tra cứu, phát clip |
-| PostgreSQL + pgvector | Danh mục 7.664 clip và vector của nhãn |
-| MLflow | Lưu lần chạy và mô hình |
-| Prometheus, Grafana | Độ trễ, lỗi, tỷ lệ "chưa chắc" |
+| FastAPI [20] | Nhận toạ độ, suy luận, tra cứu, phát clip |
+| PostgreSQL [21] + pgvector [16] | Danh mục 7.664 clip và vector của nhãn |
+| MLflow [22] | Lưu lần chạy và mô hình |
+| Prometheus [23], Grafana [24] | Độ trễ, lỗi, tỷ lệ "chưa chắc" |
 
-Các dịch vụ chạy bằng Docker Compose, chỉ mở ở `127.0.0.1`.
+Các dịch vụ chạy bằng Docker Compose [25], chỉ mở ở `127.0.0.1`.
 
 ### CI/CD
 
-- **CI** trên GitHub Actions kiểm định dạng, kiểu và chạy test. Lần chạy xanh gần nhất ở commit `0c8dab4` (04/12/2026, run 47309241898). Các commit sau **chưa được đẩy lên nên chưa qua CI**.
+- **CI** trên GitHub Actions [26] kiểm định dạng, kiểu và chạy test trên Linux và Windows, kèm PostgreSQL thật. Lần chạy xanh gần nhất lúc viết: commit `6e0c90e` (24/12/2026, run 51422900228). Workflow đóng gói `.exe` cũng đã chạy đạt (run 51414834672).
 - **Triển khai** dùng `scripts/deploy.ps1`. Script kiểm mã hash của image và mô hình, chạy suy luận thử, và tự quay về bản trước khi lỗi.
 - **CD tự động** đã có workflow, nhưng runner **chưa bật**. Hiện triển khai bằng tay.
 
@@ -330,7 +342,7 @@ Nguồn: `D:/signora-derived/sn013/run4/state/deploy.log`. Triển khai với m�
 
 ### Bản `.exe`
 
-Bản đóng gói đã tự kiểm đạt trên máy phát triển, trong thư mục có dấu tiếng Việt và không có Python trong PATH: trích điểm, mở cửa sổ, phát bốn định dạng clip, gọi API giả (`D:/signora-derived/desktop-dist/smoke-report.json`). **NOT VERIFIED** trên máy Windows sạch và với người thật trước camera.
+Bản đóng gói bằng PyInstaller [27] đã tự kiểm đạt trên máy phát triển, trong thư mục có dấu tiếng Việt và không có Python trong PATH: trích điểm, mở cửa sổ, phát bốn định dạng clip, gọi API giả (`D:/signora-derived/desktop-dist/smoke-report.json`). **NOT VERIFIED** trên máy Windows sạch và với người thật trước camera.
 
 ## 10. Phản hồi (Feedback)
 
@@ -386,7 +398,7 @@ Phần lớn mã nguồn do công cụ AI viết. Commit không ghi công cụ t
 
 | Công cụ | Việc đã làm |
 |---|---|
-| Claude Opus 5.5, 5.6 | Lên kế hoạch, điều phối; từ 24/12/2026 viết phần lớn mã trực tiếp; soạn bản nháp báo cáo này |
+| Claude Opus 5.5, 5.6 | Lên kế hoạch, điều phối; từ 24/12/2026 viết phần lớn mã trực tiếp; soạn bản nháp báo cáo này và danh mục tham khảo |
 | Codex (`gpt-6.1-sol`) | Viết mã ở giai đoạn đầu (SN-003, SN-004) |
 | Codex (`gpt-6.2-sol`) | Review kế hoạch và mã ở giai đoạn đầu |
 | Công cụ AI (soạn dữ liệu thử) | 110 truy vấn đánh giá tra cứu |
@@ -440,7 +452,4 @@ Việc chưa xong và hướng tiếp theo: [huong-phat-trien.md](huong-phat-tri
 
 ## Tài liệu tham khảo
 
-- VieSign-10K, Zenodo record 23610105.
-- MediaPipe Holistic Landmarker, Google AI Edge.
-- [CẦN ĐIỀN: bài báo gốc của SVM, GRU, TCN, ST-GCN, E5, BM25 theo kiểu trích dẫn môn yêu cầu; nhóm tự kiểm từng mục].
-- Slide học phần INT14151, chương 1–4.
+Danh mục đầy đủ và cách đối chiếu nguồn: [tham-khao.md](tham-khao.md).

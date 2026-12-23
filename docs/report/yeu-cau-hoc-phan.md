@@ -4,7 +4,7 @@ Trạng thái ngày 24/12/2026 (SN-002).
 
 ## 1. Hai việc cần làm ngay
 
-1. **Hạn nộp đang lệch.** Action Plan đã nộp ghi hạn hoàn thành **25/12/2026**. Nhóm đang làm theo lịch bảo vệ **09/01/2027**. Tính từ ngày viết chỉ còn một ngày, nên cần hỏi giảng viên ngay.
+1. **Chưa có ngày nộp chính thức bằng văn bản.** Action Plan đã nộp ghi hạn hoàn thành 25/12/2026. An xác nhận ngày 24/12/2026 rằng đây không phải hạn cứng. Nhóm làm theo lịch bảo vệ **09/01/2027**. Vẫn nên hỏi giảng viên ngày nộp hồ sơ.
 2. **Chưa có rubric gốc.** Slide chương 1–4 không có thang điểm. Bảng dưới dựa trên ma trận nghiệm thu do nhóm tự viết trong Action Plan, mục 13.3. Đạt bảng này **chưa chắc** đạt yêu cầu của môn.
 
 Hai yêu cầu CLO1, CLO2 được trích lại từ tài liệu "Danh sách 20 đề tài". Tài liệu này không có trong hồ sơ của nhóm, nên nguyên văn là NOT VERIFIED.
@@ -20,10 +20,10 @@ Quy ước trạng thái:
 | Yêu cầu | Thẻ | Bằng chứng hiện có | Trạng thái | Còn thiếu |
 |---|---|---|---|---|
 | CLO1: bốn phương pháp, cùng cách chia, hai bảng SI447, phân tích lỗi | SN-011, 012, 017, 018, 019, 036 | Mã bốn mô hình, `configs/experiment.json`, hash manifest, đo tốc độ trên dữ liệu tổng hợp | **Một phần** | Huấn luyện thật, hai bảng kết quả, phân tích lỗi. Chờ SN-003 |
-| CLO2: ứng dụng, API, mô hình thật, tra cứu, phiên hoàn chỉnh | SN-013, 014, 021–024, 025, 016 | App ba màn hình, API, bản `.exe` tự kiểm đạt trên máy phát triển | **Một phần** | Mô hình thật, gộp tra cứu, chạy với người thật, máy Windows sạch |
+| CLO2: ứng dụng, API, mô hình thật, tra cứu, phiên hoàn chỉnh | SN-013, 014, 021–024, 025, 016 | App ba màn hình, API, bản `.exe` tự kiểm đạt trên máy phát triển | **Một phần** | Mô hình thật, chạy với người thật, máy Windows sạch |
 | MLOps, registry | SN-011, 012, 015 | Gói suy luận có hash, MLflow trong Compose, ba registry tách biệt | **Một phần** | Một run thật truy ngược được về dữ liệu |
-| Cơ sở dữ liệu vector | SN-021, 022 | Bảng vector, truy vấn pgvector, 110 truy vấn thử (nhánh chưa gộp) | **Một phần** | Báo cáo đo, An duyệt đáp án mong đợi |
-| CI/CD | SN-004, 026, 027 | CI xanh ở `0c8dab4`; nhật ký deploy và rollback với mô hình tổng hợp | **Một phần** | CI cho commit mới (chưa push), bản phát hành với mô hình thật. CD tự động chưa bật |
+| Cơ sở dữ liệu vector | SN-021, 022 | Bảng vector, truy vấn pgvector, 110 truy vấn thử, [báo cáo đo](../retrieval/danh-gia-tra-cuu.md) | **Một phần** | An duyệt đáp án mong đợi |
+| CI/CD | SN-004, 026, 027 | CI xanh ở `b6bd638`; workflow đóng gói `.exe` chạy đạt; nhật ký deploy và rollback với mô hình tổng hợp | **Một phần** | Bản phát hành với mô hình thật. CD tự động chưa bật |
 | Giám sát | SN-027 | Prometheus, dashboard Grafana, nhãn metric không chứa nội dung | **Một phần** | Số liệu từ phiên chạy thật |
 | Trung thực dữ liệu | SN-003, 005, 036, 037 | [Thẻ dữ liệu](../data/data-card.md), chốt chặn rò rỉ, nhãn "ít dữ liệu", bảng riêng cho app | **Một phần** | An xem tay, bảng kết quả cuối |
 | Quy trình 10 bước (chương 3) | SN-037 | [Báo cáo](bao-cao.md) theo đủ mười mục | **Một phần** | Mục 8 chưa có số |
