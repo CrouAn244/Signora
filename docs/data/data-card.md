@@ -90,6 +90,17 @@ Mỗi clip được trích thành toạ độ điểm mốc bằng MediaPipe Hol
 | Frame thấy thân / ít nhất một tay / hai tay | 99,8% / 67,4% / 32,6% |
 | Điểm thân bị che, không dùng | 9,0% |
 | Tốc độ | 97,9 frame/giây; mỗi frame trung vị 31,9 ms, p95 61,1 ms |
+| Dung lượng cache | 44,5 MB cho 56 clip, khoảng 0,8 MB mỗi clip |
+
+Cùng 56 clip, đổi số tiến trình (`benchmark` trên máy 32 GB, ba lượt nối nhau cùng ngày):
+
+| Tiến trình | Frame/giây | ms/frame trung vị / p95 | RAM dùng thêm lúc cao nhất | Dự báo trích cả ba tập |
+|---|---|---|---|---|
+| 4 | 97,9 | 31,9 / 61,1 | 4,4 GB | 119 phút |
+| 6 | 119,4 | 36,7 / 78,3 | 6,1 GB | 97 phút |
+| 8 | 124,7 | 41,5 / 112,4 | 7,7 GB | 93 phút |
+
+Từ 6 lên 8 tiến trình chỉ nhanh thêm 4% nhưng tốn thêm 1,6 GB. RAM là mức giảm của RAM trống cả máy nên gồm cả việc khác đang chạy lúc đó. Dự báo tính theo 697.578 frame của 7.604 clip có nhãn đã gán train/val/test, giả định máy không bận việc khác.
 
 Kết quả trích toàn bộ các tập: **NOT VERIFIED**, điền từ `manifest-<tập>.csv` trong thư mục cache sau khi `extract_batch.py verify` đạt.
 
