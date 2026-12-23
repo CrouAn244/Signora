@@ -1,9 +1,11 @@
 """Chạy hai cửa sổ thật với clip, khung và ảnh tổng hợp."""
 
 import hashlib
+import json
 import os
 import time
 from collections.abc import Callable, Iterator
+from contextlib import nullcontext
 from dataclasses import replace
 from pathlib import Path
 
@@ -27,8 +29,17 @@ from ml.illustrations.jobs import JobQueue
 from ml.illustrations.refs import Workshop
 from ml.illustrations.review import ReviewDesk
 from ml.illustrations.widgets import Picture
+from scripts import illustration_review
 from scripts.illustration_frames import FramesWindow
-from scripts.illustration_review import ReviewWindow
+from scripts.illustration_review import ReviewWindow, snapshot_report
+from signora.retrieval.snapshot import (
+    Snapshot,
+    SnapshotSet,
+    SnapshotStep,
+    pin_snapshot,
+    revoke_sets,
+    write_snapshot,
+)
 from tests.illustrations.memory_store import MemoryStore
 from tests.illustrations.synthetic import (
     BASIS,
@@ -235,6 +246,8 @@ def test_review_whole_flow(
     _click(review.publish)
     active = desk.store.active()
     assert active is not None and active[1] == 1 and active[0] in review.active.text()
+    said = review.status.text()
+    assert active[0] in said and "Tạo release mới" in said and "ảnh chưa đổi" in said
 
     monkeypatch.setattr(QInputDialog, "getText", lambda *_: ("sai động tác", True))
     _click(review.revoke)
@@ -242,7 +255,81 @@ def test_review_whole_flow(
     assert not review.buttons["wrong"].isEnabled() and not review.approve.isEnabled()
     monkeypatch.setattr(QMessageBox, "question", lambda *_: QMessageBox.StandardButton.No)
     _click(review.pin)
-    assert "Đã thu hồi" in review.status.text()
+    said = review.status.text()
+    assert "Đã thu hồi" in said and "ngừng hiện ngay" in said
+    assert "VẪN HIỆN" in said and "deploy.ps1" in said  # release đã ghim ảnh: người dùng phải làm
+    monkeypatch.setattr(QMessageBox, "question", lambda *_: QMessageBox.StandardButton.Yes)
+    _click(review.pin)
+    assert "Đã chọn lại" in review.status.text() and "rollback.ps1" in review.status.text()
+
+
+def test_report_names_the_snapshot_and_words_without_images(
+    desk: ReviewDesk, shop: Workshop, tmp_path: Path
+) -> None:
+    root, words = tmp_path / "snapshots", {0: "xin chào", 1: "tạm biệt", 2: "chưa có"}
+    desk.sync()
+    before = snapshot_report(root, desk, words)
+    assert before["snapshot_sha256"] is None and before["snapshot_problem"]
+    assert before["words_with_images"] == 0
+    assert before["words_without_images"] == {
+        "cần duyệt ảnh": ["xin chào", "tạm biệt"],
+        "chưa có khung": ["chưa có"],
+    }
+
+    item = next(i for i in desk.sets() if i.ref is not None and i.ref.label_id == 0)
+    images = {a.image_sha256: desk.image(a) for a in item.latest.values()}
+    record = item.record
+    chosen = SnapshotSet(
+        entry_id=record.entry_id,
+        source_sha256=record.source_sha256,
+        set_version=record.set_version,
+        steps=[
+            SnapshotStep(
+                step_index=i, image_sha256=a.image_sha256, image_type="png", description_vi="mô tả"
+            )
+            for i, a in item.latest.items()
+        ],
+    )
+    write_snapshot(root, Snapshot(snapshot_version="ban-1", sets=[chosen]), images)
+    pin = pin_snapshot(root, "ban-1")
+    # Khung được thay bản mới nhưng bản cũ vẫn đang phục vụ thì từ đó vẫn có ảnh.
+    assert item.ref is not None
+    shop.rebuild(item.ref, item.ref.entry_id, [12, 20, 36, 50])
+    after = snapshot_report(root, desk, words)
+    assert after["snapshot_sha256"] == pin.snapshot_sha256 and after["snapshot_problem"] is None
+    assert after["words_with_images"] == 1
+    assert after["words_without_images"] == {
+        "cần duyệt ảnh": ["tạm biệt"],
+        "chưa có khung": ["chưa có"],
+    }
+
+    revoke_sets(root, [chosen.set_id])
+    revoked = snapshot_report(root, desk, words)
+    assert revoked["words_with_images"] == 0
+    assert revoked["words_without_images"] == {
+        "khung chưa được duyệt": ["xin chào"],
+        "cần duyệt ảnh": ["tạm biệt"],
+        "chưa có khung": ["chưa có"],
+    }
+
+
+def test_report_command(
+    desk: ReviewDesk,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.setenv("SIGNORA_DATABASE_URL", "postgresql://khong-dung")
+    monkeypatch.setattr("psycopg.connect", lambda *_, **__: nullcontext())
+    monkeypatch.setattr(illustration_review, "PostgresStore", lambda *_: desk.store)
+    folders = {"--refs": desk.queue.refs.root, "--work": desk.queue.root, "--snapshots": tmp_path}
+    options = [str(part) for pair in folders.items() for part in pair]
+    assert illustration_review.main(["--report", *options]) == 0
+    printed = json.loads(capsys.readouterr().out)
+    missing = printed["words_without_images"]
+    assert printed["snapshot_sha256"] is None and printed["active_snapshot"] is None
+    assert sum(map(len, missing.values())) == printed["vocabulary"] == 104
+    assert "muốn" in missing["chưa có khung"]
 
 
 def test_review_regenerated_image_starts_clean(

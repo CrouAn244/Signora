@@ -3,16 +3,18 @@
   python -m scripts.illustration_review            mở cửa sổ duyệt
   python -m scripts.illustration_review --report   in số liệu bàn giao rồi thoát
 
-Cần SIGNORA_DATABASE_URL (đã chạy migration 0003). Ảnh, khung và hồ sơ chỉ ở máy này; API chỉ đọc
-snapshot đang phục vụ.
+Cần SIGNORA_DATABASE_URL (đã chạy migration 0003). Ảnh, khung và hồ sơ chỉ ở máy này.
+API đọc thẳng thư mục phát hành thì đổi theo ngay; API chạy bằng release có ghim ảnh thì chỉ đổi khi
+chạy deploy.ps1.
 """
 
 import argparse
+import hashlib
 import json
 import os
 import sys
 import time
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 
 import psycopg
@@ -51,6 +53,7 @@ from ml.illustrations.review import (
     ReviewDesk,
 )
 from ml.illustrations.widgets import ClipPlayer, Picture
+from signora.retrieval.snapshot import SnapshotError, read_active
 
 STATES = {
     "review": "cần duyệt ảnh",
@@ -65,6 +68,58 @@ STATUSES = {
     "wrong": "sai",
     "regenerate": "sinh lại",
 }
+# Công cụ này không biết API đang chạy theo cách nào nên câu báo phải nói cả hai.
+PINNED = "Nếu API chạy bằng release có ghim ảnh (manifest có mục illustrations)"
+REVOKED = (
+    "Đã thu hồi vĩnh viễn bộ này.\n"
+    "Nếu API đọc thẳng thư mục phát hành: ảnh ngừng hiện ngay.\n"
+    f"{PINNED}: ảnh VẪN HIỆN cho tới khi bạn chạy lại scripts\\deploy.ps1 với manifest đang chạy, "
+    "ở D:\\signora-releases\\releases\\<phiên bản trong current.txt>\\manifest.json."
+)
+SELECTED = (
+    "{done} {version}.\n"
+    "Nếu API đọc thẳng thư mục phát hành: dùng bản này ngay.\n"
+    f"{PINNED}: ảnh chưa đổi. {{todo}}"
+)
+
+
+def snapshot_report(root: Path, desk: ReviewDesk, words: Mapping[int, str]) -> dict[str, object]:
+    """Hash của bản đang chọn (đúng số release manifest ghim) và từ chưa có ảnh trong bản đó."""
+    digest = problem = None
+    live: set[str] = set()
+    try:
+        current, images, revoked = read_active(root)
+        digest = hashlib.sha256((images.parent / "snapshot.json").read_bytes()).hexdigest()
+        live = {item.set_id for item in current.sets} - revoked
+    except SnapshotError as error:
+        problem = str(error)
+    # Bộ khung có thể đã được thay bằng bản mới trong khi bản cũ vẫn đang phục vụ.
+    served = {
+        ref.label_id for ref in desk.queue.refs.all() if f"{ref.entry_id}/{ref.set_version}" in live
+    }
+    refs = desk.queue.refs.current()
+    states = {(i.record.entry_id, i.record.set_version): i.state for i in desk.sets()}
+    missing: dict[str, list[str]] = {}
+    for label_id, word in words.items():
+        if label_id in served:
+            continue
+        ref = refs.get(label_id)
+        state = states.get((ref.entry_id, ref.set_version)) if ref else None
+        if ref is None:
+            reason = "chưa có khung"
+        elif state is None:
+            reason = "chưa sinh ảnh" if ref.is_approved else "khung chưa được duyệt"
+        elif state == "approved":
+            reason = "đã duyệt, chưa phát hành"
+        else:
+            reason = STATES[state]
+        missing.setdefault(reason, []).append(word)
+    return {
+        "snapshot_sha256": digest,
+        "snapshot_problem": problem,
+        "words_with_images": len(served & words.keys()),
+        "words_without_images": missing,
+    }
 
 
 class ReviewWindow(QMainWindow):
@@ -154,7 +209,7 @@ class ReviewWindow(QMainWindow):
         row.addWidget(self.approve)
         row.addWidget(self.revoke)
 
-        release_box = QGroupBox("Bản đang phục vụ")
+        release_box = QGroupBox("Bản đang chọn để phục vụ")
         self.active = QLabel()
         self.active.setWordWrap(True)
         self.publish = QPushButton("Phát hành các bộ đã duyệt")
@@ -172,6 +227,7 @@ class ReviewWindow(QMainWindow):
 
         self.status = QLabel()
         self.status.setWordWrap(True)
+        self.status.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         right = QVBoxLayout()
         for widget in (self.info, self.reviewer, image_box, set_box, release_box, self.status):
             right.addWidget(widget)
@@ -358,21 +414,23 @@ class ReviewWindow(QMainWindow):
         if agreed:
             self._desk.revoke_set(self.item, self.reviewer.text(), reason)
             self._reload()
-            self._say("Đã thu hồi. API ngừng phục vụ bộ này ngay.")
+            self._say(REVOKED)
 
     def publish_sets(self) -> None:
         version = self._desk.publish(self.reviewer.text())
         self._reload()
-        self._say(f"Đang phục vụ {version}.")
+        todo = "Tạo release mới ghim bản này rồi chạy scripts\\deploy.ps1."
+        self._say(SELECTED.format(done="Đã phát hành và chọn", version=version, todo=todo))
 
     def pin_version(self) -> None:
         version = self.versions.currentText()
         yes = QMessageBox.StandardButton.Yes
-        text = f"Phục vụ lại bản {version}? Bộ đã thu hồi vẫn bị chặn."
+        text = f"Chọn lại bản {version}? Bộ đã thu hồi vẫn bị chặn."
         if version and QMessageBox.question(self, "Quay về bản cũ", text) == yes:
             self._desk.store.pin(version)
             self._reload()
-            self._say(f"Đang phục vụ {version}.")
+            todo = "Chạy scripts\\rollback.ps1 về release có bản này, hoặc tạo release mới."
+            self._say(SELECTED.format(done="Đã chọn lại", version=version, todo=todo))
 
     def _guard(self, action: Callable[[], object]) -> None:
         try:
@@ -412,8 +470,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     with conn, JobQueue(args.work, RefStore(args.refs)) as queue:
         desk = ReviewDesk(PostgresStore(conn, args.snapshots), queue)
         if args.report:
-            labels = [label.label_id for label in load_manifest("app-demo").labels]
-            print(json.dumps(desk.report(labels), ensure_ascii=False, indent=1))
+            words = {label.label_id: label.label_vi for label in load_manifest("app-demo").labels}
+            report = desk.report(list(words)) | snapshot_report(args.snapshots, desk, words)
+            print(json.dumps(report, ensure_ascii=False, indent=1))
             return 0
         app = QApplication(sys.argv[:1])
         window = ReviewWindow(desk, args.video_root or find_video_root())
