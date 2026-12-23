@@ -139,7 +139,7 @@ $bad = (Get-Content -Raw releases\$V.json) -replace 'sha256:[0-9a-f]{64}', ('sha
 powershell -ExecutionPolicy Bypass -File scripts\deploy.ps1 -Manifest $env:TEMP\release-hong.json; "mã $LASTEXITCODE"
 ```
 
-`deploy.ps1` kiểm image trước client và trước khi đụng dịch vụ, nên ca này luôn dừng ở image.
+`deploy.ps1` kiểm client rồi image, đều trước khi đụng dịch vụ. Tệp `.zip` của bản đang chạy còn trong `D:\signora-releases\inbox` thì ca này dừng ở image; không còn thì dừng sớm hơn với câu "Không thấy client". Cả hai đều là mã 2.
 
 ## 8. Video dự phòng và chốt
 
