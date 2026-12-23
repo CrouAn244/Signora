@@ -1,4 +1,4 @@
-"""Chạy migration SQL: python -m services.api.migrate up | down [--to N] | status.
+"""Chạy migration SQL: python -m services.api.migrate up | down [--to N] | status | current | head.
 
 Tệp trong infra/migrations: NNNN_ten.up.sql và NNNN_ten.down.sql, số liên tục từ 0001. Mỗi
 migration chạy trong một transaction cùng dòng ghi vào schema_migrations, nên tệp SQL không tự
@@ -110,9 +110,12 @@ def migrate(url: str, target: int | None = None, directory: Path = MIGRATIONS_DI
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("up", "down", "status"))
+    parser.add_argument("action", choices=("up", "down", "status", "current", "head"))
     parser.add_argument("--to", type=int, help="phiên bản đích; mặc định up hết, down một bước")
     args = parser.parse_args(argv)
+    if args.action == "head":  # số migration của mã này, không cần DB; deploy.ps1 dùng khi lui
+        print(len(load_migrations()))
+        return 0
     url = os.environ.get("SIGNORA_DATABASE_URL", "")
     if not url:
         print("Thiếu SIGNORA_DATABASE_URL", file=sys.stderr)
@@ -121,6 +124,9 @@ def main(argv: list[str] | None = None) -> int:
         with psycopg.connect(url, connect_timeout=5) as conn:
             done = applied(conn)
         current = max(done, default=0)
+        if args.action == "current":
+            print(current)
+            return 0
         if args.action == "status":
             for migration in load_migrations():
                 state = "đã chạy" if migration.version in done else "chưa chạy"

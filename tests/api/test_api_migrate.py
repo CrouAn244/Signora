@@ -144,6 +144,8 @@ def test_cli_down_goes_back_one_step(
     assert main(["down"]) == 0
     assert main(["up", "--to", "0"]) == (1 if count > 1 else 0)
     capsys.readouterr()
+    assert main(["head"]) == main(["current"]) == 0
+    assert capsys.readouterr().out.split() == [str(count), str(count - 1)]
     assert main(["status"]) == 0
     lines = capsys.readouterr().out.splitlines()
     assert [line.endswith("chưa chạy") for line in lines] == [False] * (count - 1) + [True]

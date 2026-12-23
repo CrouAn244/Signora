@@ -33,6 +33,7 @@ jobs:
 
   test:
     strategy:
+      fail-fast: false # một OS đỏ vẫn cần kết quả của OS kia
       matrix:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
@@ -62,3 +63,90 @@ jobs:
       - run: uv python install 3.12.16
       - run: uv sync --locked --no-default-groups --group api
       - run: uv run --no-sync python scripts/smoke_profile.py --profile linux-api
+
+  postgres:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:0.8.7-pg17-bookworm@sha256:b513c48566e4777cd3370451400000c78eda6a08131d68f4c31d4a76f27bd8fd
+        env:
+          POSTGRES_PASSWORD: ci
+        ports: ["127.0.0.1:5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U postgres"
+          --health-interval 3s --health-timeout 3s --health-retries 20
+    env:
+      SIGNORA_TEST_DATABASE_URL: postgresql://postgres:ci@127.0.0.1:5432/postgres
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
+        with:
+          version: "0.13.6"
+          enable-cache: false
+      - run: uv python install 3.12.16
+      - run: uv sync --locked --no-default-groups --group dev
+      # Test duyệt ảnh minh hoạ cần OpenCV, nhóm dev không có.
+      - run: uv pip install --no-deps --require-hashes -r .github/requirements-opencv.txt
+      - name: Test PostgreSQL, không chấp nhận test bị bỏ qua
+        shell: bash # có pipefail
+        run: |
+          # Chỉ nạp tệp có test postgres: tệp khác tự bỏ qua vì thiếu PySide6, torch là chuyện thường.
+          files=$(grep -rlE --include='test_*.py' 'mark\.postgres' tests)
+          uv run --no-sync pytest -q -m postgres -rs $files | tee postgres.log
+          # Trước khi gộp SN-021 chưa có review_store nên test duyệt ảnh còn bị bỏ qua hợp lệ.
+          if [ -f src/signora/retrieval/review_store.py ] && grep -q '^SKIPPED' postgres.log; then
+            echo '::error::Có test PostgreSQL bị bỏ qua'
+            exit 1
+          fi
+
+  api-image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker build -f infra/Dockerfile.api --build-arg SOURCE_SHA="$GITHUB_SHA" -t signora-api:ci .
+      - name: Smoke trong image, không mạng, rootfs chỉ đọc
+        run: |
+          docker run --rm --network none --read-only --tmpfs /tmp --cap-drop ALL \
+            -v "$PWD/scripts/smoke_profile.py:/smoke_profile.py:ro" \
+            signora-api:ci python /smoke_profile.py --profile linux-api
+      - name: Image không chứa dữ liệu, model hay secret
+        run: |
+          docker run --rm --network none signora-api:ci python -c '
+          import pathlib, sys
+          allowed = {".py", ".typed", ".sql"}
+          extra = [str(p) for p in pathlib.Path("/app").rglob("*") if p.is_file() and p.suffix not in allowed]
+          print("tệp lạ:", extra)
+          sys.exit(bool(extra))'
+      - name: API lên và báo chưa sẵn sàng khi không có bundle
+        run: |
+          docker run -d --name api --read-only --tmpfs /tmp -p 127.0.0.1:8000:8000 signora-api:ci
+          for _ in $(seq 30); do curl -fsS http://127.0.0.1:8000/healthz && break; sleep 1; done
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/readyz)" = 503
+          docker logs api
+
+  # Đẩy image đã build cho CD. Chỉ chạy khi chủ repo đặt biến SIGNORA_PUBLISH_IMAGE=true.
+  publish-image:
+    if: github.event_name == 'push' && vars.SIGNORA_PUBLISH_IMAGE == 'true'
+    needs: [lint, test, smoke-linux-api, postgres, api-image]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - env:
+          GHCR_TOKEN: ${{ github.token }}
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/signora-api:$GITHUB_SHA"
+          echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker build -f infra/Dockerfile.api --build-arg SOURCE_SHA="$GITHUB_SHA" -t "$image" .
+          docker push "$image"
+          digest=$(docker image inspect "$image" --format '{{index .RepoDigests 0}}')
+          echo "Image cho release_manifest.py: \`${image}@${digest#*@}\`" >> "$GITHUB_STEP_SUMMARY"
+          docker logout ghcr.io

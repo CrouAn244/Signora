@@ -1,0 +1,5 @@
+# OpenCV cho job postgres (Linux). uv.lock chỉ có OpenCV cho Windows nên ghim riêng ở đây, cùng phiên
+# bản với nhóm app. Đổi phiên bản thì đổi cả hash (wheel cp37-abi3 manylinux x86_64 trên PyPI).
+opencv-contrib-python-headless==5.1.0.95 \
+    --hash=sha256:199a389eddab2e49f544378ab37cd927d24cd0f1b13e0600b65c87b334aa5585 \
+    --hash=sha256:ec275b897ba02a39fcf586e562225fdfa0e3829467667b369c1563d1c10db8cf

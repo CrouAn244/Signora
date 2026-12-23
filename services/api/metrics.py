@@ -3,9 +3,9 @@
 from prometheus_client import CollectorRegistry, Counter, Gauge, Histogram
 
 from signora.contracts.bundle import BundleManifest
-from signora.contracts.results import Timing
+from signora.contracts.results import SegmentStatus, Timing
 
-LATENCY = (0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10)
+LATENCY = (0.001, 0.002, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 0.6, 0.75, 1, 2.5, 5, 10)
 
 
 class Metrics:
@@ -61,6 +61,10 @@ class Metrics:
             ["bundle_version", "model_role", "vocabulary_version"],
             registry=registry,
         )
+        # Khởi tạo về 0 để tỷ lệ uncertain không thành "không có dữ liệu" khi chưa có ca nào.
+        for transport in ("rest", "ws"):
+            for status in SegmentStatus:
+                self.segments.labels(transport, status.value)
 
     def set_bundle(self, manifest: BundleManifest) -> None:
         self.bundle_info.labels(

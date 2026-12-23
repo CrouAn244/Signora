@@ -1,0 +1,2803 @@
+{
+  "format": "signora-manifest-v1",
+  "vocabulary": "evaluation-447",
+  "vocabulary_version": "evaluation-447-66d22082ad5a",
+  "seed": 20261224,
+  "sha256": "8b95ac94d51318ec61a393ea371c9b19388872dd565312d2ded3a7b497a830c9",
+  "unknown_sha256": "bb7dc071d74b4d7b1fa9dc227990a6a81c6754ef8d9f1ecbefbe96e100f77909",
+  "counts": {
+    "train": {
+      "clips": 2344,
+      "classes": 447,
+      "signers": 25
+    },
+    "val": {
+      "clips": 1021,
+      "classes": 447,
+      "signers": 13
+    },
+    "test": {
+      "clips": 887,
+      "classes": 447,
+      "signers": 12
+    },
+    "unknown_val": {
+      "clips": 896,
+      "classes": 473,
+      "signers": 11
+    },
+    "unknown_test": {
+      "clips": 439,
+      "classes": 205,
+      "signers": 9
+    }
+  },
+  "rules": [
+    "SI447 nguyên trạng, giữ cả cặp trùng byte trong cùng split",
+    "lớp ngoài SI447, bỏ lớp đã biết của vocab; signer val -> unknown_val, signer test -> unknown_test; lớp có ở cả hai phía chia đôi theo seed; app bỏ signer đã ở app-train"
+  ],
+  "unknown_shared_classes": {
+    "unknown_val": [
+      "23",
+      "bút_chì",
+      "bắp_ngô",
+      "bắt_đầu",
+      "chia_tay",
+      "chim_bồ_câu",
+      "chiều_dài",
+      "chiều_rộng",
+      "còi",
+      "cạnh",
+      "cảnh_vật",
+      "d",
+      "g",
+      "giày",
+      "giảm",
+      "góc_bẹt",
+      "góc_nhọn",
+      "khoan",
+      "lều_trại",
+      "lửa",
+      "nghe",
+      "ngữ_pháp",
+      "nhà",
+      "p",
+      "số_thập_phân",
+      "tham_ăn",
+      "thi_đua",
+      "thủ_tướng",
+      "thừa_thiên_–_huế",
+      "tiết_kiệm",
+      "tập_làm_văn",
+      "u",
+      "xưa",
+      "ô",
+      "đường_kính",
+      "đại_số"
+    ],
+    "unknown_test": [
+      "10_000",
+      "a",
+      "bán_kính",
+      "bật_lửa",
+      "bớt",
+      "chu_vi",
+      "chính_tả",
+      "dấu_huyền",
+      "dấu_ngã",
+      "e_thẹn",
+      "h",
+      "khăn_mặt",
+      "mặc_quần_áo",
+      "n",
+      "ngoặc_đơn",
+      "nhà_rông",
+      "nhà_sàn",
+      "nhà_tầng",
+      "nhập_ngũ",
+      "nằm",
+      "quả_ổi",
+      "rừng_núi",
+      "song_song",
+      "thả_diều",
+      "thực_hành",
+      "trống",
+      "tôn_trọng",
+      "ung_thư",
+      "yêu_mến",
+      "â",
+      "ê",
+      "ý_nghĩa",
+      "ă",
+      "đường_cao",
+      "đường_thẳng",
+      "đầu"
+    ]
+  },
+  "attribution": "VieSign-10K (Zenodo record 23610105); nguồn video gốc: YouTube và QIPEDC",
+  "rights_status": "chưa xác minh từng clip, chỉ demo học tập local",
+  "labels": [
+    {
+      "label_id": 0,
+      "source_label": "12",
+      "label_vi": "12",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 1,
+      "source_label": "2",
+      "label_vi": "2",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 2,
+      "source_label": "5",
+      "label_vi": "5",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 3,
+      "source_label": "an_toàn",
+      "label_vi": "an toàn",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 4,
+      "source_label": "ao",
+      "label_vi": "ao",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 5,
+      "source_label": "ban_công",
+      "label_vi": "ban công",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 6,
+      "source_label": "buông_màn",
+      "label_vi": "buông màn",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 7,
+      "source_label": "buổi_chiều",
+      "label_vi": "buổi chiều",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 8,
+      "source_label": "buổi_sáng",
+      "label_vi": "buổi sáng",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 9,
+      "source_label": "buổi_trưa",
+      "label_vi": "buổi trưa",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 10,
+      "source_label": "buổi_tối",
+      "label_vi": "buổi tối",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 11,
+      "source_label": "bà",
+      "label_vi": "bà",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 12,
+      "source_label": "bà_ngoại",
+      "label_vi": "bà ngoại",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 13,
+      "source_label": "bà_nội",
+      "label_vi": "bà nội",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 14,
+      "source_label": "bài_tập",
+      "label_vi": "bài tập",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 15,
+      "source_label": "bác_sĩ",
+      "label_vi": "bác sĩ",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 16,
+      "source_label": "bán_vé",
+      "label_vi": "bán vé",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 17,
+      "source_label": "bánh",
+      "label_vi": "bánh",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 18,
+      "source_label": "bánh_cuốn",
+      "label_vi": "bánh cuốn",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 19,
+      "source_label": "bánh_mì",
+      "label_vi": "bánh mì",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 20,
+      "source_label": "bát",
+      "label_vi": "bát",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 21,
+      "source_label": "bìa_vở",
+      "label_vi": "bìa vở",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 22,
+      "source_label": "bình_minh",
+      "label_vi": "bình minh",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 23,
+      "source_label": "bí_xanh",
+      "label_vi": "bí xanh",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 24,
+      "source_label": "bí_đỏ",
+      "label_vi": "bí đỏ",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 25,
+      "source_label": "bò",
+      "label_vi": "bò",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 26,
+      "source_label": "bóng_rổ",
+      "label_vi": "bóng rổ",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 27,
+      "source_label": "bông_tắm",
+      "label_vi": "bông tắm",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 28,
+      "source_label": "bùn",
+      "label_vi": "bùn",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 29,
+      "source_label": "búp_bê",
+      "label_vi": "búp bê",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 30,
+      "source_label": "bút",
+      "label_vi": "bút",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 31,
+      "source_label": "bút_bi",
+      "label_vi": "bút bi",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 32,
+      "source_label": "bút_mực",
+      "label_vi": "bút mực",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 33,
+      "source_label": "băng_dính",
+      "label_vi": "băng dính",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 34,
+      "source_label": "bảng",
+      "label_vi": "bảng",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 35,
+      "source_label": "bầu_trời",
+      "label_vi": "bầu trời",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 36,
+      "source_label": "bắn_bi",
+      "label_vi": "bắn bi",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 37,
+      "source_label": "bắp_cải",
+      "label_vi": "bắp cải",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 38,
+      "source_label": "bến_tàu",
+      "label_vi": "bến tàu",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 39,
+      "source_label": "bếp_ga",
+      "label_vi": "bếp ga",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 40,
+      "source_label": "bệnh",
+      "label_vi": "bệnh",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 41,
+      "source_label": "bố",
+      "label_vi": "bố",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 42,
+      "source_label": "bồn_tắm",
+      "label_vi": "bồn tắm",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 43,
+      "source_label": "bộ_đội",
+      "label_vi": "bộ đội",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 44,
+      "source_label": "bức_tranh",
+      "label_vi": "bức tranh",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 45,
+      "source_label": "bực_mình",
+      "label_vi": "bực mình",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 46,
+      "source_label": "c",
+      "label_vi": "c",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 47,
+      "source_label": "canh",
+      "label_vi": "canh",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 48,
+      "source_label": "chiếc_gối",
+      "label_vi": "chiếc gối",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 49,
+      "source_label": "cháu_ngoại",
+      "label_vi": "cháu ngoại",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 50,
+      "source_label": "cháu_nội",
+      "label_vi": "cháu nội",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 51,
+      "source_label": "châm_cứu",
+      "label_vi": "châm cứu",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 52,
+      "source_label": "chân",
+      "label_vi": "chân",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 53,
+      "source_label": "chìa_khóa",
+      "label_vi": "chìa khóa",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 54,
+      "source_label": "chín",
+      "label_vi": "chín",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 55,
+      "source_label": "chó_sói",
+      "label_vi": "chó sói",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 56,
+      "source_label": "chùa",
+      "label_vi": "chùa",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 57,
+      "source_label": "chú_rể",
+      "label_vi": "chú rể",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 58,
+      "source_label": "chú_ý",
+      "label_vi": "chú ý",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 59,
+      "source_label": "chúc_tết",
+      "label_vi": "chúc tết",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 60,
+      "source_label": "chăm_chỉ",
+      "label_vi": "chăm chỉ",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 61,
+      "source_label": "chăm_sóc",
+      "label_vi": "chăm sóc",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 62,
+      "source_label": "chăm_sóc_sức_khỏe",
+      "label_vi": "chăm sóc sức khỏe",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 63,
+      "source_label": "chăn_nuôi",
+      "label_vi": "chăn nuôi",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 64,
+      "source_label": "chơi",
+      "label_vi": "chơi",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 65,
+      "source_label": "chạy",
+      "label_vi": "chạy",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 66,
+      "source_label": "chải_tóc",
+      "label_vi": "chải tóc",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 67,
+      "source_label": "chảo",
+      "label_vi": "chảo",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 68,
+      "source_label": "chảy_máu",
+      "label_vi": "chảy máu",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 69,
+      "source_label": "chết",
+      "label_vi": "chết",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 70,
+      "source_label": "chị",
+      "label_vi": "chị",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 71,
+      "source_label": "chồng",
+      "label_vi": "chồng",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 72,
+      "source_label": "chổi",
+      "label_vi": "chổi",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 73,
+      "source_label": "chủ_nhật",
+      "label_vi": "chủ nhật",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 74,
+      "source_label": "chữa_bệnh",
+      "label_vi": "chữa bệnh",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 75,
+      "source_label": "com_pa",
+      "label_vi": "com pa",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 76,
+      "source_label": "con_bê",
+      "label_vi": "con bê",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 77,
+      "source_label": "con_bò",
+      "label_vi": "con bò",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 78,
+      "source_label": "con_bướm",
+      "label_vi": "con bướm",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 79,
+      "source_label": "con_chim",
+      "label_vi": "con chim",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 80,
+      "source_label": "con_chó",
+      "label_vi": "con chó",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 81,
+      "source_label": "con_cua",
+      "label_vi": "con cua",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 82,
+      "source_label": "con_gà",
+      "label_vi": "con gà",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 83,
+      "source_label": "con_gấu",
+      "label_vi": "con gấu",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 84,
+      "source_label": "con_hươu",
+      "label_vi": "con hươu",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 85,
+      "source_label": "con_hổ",
+      "label_vi": "con hổ",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 86,
+      "source_label": "con_khỉ",
+      "label_vi": "con khỉ",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 87,
+      "source_label": "con_kiến",
+      "label_vi": "con kiến",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 88,
+      "source_label": "con_lợn",
+      "label_vi": "con lợn",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 89,
+      "source_label": "con_mèo",
+      "label_vi": "con mèo",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 90,
+      "source_label": "con_mực",
+      "label_vi": "con mực",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 91,
+      "source_label": "con_nai",
+      "label_vi": "con nai",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 92,
+      "source_label": "con_ngựa",
+      "label_vi": "con ngựa",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 93,
+      "source_label": "con_nuôi",
+      "label_vi": "con nuôi",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 94,
+      "source_label": "con_sóc",
+      "label_vi": "con sóc",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 95,
+      "source_label": "con_sư_tử",
+      "label_vi": "con sư tử",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 96,
+      "source_label": "con_trâu",
+      "label_vi": "con trâu",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 97,
+      "source_label": "con_tôm",
+      "label_vi": "con tôm",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 98,
+      "source_label": "con_voi",
+      "label_vi": "con voi",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 99,
+      "source_label": "con_ếch",
+      "label_vi": "con ếch",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 100,
+      "source_label": "cà_chua",
+      "label_vi": "cà chua",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 101,
+      "source_label": "cà_phê",
+      "label_vi": "cà phê",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 102,
+      "source_label": "cà_rốt",
+      "label_vi": "cà rốt",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 103,
+      "source_label": "cá",
+      "label_vi": "cá",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 104,
+      "source_label": "cá_heo",
+      "label_vi": "cá heo",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 105,
+      "source_label": "cá_kho",
+      "label_vi": "cá kho",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 106,
+      "source_label": "cá_sấu",
+      "label_vi": "cá sấu",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 107,
+      "source_label": "cá_voi",
+      "label_vi": "cá voi",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 108,
+      "source_label": "cái_thìa",
+      "label_vi": "cái thìa",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 109,
+      "source_label": "cát",
+      "label_vi": "cát",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 110,
+      "source_label": "cây",
+      "label_vi": "cây",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 111,
+      "source_label": "cô_giáo",
+      "label_vi": "cô giáo",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 112,
+      "source_label": "công_an",
+      "label_vi": "công an",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 113,
+      "source_label": "công_tắc",
+      "label_vi": "công tắc",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 114,
+      "source_label": "cơm",
+      "label_vi": "cơm",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 115,
+      "source_label": "cơm_bình_dân",
+      "label_vi": "cơm bình dân",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 116,
+      "source_label": "cảm_cúm",
+      "label_vi": "cảm cúm",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 117,
+      "source_label": "cấp_cứu",
+      "label_vi": "cấp cứu",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 118,
+      "source_label": "cất_quần_áo",
+      "label_vi": "cất quần áo",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 119,
+      "source_label": "cầu_lông",
+      "label_vi": "cầu lông",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 120,
+      "source_label": "cầu_trượt",
+      "label_vi": "cầu trượt",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 121,
+      "source_label": "cầu_vòng",
+      "label_vi": "cầu vòng",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 122,
+      "source_label": "cắm_trại",
+      "label_vi": "cắm trại",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 123,
+      "source_label": "cố_gắng",
+      "label_vi": "cố gắng",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 124,
+      "source_label": "cổng_trường",
+      "label_vi": "cổng trường",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 125,
+      "source_label": "cởi",
+      "label_vi": "cởi",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 126,
+      "source_label": "cục_tẩy",
+      "label_vi": "cục tẩy",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 127,
+      "source_label": "cửa_ra_vào",
+      "label_vi": "cửa ra vào",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 128,
+      "source_label": "cửa_sổ",
+      "label_vi": "cửa sổ",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 129,
+      "source_label": "di_truyền",
+      "label_vi": "di truyền",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 130,
+      "source_label": "dép",
+      "label_vi": "dép",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 131,
+      "source_label": "dép_quai_hậu",
+      "label_vi": "dép quai hậu",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 132,
+      "source_label": "dưa_hấu",
+      "label_vi": "dưa hấu",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 133,
+      "source_label": "dưới",
+      "label_vi": "dưới",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 134,
+      "source_label": "dấu_chia",
+      "label_vi": "dấu chia",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 135,
+      "source_label": "dấu_hỏi",
+      "label_vi": "dấu hỏi",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 136,
+      "source_label": "dấu_nhân",
+      "label_vi": "dấu nhân",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 137,
+      "source_label": "dấu_sắc",
+      "label_vi": "dấu sắc",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 138,
+      "source_label": "dầu_gội_đầu",
+      "label_vi": "dầu gội đầu",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 139,
+      "source_label": "dầu_ăn",
+      "label_vi": "dầu ăn",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 140,
+      "source_label": "dịch_vụ",
+      "label_vi": "dịch vụ",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 141,
+      "source_label": "em",
+      "label_vi": "em",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 142,
+      "source_label": "em_rể",
+      "label_vi": "em rể",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 143,
+      "source_label": "ghép_hình",
+      "label_vi": "ghép hình",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 144,
+      "source_label": "ghế",
+      "label_vi": "ghế",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 145,
+      "source_label": "ghế_sofa",
+      "label_vi": "ghế sofa",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 146,
+      "source_label": "giá_vẽ",
+      "label_vi": "giá vẽ",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 147,
+      "source_label": "giây",
+      "label_vi": "giây",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 148,
+      "source_label": "giúp_đỡ",
+      "label_vi": "giúp đỡ",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 149,
+      "source_label": "giấy_khen",
+      "label_vi": "giấy khen",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 150,
+      "source_label": "giấy_màu",
+      "label_vi": "giấy màu",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 151,
+      "source_label": "giặt",
+      "label_vi": "giặt",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 152,
+      "source_label": "giờ",
+      "label_vi": "giờ",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 153,
+      "source_label": "găng_tay",
+      "label_vi": "găng tay",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 154,
+      "source_label": "gấp_quần_áo",
+      "label_vi": "gấp quần áo",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 155,
+      "source_label": "gọt_bút_chì",
+      "label_vi": "gọt bút chì",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 156,
+      "source_label": "gỗ",
+      "label_vi": "gỗ",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 157,
+      "source_label": "gội_đầu",
+      "label_vi": "gội đầu",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 158,
+      "source_label": "hi_sinh",
+      "label_vi": "hi sinh",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 159,
+      "source_label": "hiểu",
+      "label_vi": "hiểu",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 160,
+      "source_label": "hiệu_trưởng",
+      "label_vi": "hiệu trưởng",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 161,
+      "source_label": "ho",
+      "label_vi": "ho",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 162,
+      "source_label": "hoa_sen",
+      "label_vi": "hoa sen",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 163,
+      "source_label": "huyện",
+      "label_vi": "huyện",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 164,
+      "source_label": "hàng_dọc",
+      "label_vi": "hàng dọc",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 165,
+      "source_label": "hàng_ngang",
+      "label_vi": "hàng ngang",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 166,
+      "source_label": "hàng_rào",
+      "label_vi": "hàng rào",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 167,
+      "source_label": "hành_khách",
+      "label_vi": "hành khách",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 168,
+      "source_label": "hát",
+      "label_vi": "hát",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 169,
+      "source_label": "hót_rác",
+      "label_vi": "hót rác",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 170,
+      "source_label": "hạnh_phúc",
+      "label_vi": "hạnh phúc",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 171,
+      "source_label": "họ_hàng",
+      "label_vi": "họ hàng",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 172,
+      "source_label": "học_sinh",
+      "label_vi": "học sinh",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 173,
+      "source_label": "hỏi",
+      "label_vi": "hỏi",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 174,
+      "source_label": "hối_hận",
+      "label_vi": "hối hận",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 175,
+      "source_label": "hội_trường",
+      "label_vi": "hội trường",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 176,
+      "source_label": "hộp_bút",
+      "label_vi": "hộp bút",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 177,
+      "source_label": "kem",
+      "label_vi": "kem",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 178,
+      "source_label": "khoai_tây",
+      "label_vi": "khoai tây",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 179,
+      "source_label": "khám_bệnh",
+      "label_vi": "khám bệnh",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 180,
+      "source_label": "không_hiểu",
+      "label_vi": "không hiểu",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 181,
+      "source_label": "khăn",
+      "label_vi": "khăn",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 182,
+      "source_label": "khỏi_bệnh",
+      "label_vi": "khỏi bệnh",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 183,
+      "source_label": "kiểm_tra",
+      "label_vi": "kiểm tra",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 184,
+      "source_label": "kém",
+      "label_vi": "kém",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 185,
+      "source_label": "kéo",
+      "label_vi": "kéo",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 186,
+      "source_label": "kẹo",
+      "label_vi": "kẹo",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 187,
+      "source_label": "kể_chuyện",
+      "label_vi": "kể chuyện",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 188,
+      "source_label": "lau_nhà",
+      "label_vi": "lau nhà",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 189,
+      "source_label": "liên_bang_nga",
+      "label_vi": "liên bang nga",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 190,
+      "source_label": "liên_lạc",
+      "label_vi": "liên lạc",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 191,
+      "source_label": "làm_việc",
+      "label_vi": "làm việc",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 192,
+      "source_label": "lây_bệnh",
+      "label_vi": "lây bệnh",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 193,
+      "source_label": "lòng_đường",
+      "label_vi": "lòng đường",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 194,
+      "source_label": "lười_biếng",
+      "label_vi": "lười biếng",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 195,
+      "source_label": "lễ",
+      "label_vi": "lễ",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 196,
+      "source_label": "lễ_nô_en",
+      "label_vi": "lễ nô en",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 197,
+      "source_label": "lễ_phép",
+      "label_vi": "lễ phép",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 198,
+      "source_label": "lọ_hoa",
+      "label_vi": "lọ hoa",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 199,
+      "source_label": "lọ_mực",
+      "label_vi": "lọ mực",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 200,
+      "source_label": "lớp_học",
+      "label_vi": "lớp học",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 201,
+      "source_label": "lớp_phó",
+      "label_vi": "lớp phó",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 202,
+      "source_label": "lớp_trưởng",
+      "label_vi": "lớp trưởng",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 203,
+      "source_label": "mi",
+      "label_vi": "mi",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 204,
+      "source_label": "miệng",
+      "label_vi": "miệng",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 205,
+      "source_label": "muối",
+      "label_vi": "muối",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 206,
+      "source_label": "màn",
+      "label_vi": "màn",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 207,
+      "source_label": "màu_nước",
+      "label_vi": "màu nước",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 208,
+      "source_label": "màu_xanh_da_trời",
+      "label_vi": "màu xanh da trời",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 209,
+      "source_label": "màu_xanh_lá_cây",
+      "label_vi": "màu xanh lá cây",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 210,
+      "source_label": "má",
+      "label_vi": "má",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 211,
+      "source_label": "máy_vi_tính",
+      "label_vi": "máy vi tính",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 212,
+      "source_label": "môn_kỹ_thuật",
+      "label_vi": "môn kỹ thuật",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 213,
+      "source_label": "môn_mĩ_thuật",
+      "label_vi": "môn mĩ thuật",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 214,
+      "source_label": "môn_toán",
+      "label_vi": "môn toán",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 215,
+      "source_label": "môn_tự_nhiên_xã_hội",
+      "label_vi": "môn tự nhiên xã hội",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 216,
+      "source_label": "môn_đạo_đức",
+      "label_vi": "môn đạo đức",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 217,
+      "source_label": "mùa_hè",
+      "label_vi": "mùa hè",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 218,
+      "source_label": "múa",
+      "label_vi": "múa",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 219,
+      "source_label": "mũ",
+      "label_vi": "mũ",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 220,
+      "source_label": "mũi",
+      "label_vi": "mũi",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 221,
+      "source_label": "mắng",
+      "label_vi": "mắng",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 222,
+      "source_label": "mắt",
+      "label_vi": "mắt",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 223,
+      "source_label": "mặc",
+      "label_vi": "mặc",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 224,
+      "source_label": "mặt_trời_lặn",
+      "label_vi": "mặt trời lặn",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 225,
+      "source_label": "mặt_trời_mọc",
+      "label_vi": "mặt trời mọc",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 226,
+      "source_label": "mẹ",
+      "label_vi": "mẹ",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 227,
+      "source_label": "mệt_mỏi",
+      "label_vi": "mệt mỏi",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 228,
+      "source_label": "mổ",
+      "label_vi": "mổ",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 229,
+      "source_label": "mở",
+      "label_vi": "mở",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 230,
+      "source_label": "mỳ_tôm",
+      "label_vi": "mỳ tôm",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 231,
+      "source_label": "nghỉ_hè",
+      "label_vi": "nghỉ hè",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 232,
+      "source_label": "nghỉ_học",
+      "label_vi": "nghỉ học",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 233,
+      "source_label": "ngoài",
+      "label_vi": "ngoài",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 234,
+      "source_label": "nguy_hiểm",
+      "label_vi": "nguy hiểm",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 235,
+      "source_label": "ngày_quốc_tế_lao_động",
+      "label_vi": "ngày quốc tế lao động",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 236,
+      "source_label": "ngày_sinh",
+      "label_vi": "ngày sinh",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 237,
+      "source_label": "ngày_tháng",
+      "label_vi": "ngày tháng",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 238,
+      "source_label": "ngã",
+      "label_vi": "ngã",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 239,
+      "source_label": "ngã_tư",
+      "label_vi": "ngã tư",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 240,
+      "source_label": "ngôi_sao",
+      "label_vi": "ngôi sao",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 241,
+      "source_label": "người_lái_tàu_thủy",
+      "label_vi": "người lái tàu thủy",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 242,
+      "source_label": "người_lái_xe",
+      "label_vi": "người lái xe",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 243,
+      "source_label": "người_mẫu",
+      "label_vi": "người mẫu",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 244,
+      "source_label": "người_quen",
+      "label_vi": "người quen",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 245,
+      "source_label": "người_xưa",
+      "label_vi": "người xưa",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 246,
+      "source_label": "người_yêu",
+      "label_vi": "người yêu",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 247,
+      "source_label": "ngồi",
+      "label_vi": "ngồi",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 248,
+      "source_label": "ngủ",
+      "label_vi": "ngủ",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 249,
+      "source_label": "nhà_ga",
+      "label_vi": "nhà ga",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 250,
+      "source_label": "nhà_vệ_sinh",
+      "label_vi": "nhà vệ sinh",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 251,
+      "source_label": "nhà_xe",
+      "label_vi": "nhà xe",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 252,
+      "source_label": "nhãn_vở",
+      "label_vi": "nhãn vở",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 253,
+      "source_label": "nhường_nhịn",
+      "label_vi": "nhường nhịn",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 254,
+      "source_label": "nhảy_dây",
+      "label_vi": "nhảy dây",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 255,
+      "source_label": "no",
+      "label_vi": "no",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 256,
+      "source_label": "nói",
+      "label_vi": "nói",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 257,
+      "source_label": "nói_dối",
+      "label_vi": "nói dối",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 258,
+      "source_label": "nón",
+      "label_vi": "nón",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 259,
+      "source_label": "nông_dân",
+      "label_vi": "nông dân",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 260,
+      "source_label": "năm",
+      "label_vi": "năm",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 261,
+      "source_label": "năm_học",
+      "label_vi": "năm học",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 262,
+      "source_label": "năm_ngoái",
+      "label_vi": "năm ngoái",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 263,
+      "source_label": "năm_tới",
+      "label_vi": "năm tới",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 264,
+      "source_label": "nước",
+      "label_vi": "nước",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 265,
+      "source_label": "nước_hoa_quả",
+      "label_vi": "nước hoa quả",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 266,
+      "source_label": "nước_mắm",
+      "label_vi": "nước mắm",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 267,
+      "source_label": "nước_tương",
+      "label_vi": "nước tương",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 268,
+      "source_label": "nắng",
+      "label_vi": "nắng",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 269,
+      "source_label": "nồi",
+      "label_vi": "nồi",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 270,
+      "source_label": "nữ",
+      "label_vi": "nữ",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 271,
+      "source_label": "phi_công",
+      "label_vi": "phi công",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 272,
+      "source_label": "phim_hoạt_hình",
+      "label_vi": "phim hoạt hình",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 273,
+      "source_label": "phát_biểu",
+      "label_vi": "phát biểu",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 274,
+      "source_label": "phòng_bếp",
+      "label_vi": "phòng bếp",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 275,
+      "source_label": "phòng_khách",
+      "label_vi": "phòng khách",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 276,
+      "source_label": "phòng_ngủ",
+      "label_vi": "phòng ngủ",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 277,
+      "source_label": "phút",
+      "label_vi": "phút",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 278,
+      "source_label": "phơi_đồ",
+      "label_vi": "phơi đồ",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 279,
+      "source_label": "phương_tiện_giao_thông",
+      "label_vi": "phương tiện giao thông",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 280,
+      "source_label": "phạt",
+      "label_vi": "phạt",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 281,
+      "source_label": "phấn",
+      "label_vi": "phấn",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 282,
+      "source_label": "phở",
+      "label_vi": "phở",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 283,
+      "source_label": "que_tính",
+      "label_vi": "que tính",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 284,
+      "source_label": "quyển_vở",
+      "label_vi": "quyển vở",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 285,
+      "source_label": "quạt",
+      "label_vi": "quạt",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 286,
+      "source_label": "quạt_trần",
+      "label_vi": "quạt trần",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 287,
+      "source_label": "quả_cam",
+      "label_vi": "quả cam",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 288,
+      "source_label": "quả_chuối",
+      "label_vi": "quả chuối",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 289,
+      "source_label": "quả_chôm_chôm",
+      "label_vi": "quả chôm chôm",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 290,
+      "source_label": "quả_mít",
+      "label_vi": "quả mít",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 291,
+      "source_label": "quả_nho",
+      "label_vi": "quả nho",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 292,
+      "source_label": "quả_nhãn",
+      "label_vi": "quả nhãn",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 293,
+      "source_label": "quả_sầu_riêng",
+      "label_vi": "quả sầu riêng",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 294,
+      "source_label": "quả_táo",
+      "label_vi": "quả táo",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 295,
+      "source_label": "quả_vải",
+      "label_vi": "quả vải",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 296,
+      "source_label": "quần_bò",
+      "label_vi": "quần bò",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 297,
+      "source_label": "quần_âu",
+      "label_vi": "quần âu",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 298,
+      "source_label": "quần_đùi",
+      "label_vi": "quần đùi",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 299,
+      "source_label": "rau_cải",
+      "label_vi": "rau cải",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 300,
+      "source_label": "rau_mồng_tơi",
+      "label_vi": "rau mồng tơi",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 301,
+      "source_label": "rau_ngót",
+      "label_vi": "rau ngót",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 302,
+      "source_label": "rừng",
+      "label_vi": "rừng",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 303,
+      "source_label": "rửa_bát",
+      "label_vi": "rửa bát",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 304,
+      "source_label": "rửa_mặt",
+      "label_vi": "rửa mặt",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 305,
+      "source_label": "sai",
+      "label_vi": "sai",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 306,
+      "source_label": "sang_đường",
+      "label_vi": "sang đường",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 307,
+      "source_label": "sau",
+      "label_vi": "sau",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 308,
+      "source_label": "sinh_tố",
+      "label_vi": "sinh tố",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 309,
+      "source_label": "suối",
+      "label_vi": "suối",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 310,
+      "source_label": "sàn_nhà",
+      "label_vi": "sàn nhà",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 311,
+      "source_label": "sáng",
+      "label_vi": "sáng",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 312,
+      "source_label": "sân",
+      "label_vi": "sân",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 313,
+      "source_label": "sân_thượng",
+      "label_vi": "sân thượng",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 314,
+      "source_label": "sân_trường",
+      "label_vi": "sân trường",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 315,
+      "source_label": "sóng",
+      "label_vi": "sóng",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 316,
+      "source_label": "sông",
+      "label_vi": "sông",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 317,
+      "source_label": "súc_miệng",
+      "label_vi": "súc miệng",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 318,
+      "source_label": "sơ_mi",
+      "label_vi": "sơ mi",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 319,
+      "source_label": "sơn",
+      "label_vi": "sơn",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 320,
+      "source_label": "sưng",
+      "label_vi": "sưng",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 321,
+      "source_label": "sạch",
+      "label_vi": "sạch",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 322,
+      "source_label": "sắt",
+      "label_vi": "sắt",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 323,
+      "source_label": "sốt",
+      "label_vi": "sốt",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 324,
+      "source_label": "sức_khỏe",
+      "label_vi": "sức khỏe",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 325,
+      "source_label": "sữa",
+      "label_vi": "sữa",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 326,
+      "source_label": "sữa_rửa_mặt",
+      "label_vi": "sữa rửa mặt",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 327,
+      "source_label": "sữa_tắm",
+      "label_vi": "sữa tắm",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 328,
+      "source_label": "t",
+      "label_vi": "t",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 329,
+      "source_label": "tai",
+      "label_vi": "tai",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 330,
+      "source_label": "tai_nạn",
+      "label_vi": "tai nạn",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 331,
+      "source_label": "taxi",
+      "label_vi": "taxi",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 332,
+      "source_label": "tay",
+      "label_vi": "tay",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 333,
+      "source_label": "tham_quan",
+      "label_vi": "tham quan",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 334,
+      "source_label": "thua",
+      "label_vi": "thua",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 335,
+      "source_label": "thuốc",
+      "label_vi": "thuốc",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 336,
+      "source_label": "thác",
+      "label_vi": "thác",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 337,
+      "source_label": "tháng",
+      "label_vi": "tháng",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 338,
+      "source_label": "thông_minh",
+      "label_vi": "thông minh",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 339,
+      "source_label": "thương_yêu",
+      "label_vi": "thương yêu",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 340,
+      "source_label": "thước_kẻ",
+      "label_vi": "thước kẻ",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 341,
+      "source_label": "thầy_giáo",
+      "label_vi": "thầy giáo",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 342,
+      "source_label": "thật_thà",
+      "label_vi": "thật thà",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 343,
+      "source_label": "thợ_cắt_tóc",
+      "label_vi": "thợ cắt tóc",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 344,
+      "source_label": "thợ_may",
+      "label_vi": "thợ may",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 345,
+      "source_label": "thức",
+      "label_vi": "thức",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 346,
+      "source_label": "ti-vi",
+      "label_vi": "ti-vi",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 347,
+      "source_label": "tiêm",
+      "label_vi": "tiêm",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 348,
+      "source_label": "trong",
+      "label_vi": "trong",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 349,
+      "source_label": "trung_bình",
+      "label_vi": "trung bình",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 350,
+      "source_label": "trà",
+      "label_vi": "trà",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 351,
+      "source_label": "trên",
+      "label_vi": "trên",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 352,
+      "source_label": "trò_chơi",
+      "label_vi": "trò chơi",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 353,
+      "source_label": "trước",
+      "label_vi": "trước",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 354,
+      "source_label": "trường_cấp_ba",
+      "label_vi": "trường cấp ba",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 355,
+      "source_label": "trường_cấp_hai",
+      "label_vi": "trường cấp hai",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 356,
+      "source_label": "trường_cấp_một",
+      "label_vi": "trường cấp một",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 357,
+      "source_label": "trường_học",
+      "label_vi": "trường học",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 358,
+      "source_label": "trường_mầm_non",
+      "label_vi": "trường mầm non",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 359,
+      "source_label": "trạm_xe_buýt",
+      "label_vi": "trạm xe buýt",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 360,
+      "source_label": "trạm_y_tế",
+      "label_vi": "trạm y tế",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 361,
+      "source_label": "trả_lời",
+      "label_vi": "trả lời",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 362,
+      "source_label": "trần_nhà",
+      "label_vi": "trần nhà",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 363,
+      "source_label": "trẻ",
+      "label_vi": "trẻ",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 364,
+      "source_label": "trứng",
+      "label_vi": "trứng",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 365,
+      "source_label": "tuần",
+      "label_vi": "tuần",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 366,
+      "source_label": "tàu_hỏa",
+      "label_vi": "tàu hỏa",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 367,
+      "source_label": "tám",
+      "label_vi": "tám",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 368,
+      "source_label": "tình_cảm",
+      "label_vi": "tình cảm",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 369,
+      "source_label": "tô_màu",
+      "label_vi": "tô màu",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 370,
+      "source_label": "tường",
+      "label_vi": "tường",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 371,
+      "source_label": "tập_thể_dục",
+      "label_vi": "tập thể dục",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 372,
+      "source_label": "tắt",
+      "label_vi": "tắt",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 373,
+      "source_label": "tối",
+      "label_vi": "tối",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 374,
+      "source_label": "tốt",
+      "label_vi": "tốt",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 375,
+      "source_label": "tủ",
+      "label_vi": "tủ",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 376,
+      "source_label": "tủ_lạnh",
+      "label_vi": "tủ lạnh",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 377,
+      "source_label": "tự_lập",
+      "label_vi": "tự lập",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 378,
+      "source_label": "tự_tin",
+      "label_vi": "tự tin",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 379,
+      "source_label": "tự_vệ",
+      "label_vi": "tự vệ",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 380,
+      "source_label": "viết",
+      "label_vi": "viết",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 381,
+      "source_label": "váy",
+      "label_vi": "váy",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 382,
+      "source_label": "vòi_nước",
+      "label_vi": "vòi nước",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 383,
+      "source_label": "vòng_tròn",
+      "label_vi": "vòng tròn",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 384,
+      "source_label": "văn",
+      "label_vi": "văn",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 385,
+      "source_label": "vẽ",
+      "label_vi": "vẽ",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 386,
+      "source_label": "vỉa_hè",
+      "label_vi": "vỉa hè",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 387,
+      "source_label": "vợ",
+      "label_vi": "vợ",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 388,
+      "source_label": "xe_buýt",
+      "label_vi": "xe buýt",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 389,
+      "source_label": "xe_cứu_thương",
+      "label_vi": "xe cứu thương",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 390,
+      "source_label": "xe_máy",
+      "label_vi": "xe máy",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 391,
+      "source_label": "xe_tải",
+      "label_vi": "xe tải",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 392,
+      "source_label": "xe_xích_lô",
+      "label_vi": "xe xích lô",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 393,
+      "source_label": "xe_đạp",
+      "label_vi": "xe đạp",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 394,
+      "source_label": "xuyên",
+      "label_vi": "xuyên",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 395,
+      "source_label": "xà_phòng",
+      "label_vi": "xà phòng",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 396,
+      "source_label": "xà_phòng_giặt",
+      "label_vi": "xà phòng giặt",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 397,
+      "source_label": "xây",
+      "label_vi": "xây",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 398,
+      "source_label": "xôi",
+      "label_vi": "xôi",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 399,
+      "source_label": "yếu",
+      "label_vi": "yếu",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 400,
+      "source_label": "áo",
+      "label_vi": "áo",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 401,
+      "source_label": "áo_ba_lỗ",
+      "label_vi": "áo ba lỗ",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 402,
+      "source_label": "áo_dài",
+      "label_vi": "áo dài",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 403,
+      "source_label": "áo_khoác",
+      "label_vi": "áo khoác",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 404,
+      "source_label": "áo_phông",
+      "label_vi": "áo phông",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 405,
+      "source_label": "áo_sơ_mi",
+      "label_vi": "áo sơ mi",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 406,
+      "source_label": "ê_ke",
+      "label_vi": "ê ke",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 407,
+      "source_label": "ô_tô",
+      "label_vi": "ô tô",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 408,
+      "source_label": "ôm",
+      "label_vi": "ôm",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 409,
+      "source_label": "ôn_tập",
+      "label_vi": "ôn tập",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 410,
+      "source_label": "ông",
+      "label_vi": "ông",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 411,
+      "source_label": "ông_ngoại",
+      "label_vi": "ông ngoại",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 412,
+      "source_label": "ông_nội",
+      "label_vi": "ông nội",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 413,
+      "source_label": "đau_mắt_đỏ",
+      "label_vi": "đau mắt đỏ",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 414,
+      "source_label": "đau_tai",
+      "label_vi": "đau tai",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 415,
+      "source_label": "đi",
+      "label_vi": "đi",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 416,
+      "source_label": "điều_hòa",
+      "label_vi": "điều hòa",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 417,
+      "source_label": "điểm",
+      "label_vi": "điểm",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 418,
+      "source_label": "điện_thoại",
+      "label_vi": "điện thoại",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 419,
+      "source_label": "đoàn_kết",
+      "label_vi": "đoàn kết",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 420,
+      "source_label": "đoàn_viên",
+      "label_vi": "đoàn viên",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 421,
+      "source_label": "đá",
+      "label_vi": "đá",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 422,
+      "source_label": "đá_bóng",
+      "label_vi": "đá bóng",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 423,
+      "source_label": "đánh_trống",
+      "label_vi": "đánh trống",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 424,
+      "source_label": "đèn_vàng",
+      "label_vi": "đèn vàng",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 425,
+      "source_label": "đèn_xanh",
+      "label_vi": "đèn xanh",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 426,
+      "source_label": "đèn_điện",
+      "label_vi": "đèn điện",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 427,
+      "source_label": "đèn_đỏ",
+      "label_vi": "đèn đỏ",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 428,
+      "source_label": "đúng",
+      "label_vi": "đúng",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 429,
+      "source_label": "đũa",
+      "label_vi": "đũa",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 430,
+      "source_label": "đường_làng",
+      "label_vi": "đường làng",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 431,
+      "source_label": "đất",
+      "label_vi": "đất",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 432,
+      "source_label": "đầu_đĩa",
+      "label_vi": "đầu đĩa",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 433,
+      "source_label": "đệm",
+      "label_vi": "đệm",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 434,
+      "source_label": "đọc",
+      "label_vi": "đọc",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 435,
+      "source_label": "đồ_chơi",
+      "label_vi": "đồ chơi",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 436,
+      "source_label": "đồ_dùng_học_tập",
+      "label_vi": "đồ dùng học tập",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 437,
+      "source_label": "đồng_cỏ",
+      "label_vi": "đồng cỏ",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 438,
+      "source_label": "đồng_hồ_treo_tường",
+      "label_vi": "đồng hồ treo tường",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 439,
+      "source_label": "độc_ác",
+      "label_vi": "độc ác",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 440,
+      "source_label": "đội_kèn",
+      "label_vi": "đội kèn",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 441,
+      "source_label": "đội_trống",
+      "label_vi": "đội trống",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 442,
+      "source_label": "đội_viên",
+      "label_vi": "đội viên",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 443,
+      "source_label": "đứng",
+      "label_vi": "đứng",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 444,
+      "source_label": "ư",
+      "label_vi": "ư",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 445,
+      "source_label": "ấm_trà",
+      "label_vi": "ấm trà",
+      "data_tier": "core_si447"
+    },
+    {
+      "label_id": 446,
+      "source_label": "ấm_đun_nước",
+      "label_vi": "ấm đun nước",
+      "data_tier": "core_si447"
+    }
+  ]
+}

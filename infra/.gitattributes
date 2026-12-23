@@ -1,0 +1,2 @@
+# Tệp được mount hoặc copy vào container Linux: CRLF làm hỏng script và shebang.
+* text eol=lf

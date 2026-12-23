@@ -120,13 +120,10 @@ def create_app(
 
     @app.exception_handler(HTTPException)
     async def on_http_error(_: Request, error: HTTPException) -> JSONResponse:
-        code = (
-            ErrorCode.NOT_FOUND
-            if error.status_code == 404
-            else ErrorCode.INTERNAL
-            if error.status_code >= 500
-            else ErrorCode.PROTOCOL
-        )
+        # 400 là FastAPI không đọc được body, ví dụ sai UTF-8.
+        known = {400: ErrorCode.INVALID_PAYLOAD, 404: ErrorCode.NOT_FOUND}
+        default = ErrorCode.INTERNAL if error.status_code >= 500 else ErrorCode.PROTOCOL
+        code = known.get(error.status_code, default)
         metrics.errors.labels("rest", code.value).inc()
         response = error_response(ApiError(code=code, message=str(error.detail)), error.status_code)
         response.headers.update(error.headers or {})

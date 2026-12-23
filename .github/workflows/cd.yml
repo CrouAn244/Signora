@@ -1,0 +1,78 @@
+# CD local: chỉ khi push tag v*. Job deploy cần self-hosted runner nhãn signora-local trên laptop A;
+# chưa đăng ký runner thì job chờ và không làm gì. Điều kiện bật: docs/ops/cd-rollback.md
+name: CD
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: signora-local-deploy
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
+        with:
+          version: "0.13.6"
+          enable-cache: false
+      - run: uv python install 3.12.16
+      - run: uv sync --locked --no-default-groups --group dev
+      - run: uv run --no-sync python scripts/release_manifest.py validate "releases/$GITHUB_REF_NAME.json"
+      - name: Mã nguồn đã nằm trong develop, CI và build exe xanh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          source_sha=$(jq -er .source_sha "releases/$GITHUB_REF_NAME.json")
+          test "$(jq -er .release_version "releases/$GITHUB_REF_NAME.json")" = "$GITHUB_REF_NAME"
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/develop
+          git merge-base --is-ancestor "$source_sha" "$GITHUB_SHA"
+          green() {
+            count=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$1/runs?head_sha=$source_sha&branch=develop&status=success$2" --jq .total_count)
+            test "$count" -ge 1 || { echo "::error::$1 chưa xanh ở $source_sha"; exit 1; }
+          }
+          green ci.yml "&event=push"
+          green build-exe.yml ""
+
+  deploy:
+    needs: verify
+    runs-on: [self-hosted, windows, signora-local]
+    environment: signora-local
+    permissions:
+      contents: read
+      packages: read
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Deploy, lỗi thì tự lui
+        shell: powershell
+        env:
+          GHCR_TOKEN: ${{ github.token }}
+          GHCR_USER: ${{ github.actor }}
+        run: |
+          # Cấu hình đăng nhập riêng cho job, xoá ngay sau khi xong.
+          $env:DOCKER_CONFIG = Join-Path $env:RUNNER_TEMP 'docker'
+          $env:GHCR_TOKEN | docker login ghcr.io -u $env:GHCR_USER --password-stdin
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          try {
+            & scripts\deploy.ps1 -Manifest "releases\$env:GITHUB_REF_NAME.json" -ExpectedVersion $env:GITHUB_REF_NAME
+            $code = $LASTEXITCODE
+          } finally {
+            docker logout ghcr.io
+            Remove-Item -LiteralPath $env:DOCKER_CONFIG -Recurse -Force -ErrorAction SilentlyContinue
+          }
+          exit $code
