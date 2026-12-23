@@ -29,6 +29,14 @@ function Invoke-Checked([scriptblock]$Command, [string]$Step) {
   if ($LASTEXITCODE -ne 0) { throw "$Step thất bại (mã $LASTEXITCODE)" }
 }
 
+function Get-Sha256([string]$Path) {
+  # Không dùng Get-FileHash: gọi gián tiếp từ PowerShell 7 thì PSModulePath làm 5.1 không thấy lệnh đó.
+  $stream = [IO.File]::OpenRead($Path)
+  $hasher = [Security.Cryptography.SHA256]::Create()
+  try { return [BitConverter]::ToString($hasher.ComputeHash($stream)).Replace('-', '').ToLowerInvariant() }
+  finally { $stream.Dispose(); $hasher.Dispose() }
+}
+
 if (-not $SourceSha) {
   $SourceSha = Invoke-Checked { git -C $Root rev-parse HEAD } "git rev-parse"
   if (git -C $Root status --porcelain -- apps src scripts pyproject.toml uv.lock) { $SourceSha += "-dirty" }
@@ -38,7 +46,7 @@ if (-not $BuildId) { $BuildId = (Get-Date).ToUniversalTime().ToString("yyyyMMdd-
 $env:PYTHONPATH = "$Root\src;$Root"
 $env:PYTHONUTF8 = "1"
 $Expected = Invoke-Checked { & $Python -c "from signora.keypoints import ASSET_SHA256; print(ASSET_SHA256)" } "Đọc hash model"
-$Actual = (Get-FileHash -Algorithm SHA256 $Model).Hash.ToLower()
+$Actual = Get-Sha256 $Model
 if ($Actual -ne $Expected) { throw "Model sai SHA-256: $Actual, cần $Expected" }
 
 $Info = [ordered]@{
@@ -68,7 +76,7 @@ if ($Banned) { throw "Bản đóng gói có tệp bị cấm: $($Banned.FullName
 
 $Sums = Join-Path $App "SHA256SUMS"
 $Lines = Get-ChildItem $App -Recurse -File | Where-Object FullName -ne $Sums | Sort-Object FullName | ForEach-Object {
-  "{0}  {1}" -f (Get-FileHash -Algorithm SHA256 $_.FullName).Hash.ToLower(),
+  "{0}  {1}" -f (Get-Sha256 $_.FullName),
     $_.FullName.Substring($App.Length + 1).Replace("\", "/")
 }
 [IO.File]::WriteAllLines($Sums, [string[]]$Lines)

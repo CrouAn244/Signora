@@ -152,8 +152,23 @@ class Machine:
         (fake / "docker.cmd").write_text(
             f'@"{sys.executable}" -I "%~dp0fake.py" %*\n', encoding="utf-8"
         )
+        # Như khi bị gọi gián tiếp từ PowerShell 7: module của bản 7 đứng trước, khai đủ lệnh mà 5.1
+        # không nạp được. Cmdlet vẫn chạy nhưng hàm như Get-FileHash thì mất.
+        module = tmp_path / "ps7" / "Microsoft.PowerShell.Utility"
+        module.mkdir(parents=True)
+        used = "Compare-Object ConvertFrom-Json ConvertTo-Json Get-Date Get-FileHash New-Object"
+        used += " Sort-Object Write-Host"
+        (module / f"{module.name}.psd1").write_text(
+            "@{ ModuleVersion='7.0.0.0'; GUID='1DA87E53-152B-403E-98DC-74D7B4D63D59'\n"
+            "CompatiblePSEditions=@('Core'); PowerShellVersion='3.0'; FunctionsToExport=@()\n"
+            f"CmdletsToExport=@({','.join(repr(name) for name in used.split())})\n"
+            "NestedModules='Microsoft.PowerShell.Commands.Utility.dll' }",
+            encoding="utf-8",
+        )
+        system = Path(os.environ.get("SYSTEMROOT", "")) / "System32/WindowsPowerShell/v1.0/Modules"
         self.env = {
             **os.environ,
+            "PSMODULEPATH": f"{module.parent}{os.pathsep}{system}",
             "PATH": f"{fake}{os.pathsep}{os.environ['PATH']}",
             "FAKE_LOG": str(self.log),
             "FAKE_STORE": str(self.store),

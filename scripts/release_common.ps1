@@ -66,7 +66,11 @@ function Write-Pointer([string]$Name, [string]$Version) {
 }
 
 function Get-Sha256([string]$Path) {
-    return (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant()
+    # Không dùng Get-FileHash: gọi gián tiếp từ PowerShell 7 thì PSModulePath làm 5.1 không thấy lệnh đó.
+    $stream = [IO.File]::OpenRead($Path)
+    $hasher = [Security.Cryptography.SHA256]::Create()
+    try { return [BitConverter]::ToString($hasher.ComputeHash($stream)).Replace('-', '').ToLowerInvariant() }
+    finally { $stream.Dispose(); $hasher.Dispose() }
 }
 
 function Read-Json([string]$Path) {
