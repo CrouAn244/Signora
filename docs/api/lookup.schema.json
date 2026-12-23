@@ -1,0 +1,287 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Signora lookup",
+  "anyOf": [
+    {
+      "$ref": "#/$defs/LookupRequest"
+    },
+    {
+      "$ref": "#/$defs/LookupResponse"
+    }
+  ],
+  "$defs": {
+    "Entry": {
+      "additionalProperties": false,
+      "description": "Một clip/biến thể của một nhãn. region chỉ có khi metadata nguồn có.",
+      "properties": {
+        "entry_id": {
+          "title": "Entry Id",
+          "type": "string"
+        },
+        "label_vi": {
+          "title": "Label Vi",
+          "type": "string"
+        },
+        "region": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Region"
+        },
+        "video_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Video Url"
+        },
+        "attribution": {
+          "title": "Attribution",
+          "type": "string"
+        },
+        "rights_status": {
+          "title": "Rights Status",
+          "type": "string"
+        },
+        "illustrations": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/IllustrationSet"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "entry_id",
+        "label_vi",
+        "attribution",
+        "rights_status"
+      ],
+      "title": "Entry",
+      "type": "object"
+    },
+    "IllustrationSet": {
+      "additionalProperties": false,
+      "description": "Bộ ảnh AI đã duyệt trọn bộ, gắn đúng một entry; không dùng cho biến thể khác.",
+      "properties": {
+        "illustration_set_version": {
+          "title": "Illustration Set Version",
+          "type": "string"
+        },
+        "steps": {
+          "items": {
+            "$ref": "#/$defs/IllustrationStep"
+          },
+          "minItems": 1,
+          "title": "Steps",
+          "type": "array"
+        }
+      },
+      "required": [
+        "illustration_set_version",
+        "steps"
+      ],
+      "title": "IllustrationSet",
+      "type": "object"
+    },
+    "IllustrationStep": {
+      "additionalProperties": false,
+      "properties": {
+        "step_index": {
+          "minimum": 1,
+          "title": "Step Index",
+          "type": "integer"
+        },
+        "step_count": {
+          "minimum": 1,
+          "title": "Step Count",
+          "type": "integer"
+        },
+        "description_vi": {
+          "minLength": 1,
+          "title": "Description Vi",
+          "type": "string"
+        },
+        "image_url": {
+          "title": "Image Url",
+          "type": "string"
+        }
+      },
+      "required": [
+        "step_index",
+        "step_count",
+        "description_vi",
+        "image_url"
+      ],
+      "title": "IllustrationStep",
+      "type": "object"
+    },
+    "LookupRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "text": {
+          "maxLength": 500,
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        },
+        "top_k": {
+          "default": 5,
+          "maximum": 20,
+          "minimum": 1,
+          "title": "Top K",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "title": "LookupRequest",
+      "type": "object"
+    },
+    "LookupResponse": {
+      "additionalProperties": false,
+      "description": "matches exact/longest không chồng nhau. Đoạn chỉ có ứng viên bm25/semantic vẫn nằm trong\nunsupported_parts cho tới khi người dùng xác nhận.",
+      "properties": {
+        "text": {
+          "title": "Text",
+          "type": "string"
+        },
+        "matches": {
+          "items": {
+            "$ref": "#/$defs/Match"
+          },
+          "title": "Matches",
+          "type": "array"
+        },
+        "unsupported_parts": {
+          "items": {
+            "$ref": "#/$defs/UnsupportedPart"
+          },
+          "title": "Unsupported Parts",
+          "type": "array"
+        },
+        "catalog_version": {
+          "title": "Catalog Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "text",
+        "matches",
+        "unsupported_parts",
+        "catalog_version"
+      ],
+      "title": "LookupResponse",
+      "type": "object"
+    },
+    "Match": {
+      "additionalProperties": false,
+      "description": "bm25/semantic chỉ là ứng viên: needs_confirmation luôn True.",
+      "properties": {
+        "start": {
+          "minimum": 0,
+          "title": "Start",
+          "type": "integer"
+        },
+        "end": {
+          "exclusiveMinimum": 0,
+          "title": "End",
+          "type": "integer"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        },
+        "label_vi": {
+          "title": "Label Vi",
+          "type": "string"
+        },
+        "match_type": {
+          "enum": [
+            "exact",
+            "longest",
+            "bm25",
+            "semantic"
+          ],
+          "title": "Match Type",
+          "type": "string"
+        },
+        "score": {
+          "title": "Score",
+          "type": "number"
+        },
+        "needs_confirmation": {
+          "title": "Needs Confirmation",
+          "type": "boolean"
+        },
+        "variants": {
+          "items": {
+            "$ref": "#/$defs/Entry"
+          },
+          "minItems": 1,
+          "title": "Variants",
+          "type": "array"
+        }
+      },
+      "required": [
+        "start",
+        "end",
+        "text",
+        "label_vi",
+        "match_type",
+        "score",
+        "needs_confirmation",
+        "variants"
+      ],
+      "title": "Match",
+      "type": "object"
+    },
+    "UnsupportedPart": {
+      "additionalProperties": false,
+      "properties": {
+        "start": {
+          "minimum": 0,
+          "title": "Start",
+          "type": "integer"
+        },
+        "end": {
+          "exclusiveMinimum": 0,
+          "title": "End",
+          "type": "integer"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        },
+        "reason": {
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "start",
+        "end",
+        "text",
+        "reason"
+      ],
+      "title": "UnsupportedPart",
+      "type": "object"
+    }
+  }
+}

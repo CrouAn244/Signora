@@ -1,0 +1,777 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Signora stream",
+  "anyOf": [
+    {
+      "$ref": "#/$defs/ClientMessage"
+    },
+    {
+      "$ref": "#/$defs/ServerMessage"
+    }
+  ],
+  "$defs": {
+    "ApiError": {
+      "additionalProperties": false,
+      "description": "Thân lỗi REST và phần thân thông điệp error của WebSocket.",
+      "properties": {
+        "code": {
+          "$ref": "#/$defs/ErrorCode"
+        },
+        "message": {
+          "title": "Message",
+          "type": "string"
+        },
+        "details": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Details",
+          "type": "array"
+        }
+      },
+      "required": [
+        "code",
+        "message"
+      ],
+      "title": "ApiError",
+      "type": "object"
+    },
+    "Cancel": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "cancel",
+          "default": "cancel",
+          "title": "Type",
+          "type": "string"
+        },
+        "session_id": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._-]+$",
+          "title": "Session Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "session_id"
+      ],
+      "title": "Cancel",
+      "type": "object"
+    },
+    "Candidate": {
+      "additionalProperties": false,
+      "properties": {
+        "label_id": {
+          "minimum": 0,
+          "title": "Label Id",
+          "type": "integer"
+        },
+        "label_vi": {
+          "minLength": 1,
+          "title": "Label Vi",
+          "type": "string"
+        },
+        "score": {
+          "title": "Score",
+          "type": "number"
+        },
+        "data_tier": {
+          "enum": [
+            "core_si447",
+            "supplemental_low_data"
+          ],
+          "title": "Data Tier",
+          "type": "string"
+        }
+      },
+      "required": [
+        "label_id",
+        "label_vi",
+        "score",
+        "data_tier"
+      ],
+      "title": "Candidate",
+      "type": "object"
+    },
+    "ClientMessage": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/Hello"
+        },
+        {
+          "$ref": "#/$defs/Start"
+        },
+        {
+          "$ref": "#/$defs/Frames"
+        },
+        {
+          "$ref": "#/$defs/End"
+        },
+        {
+          "$ref": "#/$defs/Cancel"
+        },
+        {
+          "$ref": "#/$defs/Reset"
+        }
+      ],
+      "discriminator": {
+        "propertyName": "type",
+        "mapping": {
+          "hello": "#/$defs/Hello",
+          "start": "#/$defs/Start",
+          "frames": "#/$defs/Frames",
+          "end": "#/$defs/End",
+          "cancel": "#/$defs/Cancel",
+          "reset": "#/$defs/Reset"
+        }
+      }
+    },
+    "Closed": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "closed",
+          "default": "closed",
+          "title": "Type",
+          "type": "string"
+        },
+        "session_id": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._-]+$",
+          "title": "Session Id",
+          "type": "string"
+        },
+        "reason": {
+          "enum": [
+            "end",
+            "cancel",
+            "error"
+          ],
+          "title": "Reason",
+          "type": "string"
+        },
+        "segments": {
+          "minimum": 0,
+          "title": "Segments",
+          "type": "integer"
+        },
+        "frames": {
+          "minimum": 0,
+          "title": "Frames",
+          "type": "integer"
+        },
+        "missing_frames": {
+          "minimum": 0,
+          "title": "Missing Frames",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "type",
+        "session_id",
+        "reason",
+        "segments",
+        "frames",
+        "missing_frames"
+      ],
+      "title": "Closed",
+      "type": "object"
+    },
+    "End": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "end",
+          "default": "end",
+          "title": "Type",
+          "type": "string"
+        },
+        "session_id": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._-]+$",
+          "title": "Session Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "session_id"
+      ],
+      "title": "End",
+      "type": "object"
+    },
+    "ErrorCode": {
+      "enum": [
+        "invalid_payload",
+        "payload_too_large",
+        "incompatible",
+        "not_ready",
+        "not_found",
+        "buffer_overflow",
+        "session_limit",
+        "protocol",
+        "timeout",
+        "internal"
+      ],
+      "title": "ErrorCode",
+      "type": "string"
+    },
+    "ErrorEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "error",
+          "default": "error",
+          "title": "Type",
+          "type": "string"
+        },
+        "session_id": {
+          "anyOf": [
+            {
+              "maxLength": 64,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9._-]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Session Id"
+        },
+        "fatal": {
+          "default": false,
+          "title": "Fatal",
+          "type": "boolean"
+        },
+        "error": {
+          "$ref": "#/$defs/ApiError"
+        }
+      },
+      "required": [
+        "type",
+        "error"
+      ],
+      "title": "ErrorEvent",
+      "type": "object"
+    },
+    "Frame": {
+      "additionalProperties": false,
+      "properties": {
+        "seq": {
+          "minimum": 0,
+          "title": "Seq",
+          "type": "integer"
+        },
+        "t_ms": {
+          "minimum": 0,
+          "title": "T Ms",
+          "type": "integer"
+        },
+        "points_b64": {
+          "title": "Points B64",
+          "type": "string"
+        },
+        "mask_b64": {
+          "title": "Mask B64",
+          "type": "string"
+        }
+      },
+      "required": [
+        "seq",
+        "t_ms",
+        "points_b64",
+        "mask_b64"
+      ],
+      "title": "Frame",
+      "type": "object"
+    },
+    "Frames": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "frames",
+          "default": "frames",
+          "title": "Type",
+          "type": "string"
+        },
+        "session_id": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._-]+$",
+          "title": "Session Id",
+          "type": "string"
+        },
+        "frames": {
+          "items": {
+            "$ref": "#/$defs/Frame"
+          },
+          "maxItems": 60,
+          "minItems": 1,
+          "title": "Frames",
+          "type": "array"
+        }
+      },
+      "required": [
+        "type",
+        "session_id",
+        "frames"
+      ],
+      "title": "Frames",
+      "type": "object"
+    },
+    "Hello": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "hello",
+          "default": "hello",
+          "title": "Type",
+          "type": "string"
+        },
+        "client_version": {
+          "title": "Client Version",
+          "type": "string"
+        },
+        "schema_version": {
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "extractor_version": {
+          "title": "Extractor Version",
+          "type": "string"
+        },
+        "expected_bundle_version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Expected Bundle Version"
+        }
+      },
+      "required": [
+        "type",
+        "client_version",
+        "schema_version",
+        "extractor_version"
+      ],
+      "title": "Hello",
+      "type": "object"
+    },
+    "HelloAck": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "hello_ack",
+          "default": "hello_ack",
+          "title": "Type",
+          "type": "string"
+        },
+        "version": {
+          "$ref": "#/$defs/VersionInfo"
+        }
+      },
+      "required": [
+        "type",
+        "version"
+      ],
+      "title": "HelloAck",
+      "type": "object"
+    },
+    "Incompatible": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "incompatible",
+          "default": "incompatible",
+          "title": "Type",
+          "type": "string"
+        },
+        "version": {
+          "$ref": "#/$defs/VersionInfo"
+        },
+        "reasons": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Reasons",
+          "type": "array"
+        }
+      },
+      "required": [
+        "type",
+        "version",
+        "reasons"
+      ],
+      "title": "Incompatible",
+      "type": "object"
+    },
+    "Reset": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "reset",
+          "default": "reset",
+          "title": "Type",
+          "type": "string"
+        },
+        "session_id": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._-]+$",
+          "title": "Session Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "session_id"
+      ],
+      "title": "Reset",
+      "type": "object"
+    },
+    "SegmentEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "segment",
+          "default": "segment",
+          "title": "Type",
+          "type": "string"
+        },
+        "result": {
+          "$ref": "#/$defs/SegmentResult"
+        }
+      },
+      "required": [
+        "type",
+        "result"
+      ],
+      "title": "SegmentEvent",
+      "type": "object"
+    },
+    "SegmentResult": {
+      "additionalProperties": false,
+      "description": "score là điểm mô hình, chưa hiệu chuẩn; không gọi là xác suất đúng.\n\naccepted: label_* và score bắt buộc, trùng top_k[0].\nuncertain: label_* vắng, top_k có ứng viên. invalid_input: label_*, score vắng, top_k rỗng.",
+      "properties": {
+        "session_id": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._-]+$",
+          "title": "Session Id",
+          "type": "string"
+        },
+        "segment_id": {
+          "minimum": 0,
+          "title": "Segment Id",
+          "type": "integer"
+        },
+        "t_start_ms": {
+          "minimum": 0,
+          "title": "T Start Ms",
+          "type": "integer"
+        },
+        "t_end_ms": {
+          "minimum": 0,
+          "title": "T End Ms",
+          "type": "integer"
+        },
+        "status": {
+          "$ref": "#/$defs/SegmentStatus"
+        },
+        "label_id": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Label Id"
+        },
+        "label_vi": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Label Vi"
+        },
+        "score": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Score"
+        },
+        "data_tier": {
+          "anyOf": [
+            {
+              "enum": [
+                "core_si447",
+                "supplemental_low_data"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Data Tier"
+        },
+        "top_k": {
+          "items": {
+            "$ref": "#/$defs/Candidate"
+          },
+          "maxItems": 10,
+          "title": "Top K",
+          "type": "array"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reason"
+        },
+        "bundle_version": {
+          "title": "Bundle Version",
+          "type": "string"
+        },
+        "model_role": {
+          "enum": [
+            "evaluation",
+            "app_demo"
+          ],
+          "title": "Model Role",
+          "type": "string"
+        },
+        "timing": {
+          "$ref": "#/$defs/Timing",
+          "default": {
+            "wait_ms": 0.0,
+            "normalize_ms": 0.0,
+            "infer_ms": 0.0,
+            "total_ms": 0.0
+          }
+        }
+      },
+      "required": [
+        "session_id",
+        "segment_id",
+        "t_start_ms",
+        "t_end_ms",
+        "status",
+        "bundle_version",
+        "model_role"
+      ],
+      "title": "SegmentResult",
+      "type": "object"
+    },
+    "SegmentStatus": {
+      "enum": [
+        "accepted",
+        "uncertain",
+        "invalid_input"
+      ],
+      "title": "SegmentStatus",
+      "type": "string"
+    },
+    "ServerMessage": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/HelloAck"
+        },
+        {
+          "$ref": "#/$defs/Incompatible"
+        },
+        {
+          "$ref": "#/$defs/SegmentEvent"
+        },
+        {
+          "$ref": "#/$defs/ErrorEvent"
+        },
+        {
+          "$ref": "#/$defs/Closed"
+        }
+      ],
+      "discriminator": {
+        "propertyName": "type",
+        "mapping": {
+          "hello_ack": "#/$defs/HelloAck",
+          "incompatible": "#/$defs/Incompatible",
+          "segment": "#/$defs/SegmentEvent",
+          "error": "#/$defs/ErrorEvent",
+          "closed": "#/$defs/Closed"
+        }
+      }
+    },
+    "Start": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "start",
+          "default": "start",
+          "title": "Type",
+          "type": "string"
+        },
+        "session_id": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._-]+$",
+          "title": "Session Id",
+          "type": "string"
+        },
+        "fps_nominal": {
+          "exclusiveMinimum": 0,
+          "maximum": 240,
+          "title": "Fps Nominal",
+          "type": "number"
+        },
+        "width": {
+          "exclusiveMinimum": 0,
+          "maximum": 16384,
+          "title": "Width",
+          "type": "integer"
+        },
+        "height": {
+          "exclusiveMinimum": 0,
+          "maximum": 16384,
+          "title": "Height",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "type",
+        "session_id",
+        "fps_nominal",
+        "width",
+        "height"
+      ],
+      "title": "Start",
+      "type": "object"
+    },
+    "Timing": {
+      "additionalProperties": false,
+      "description": "Mili giây phía server. wait_ms: từ frame cuối của đoạn tới lúc chốt đoạn (theo t_ms).",
+      "properties": {
+        "wait_ms": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Wait Ms",
+          "type": "number"
+        },
+        "normalize_ms": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Normalize Ms",
+          "type": "number"
+        },
+        "infer_ms": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Infer Ms",
+          "type": "number"
+        },
+        "total_ms": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Total Ms",
+          "type": "number"
+        }
+      },
+      "title": "Timing",
+      "type": "object"
+    },
+    "VersionInfo": {
+      "additionalProperties": false,
+      "properties": {
+        "api_version": {
+          "default": "1.0",
+          "title": "Api Version",
+          "type": "string"
+        },
+        "supported_client_versions": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Supported Client Versions",
+          "type": "array"
+        },
+        "feature_schema_version": {
+          "default": "kp-v1",
+          "title": "Feature Schema Version",
+          "type": "string"
+        },
+        "extractor_version": {
+          "title": "Extractor Version",
+          "type": "string"
+        },
+        "bundle_version": {
+          "title": "Bundle Version",
+          "type": "string"
+        },
+        "model_role": {
+          "enum": [
+            "evaluation",
+            "app_demo"
+          ],
+          "title": "Model Role",
+          "type": "string"
+        },
+        "vocabulary_version": {
+          "title": "Vocabulary Version",
+          "type": "string"
+        },
+        "vocabulary_size": {
+          "minimum": 1,
+          "title": "Vocabulary Size",
+          "type": "integer"
+        },
+        "training_manifest_hash": {
+          "title": "Training Manifest Hash",
+          "type": "string"
+        }
+      },
+      "required": [
+        "extractor_version",
+        "bundle_version",
+        "model_role",
+        "vocabulary_version",
+        "vocabulary_size",
+        "training_manifest_hash"
+      ],
+      "title": "VersionInfo",
+      "type": "object"
+    }
+  }
+}
