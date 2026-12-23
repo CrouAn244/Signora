@@ -88,7 +88,7 @@ def test_blocked_signers(library: Library, partition: str) -> None:
     library.add("A0001")
     blocked = library.add("A0002", partition=partition)
     shop = library.workshop()
-    with pytest.raises(LeakageError):
+    with pytest.raises(LeakageError, match="SI447-test"):
         shop.gate.check("A0002")
     _, item = shop.build(0)
     assert item is not None

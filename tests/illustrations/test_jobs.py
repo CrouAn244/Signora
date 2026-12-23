@@ -2,7 +2,6 @@ import json
 import sqlite3
 from collections.abc import Iterator
 from pathlib import Path
-from typing import Any
 
 import numpy as np
 import pytest
@@ -12,20 +11,10 @@ from ml.illustrations.jobs import BASIS_TEMPLATE, JobError, JobQueue
 from ml.illustrations.prompt import build_prompt
 from ml.illustrations.refs import RefSet, Workshop
 from scripts.illustration_jobs import main
-from tests.illustrations.synthetic import Library
+from tests.illustrations.synthetic import BASIS, Library, picture, write_basis
 
 cv2 = pytest.importorskip("cv2")
 WORDS = ("xin_chào", "tạm_biệt", "cảm_ơn")
-BASIS = {
-    "batch": "pilot-1",
-    "checked_on": "2026-12-24",
-    "checked_by": "Người thử",
-    "source_terms": "văn bản tổng hợp dùng cho test",
-    "third_party_transfer": "văn bản tổng hợp dùng cho test",
-    "account_settings": "văn bản tổng hợp dùng cho test",
-    "conclusion": "allowed",
-    "max_entries": 2,
-}
 
 
 @pytest.fixture(scope="module")
@@ -54,21 +43,8 @@ def shop(prepared: Workshop, tmp_path: Path) -> Workshop:
 @pytest.fixture
 def queue(shop: Workshop, tmp_path: Path) -> Iterator[JobQueue]:
     with JobQueue(tmp_path / "work", shop.store) as made:
-        write_basis(made, BASIS)
+        write_basis(made.root, BASIS)
         yield made
-
-
-def write_basis(queue: JobQueue, *batches: dict[str, Any]) -> None:
-    path = queue.root / "legal-basis.json"
-    path.write_text(json.dumps({"batches": batches}, ensure_ascii=False), encoding="utf-8")
-
-
-def picture(path: Path, seed: int = 0, side: int = 600) -> Path:
-    """Ảnh "AI" tổng hợp: các ô ngẫu nhiên, khác hẳn ảnh gửi."""
-    blocks = np.random.default_rng(seed).integers(0, 255, (8, 8, 3), np.uint8)
-    image = cv2.resize(blocks, (side, side), interpolation=cv2.INTER_NEAREST)
-    path.write_bytes(cv2.imencode(".png", image)[1].tobytes())
-    return path
 
 
 def current(shop: Workshop, label_id: int = 0) -> RefSet:
@@ -89,7 +65,7 @@ def test_nothing_moves_without_a_legal_basis(queue: JobQueue) -> None:
         {"source_terms": "ok"},
         {"batch": "khác"},
     ):
-        write_basis(queue, BASIS | change)
+        write_basis(queue.root, BASIS | change)
         with pytest.raises(JobError):
             queue.enqueue("pilot-1", [0])
     assert queue.jobs() == []
@@ -97,7 +73,7 @@ def test_nothing_moves_without_a_legal_basis(queue: JobQueue) -> None:
 
 def test_basis_withdrawn_after_enqueue_stops_sending(queue: JobQueue) -> None:
     queue.enqueue("pilot-1", [0])
-    write_basis(queue, BASIS | {"conclusion": "not_allowed"})
+    write_basis(queue.root, BASIS | {"conclusion": "not_allowed"})
     with pytest.raises(JobError):
         queue.take()
     assert not list(queue.root.glob("outbox/*")) and not queue.jobs("sent")
@@ -245,7 +221,7 @@ def test_regenerate_adds_attempt_and_keeps_history(queue: JobQueue, tmp_path: Pa
 
 
 def test_batch_size_and_fail_code(queue: JobQueue) -> None:
-    write_basis(queue, BASIS | {"max_entries": 1})
+    write_basis(queue.root, BASIS | {"max_entries": 1})
     queue.enqueue("pilot-1", [0])
     with pytest.raises(JobError, match="tối đa 1"):
         queue.enqueue("pilot-1", [1])

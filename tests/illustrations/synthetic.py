@@ -1,6 +1,7 @@
 """Người tổng hợp, kho clip tổng hợp và cache tương ứng; không có dữ liệu người thật."""
 
 import hashlib
+import json
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -13,7 +14,7 @@ from ml.data.viesign import Clip
 from ml.illustrations.refs import RefStore, SourceGate, Workshop, cache_file
 from signora.contracts.bundle import Label
 from signora.contracts.sequence import KeypointArrays
-from signora.keypoints import EXTRACTOR_VERSION, RAW_SHAPES, RawLandmarks, project, write_cache
+from signora.keypoints import RAW_SHAPES, RawLandmarks, project, write_cache
 from signora.keypoints.video import ExtractedVideo
 
 WIDTH, HEIGHT, FPS = 320, 240, 25
@@ -179,4 +180,28 @@ class Library:
         return Workshop(RefStore(self.base / "refs"), table, clips, gate, self.cache, self.videos)
 
 
-__all__ = ["EXTRACTOR_VERSION", "Library", "arrays", "path", "person"]
+BASIS = {
+    "batch": "pilot-1",
+    "checked_on": "2026-12-24",
+    "checked_by": "Người thử",
+    "source_terms": "văn bản tổng hợp dùng cho test",
+    "third_party_transfer": "văn bản tổng hợp dùng cho test",
+    "account_settings": "văn bản tổng hợp dùng cho test",
+    "conclusion": "allowed",
+    "max_entries": 2,
+}
+
+
+def write_basis(root: Path, *batches: dict[str, Any]) -> None:
+    text = json.dumps({"batches": batches}, ensure_ascii=False)
+    (root / "legal-basis.json").write_text(text, encoding="utf-8")
+
+
+def picture(path: Path, seed: int = 0, side: int = 600) -> Path:
+    """Ảnh "AI" tổng hợp: các ô ngẫu nhiên, khác hẳn ảnh gửi."""
+    import cv2
+
+    blocks = np.random.default_rng(seed).integers(0, 255, (8, 8, 3), np.uint8)
+    image = cv2.resize(blocks, (side, side), interpolation=cv2.INTER_NEAREST)
+    path.write_bytes(cv2.imencode(".png", image)[1].tobytes())
+    return path
