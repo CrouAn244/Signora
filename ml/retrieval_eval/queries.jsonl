@@ -1,0 +1,110 @@
+{"id": "d001", "split": "dev", "category": "exact", "text": "Giúp đỡ", "concept": ["giúp_đỡ"], "direct": [], "unsupported": []}
+{"id": "d002", "split": "dev", "category": "exact", "text": "cây cổ thụ", "concept": ["cây_cổ_thụ"], "direct": [], "unsupported": []}
+{"id": "d003", "split": "dev", "category": "exact", "text": "BỆNH VIỆN", "concept": ["bệnh_viện"], "direct": [], "unsupported": []}
+{"id": "d004", "split": "dev", "category": "exact", "text": "tàu hoả", "concept": ["tàu_hoả", "tàu_hỏa"], "direct": [], "unsupported": []}
+{"id": "d005", "split": "dev", "category": "exact", "text": "héc tô mét vuông", "concept": ["héc_tô_mét_vuông"], "direct": [], "unsupported": []}
+{"id": "t001", "split": "test", "category": "exact", "text": "bảo vệ môi trường", "concept": ["bảo_vệ_môi_trường"], "direct": [], "unsupported": []}
+{"id": "t002", "split": "test", "category": "exact", "text": "khám bệnh!", "concept": ["khám_bệnh"], "direct": [], "unsupported": []}
+{"id": "t003", "split": "test", "category": "exact", "text": "thời khoá biểu", "concept": ["thời_khóa_biểu"], "direct": [], "unsupported": []}
+{"id": "t004", "split": "test", "category": "exact", "text": "Tòa án", "concept": ["toà_án"], "direct": [], "unsupported": []}
+{"id": "t005", "split": "test", "category": "exact", "text": "đèn báo giao thông", "concept": ["đèn_báo_giao_thông"], "direct": [], "unsupported": []}
+{"id": "d006", "split": "dev", "category": "nfd", "text": "mệt mỏi", "concept": ["mệt_mỏi"], "direct": [], "unsupported": []}
+{"id": "d007", "split": "dev", "category": "nfd", "text": "ngày tháng", "concept": ["ngày_tháng"], "direct": [], "unsupported": []}
+{"id": "d008", "split": "dev", "category": "nfd", "text": "nước ngọt", "concept": ["nước_ngọt"], "direct": [], "unsupported": []}
+{"id": "t006", "split": "test", "category": "nfd", "text": "sức khỏe", "concept": ["sức_khỏe"], "direct": [], "unsupported": []}
+{"id": "t007", "split": "test", "category": "nfd", "text": "trường học", "concept": ["trường_học"], "direct": [], "unsupported": []}
+{"id": "t008", "split": "test", "category": "nfd", "text": "điện thoại", "concept": ["điện_thoại"], "direct": [], "unsupported": []}
+{"id": "d009", "split": "dev", "category": "accentless", "text": "benh vien", "concept": ["bệnh_viện"], "direct": [], "unsupported": []}
+{"id": "d010", "split": "dev", "category": "accentless", "text": "hoc sinh", "concept": ["học_sinh"], "direct": [], "unsupported": []}
+{"id": "d011", "split": "dev", "category": "accentless", "text": "may bay", "concept": ["máy_bay"], "direct": [], "unsupported": []}
+{"id": "d012", "split": "dev", "category": "accentless", "text": "dien thoai", "concept": ["điện_thoại"], "direct": [], "unsupported": []}
+{"id": "d013", "split": "dev", "category": "accentless", "text": "tu tin", "concept": ["tự_tin"], "direct": [], "unsupported": []}
+{"id": "d014", "split": "dev", "category": "accentless", "text": "xe dap", "concept": ["xe_đạp"], "direct": [], "unsupported": []}
+{"id": "t009", "split": "test", "category": "accentless", "text": "gia dinh", "concept": ["gia_đình"], "direct": [], "unsupported": []}
+{"id": "t010", "split": "test", "category": "accentless", "text": "bac si", "concept": ["bác_sĩ"], "direct": [], "unsupported": []}
+{"id": "t011", "split": "test", "category": "accentless", "text": "mau xanh la cay", "concept": ["màu_xanh_lá_cây"], "direct": [], "unsupported": []}
+{"id": "t012", "split": "test", "category": "accentless", "text": "truong hoc", "concept": ["trường_học"], "direct": [], "unsupported": []}
+{"id": "t013", "split": "test", "category": "accentless", "text": "xin chao", "concept": ["chào"], "direct": [], "unsupported": []}
+{"id": "t014", "split": "test", "category": "accentless", "text": "di hoc", "concept": ["đi_học"], "direct": [], "unsupported": []}
+{"id": "d015", "split": "dev", "category": "variant", "text": "mỹ thuật", "concept": ["môn_mĩ_thuật"], "direct": [], "unsupported": []}
+{"id": "d016", "split": "dev", "category": "variant", "text": "kỷ niệm", "concept": ["kỉ_niệm"], "direct": [], "unsupported": []}
+{"id": "d017", "split": "dev", "category": "variant", "text": "halloween", "concept": ["lễ_halloween_31_10"], "direct": [], "unsupported": []}
+{"id": "d018", "split": "dev", "category": "variant", "text": "cam pu chia", "concept": ["nước_cam_pu_chia"], "direct": [], "unsupported": []}
+{"id": "d019", "split": "dev", "category": "variant", "text": "sầu riêng", "concept": ["quả_sầu_riêng"], "direct": [], "unsupported": []}
+{"id": "d020", "split": "dev", "category": "variant", "text": "quốc tế phụ nữ", "concept": ["ngày_quốc_tế_phụ_nữ_8_3"], "direct": [], "unsupported": []}
+{"id": "d021", "split": "dev", "category": "variant", "text": "tiếng việt", "concept": ["môn_tiếng_việt"], "direct": [], "unsupported": []}
+{"id": "d022", "split": "dev", "category": "variant", "text": "hàng không", "concept": ["đường_hàng_không"], "direct": [], "unsupported": []}
+{"id": "t015", "split": "test", "category": "variant", "text": "bác sỹ", "concept": ["bác_sĩ"], "direct": [], "unsupported": []}
+{"id": "t016", "split": "test", "category": "variant", "text": "hy vọng", "concept": ["hi_vọng"], "direct": [], "unsupported": []}
+{"id": "t017", "split": "test", "category": "variant", "text": "ký tên", "concept": ["kí_tên"], "direct": [], "unsupported": []}
+{"id": "t018", "split": "test", "category": "variant", "text": "thanh long", "concept": ["quả_thanh_long"], "direct": [], "unsupported": []}
+{"id": "t019", "split": "test", "category": "variant", "text": "phi líp pin", "concept": ["nước_phi_líp_pin"], "direct": [], "unsupported": []}
+{"id": "t020", "split": "test", "category": "variant", "text": "đồng hồ", "concept": ["đồng_hồ_treo_tường", "đồng_hồ_đeo_tay"], "direct": [], "unsupported": []}
+{"id": "t021", "split": "test", "category": "variant", "text": "trung thu", "concept": ["tết_trung_thu", "rằm_trung_thu"], "direct": [], "unsupported": []}
+{"id": "t022", "split": "test", "category": "variant", "text": "sô pha", "concept": ["ghế_sô_pha"], "direct": [], "unsupported": []}
+{"id": "d023", "split": "dev", "category": "synonym", "text": "xe hơi", "concept": ["ô_tô"], "direct": [], "unsupported": []}
+{"id": "d024", "split": "dev", "category": "synonym", "text": "kiệt sức", "concept": ["mệt_mỏi", "mệt"], "direct": [], "unsupported": []}
+{"id": "d025", "split": "dev", "category": "synonym", "text": "thầy thuốc", "concept": ["bác_sĩ"], "direct": [], "unsupported": []}
+{"id": "d026", "split": "dev", "category": "synonym", "text": "heo", "concept": ["con_lợn"], "direct": [], "unsupported": []}
+{"id": "d027", "split": "dev", "category": "synonym", "text": "trái thơm", "concept": ["khóm_dứa"], "direct": [], "unsupported": []}
+{"id": "d028", "split": "dev", "category": "synonym", "text": "máy điện toán", "concept": ["máy_vi_tính", "máy_tính"], "direct": [], "unsupported": []}
+{"id": "d029", "split": "dev", "category": "synonym", "text": "giận", "concept": ["dỗi", "bực_mình"], "direct": [], "unsupported": []}
+{"id": "d030", "split": "dev", "category": "synonym", "text": "vui vẻ", "concept": ["vui_mừng", "vui_sướng"], "direct": [], "unsupported": []}
+{"id": "d031", "split": "dev", "category": "synonym", "text": "phi cơ", "concept": ["máy_bay"], "direct": [], "unsupported": []}
+{"id": "d032", "split": "dev", "category": "synonym", "text": "chén", "concept": ["bát"], "direct": [], "unsupported": []}
+{"id": "t023", "split": "test", "category": "synonym", "text": "xe lửa", "concept": ["tàu_hoả", "tàu_hỏa"], "direct": [], "unsupported": []}
+{"id": "t024", "split": "test", "category": "synonym", "text": "sợ sệt", "concept": ["sợ_hãi", "hoảng_sợ"], "direct": [], "unsupported": []}
+{"id": "t025", "split": "test", "category": "synonym", "text": "nhà thương", "concept": ["bệnh_viện"], "direct": [], "unsupported": []}
+{"id": "t026", "split": "test", "category": "synonym", "text": "hoan hỉ", "concept": ["vui_mừng", "vui_sướng"], "direct": [], "unsupported": []}
+{"id": "t027", "split": "test", "category": "synonym", "text": "diễm lệ", "concept": ["đẹp_đẽ", "đẹp", "xinh"], "direct": [], "unsupported": []}
+{"id": "t028", "split": "test", "category": "synonym", "text": "tiệm", "concept": ["cửa_hàng"], "direct": [], "unsupported": []}
+{"id": "t029", "split": "test", "category": "synonym", "text": "giáo viên", "concept": ["thầy_giáo", "cô_giáo", "thầy_cô"], "direct": [], "unsupported": []}
+{"id": "t030", "split": "test", "category": "synonym", "text": "dơ", "concept": ["bẩn"], "direct": [], "unsupported": []}
+{"id": "t031", "split": "test", "category": "synonym", "text": "cha", "concept": ["bố"], "direct": [], "unsupported": []}
+{"id": "t032", "split": "test", "category": "synonym", "text": "siêng năng", "concept": ["chăm_chỉ"], "direct": [], "unsupported": []}
+{"id": "d033", "split": "dev", "category": "homonym", "text": "đường", "concept": ["đường"], "direct": [], "unsupported": []}
+{"id": "d034", "split": "dev", "category": "homonym", "text": "chín", "concept": ["chín"], "direct": [], "unsupported": []}
+{"id": "t033", "split": "test", "category": "homonym", "text": "năm", "concept": ["năm"], "direct": [], "unsupported": []}
+{"id": "t034", "split": "test", "category": "homonym", "text": "xoài", "concept": ["xoài"], "direct": [], "unsupported": []}
+{"id": "d035", "split": "dev", "category": "negation", "text": "tôi không đi học", "concept": [], "direct": [{"text": "đi học", "label": "đi_học"}], "unsupported": ["tôi", "không"]}
+{"id": "d036", "split": "dev", "category": "negation", "text": "không hiểu", "concept": [], "direct": [{"text": "không hiểu", "label": "không_hiểu"}], "unsupported": []}
+{"id": "d037", "split": "dev", "category": "negation", "text": "chưa ăn cơm", "concept": [], "direct": [{"text": "cơm", "label": "cơm"}], "unsupported": ["chưa", "ăn"]}
+{"id": "d038", "split": "dev", "category": "negation", "text": "đừng khóc", "concept": [], "direct": [{"text": "khóc", "label": "khóc"}], "unsupported": ["đừng"]}
+{"id": "d039", "split": "dev", "category": "negation", "text": "không buồn", "concept": [], "direct": [], "unsupported": ["không", "buồn"]}
+{"id": "t035", "split": "test", "category": "negation", "text": "em không thích phở", "concept": [], "direct": [{"text": "em", "label": "em"}, {"text": "phở", "label": "phở"}], "unsupported": ["không", "thích"]}
+{"id": "t036", "split": "test", "category": "negation", "text": "không muốn đi", "concept": [], "direct": [{"text": "không muốn", "label": "không_muốn"}, {"text": "đi", "label": "đi"}], "unsupported": []}
+{"id": "t037", "split": "test", "category": "negation", "text": "chẳng ngủ được", "concept": [], "direct": [{"text": "ngủ", "label": "ngủ"}], "unsupported": ["chẳng", "được"]}
+{"id": "t038", "split": "test", "category": "negation", "text": "không được chạy", "concept": [], "direct": [{"text": "chạy", "label": "chạy"}], "unsupported": ["không", "được"]}
+{"id": "t039", "split": "test", "category": "negation", "text": "đừng uống rượu", "concept": [], "direct": [{"text": "uống", "label": "uống"}, {"text": "rượu", "label": "rượu"}], "unsupported": ["đừng"]}
+{"id": "d040", "split": "dev", "category": "number_time", "text": "mua 7 quyển vở", "concept": [], "direct": [{"text": "quyển vở", "label": "quyển_vở"}], "unsupported": ["mua", "7"]}
+{"id": "d041", "split": "dev", "category": "number_time", "text": "10.000 đồng", "concept": [], "direct": [{"text": "10.000", "label": "10_000"}], "unsupported": ["đồng"]}
+{"id": "d042", "split": "dev", "category": "number_time", "text": "ngày 8/3", "concept": [], "direct": [{"text": "ngày", "label": "ngày"}], "unsupported": ["8/3"]}
+{"id": "d043", "split": "dev", "category": "number_time", "text": "giảm 5%", "concept": [], "direct": [{"text": "giảm", "label": "giảm"}], "unsupported": ["5%"]}
+{"id": "d044", "split": "dev", "category": "number_time", "text": "5 giờ chiều", "concept": [], "direct": [{"text": "5", "label": "5"}, {"text": "giờ", "label": "giờ"}], "unsupported": ["chiều"]}
+{"id": "t040", "split": "test", "category": "number_time", "text": "1 000 000 đồng", "concept": [], "direct": [{"text": "1 000 000", "label": "1_000_000"}], "unsupported": ["đồng"]}
+{"id": "t041", "split": "test", "category": "number_time", "text": "sinh ngày 20/11", "concept": [], "direct": [{"text": "ngày", "label": "ngày"}], "unsupported": ["sinh", "20/11"]}
+{"id": "t042", "split": "test", "category": "number_time", "text": "3,5 điểm", "concept": [], "direct": [{"text": "điểm", "label": "điểm"}], "unsupported": ["3,5"]}
+{"id": "t043", "split": "test", "category": "number_time", "text": "hai mươi tuổi", "concept": [], "direct": [], "unsupported": ["hai mươi", "tuổi"]}
+{"id": "t044", "split": "test", "category": "number_time", "text": "8 giờ tối", "concept": [], "direct": [{"text": "8", "label": "8"}, {"text": "giờ", "label": "giờ"}, {"text": "tối", "label": "tối"}], "unsupported": []}
+{"id": "d045", "split": "dev", "category": "name", "text": "Nguyễn Văn An là bác sĩ", "concept": [], "direct": [{"text": "bác sĩ", "label": "bác_sĩ"}], "unsupported": ["Nguyễn Văn An", "là"]}
+{"id": "d046", "split": "dev", "category": "name", "text": "đi Sa Pa", "concept": [], "direct": [{"text": "đi", "label": "đi"}], "unsupported": ["Sa Pa"]}
+{"id": "t045", "split": "test", "category": "name", "text": "chị Mai ở Đà Nẵng", "concept": [], "direct": [{"text": "chị", "label": "chị"}], "unsupported": ["Mai", "ở", "Đà Nẵng"]}
+{"id": "t046", "split": "test", "category": "name", "text": "bạn Trần Thu Hà học giỏi", "concept": [], "direct": [{"text": "bạn", "label": "bạn"}, {"text": "học", "label": "học"}], "unsupported": ["Trần Thu Hà", "giỏi"]}
+{"id": "d047", "split": "dev", "category": "ood", "text": "blockchain", "concept": [], "direct": [], "unsupported": ["blockchain"]}
+{"id": "d048", "split": "dev", "category": "ood", "text": "cổ phiếu", "concept": [], "direct": [], "unsupported": ["cổ phiếu"]}
+{"id": "d049", "split": "dev", "category": "ood", "text": "vi khuẩn", "concept": [], "direct": [], "unsupported": ["vi khuẩn"]}
+{"id": "d050", "split": "dev", "category": "ood", "text": "asdfgh", "concept": [], "direct": [], "unsupported": ["asdfgh"]}
+{"id": "d051", "split": "dev", "category": "ood", "text": "lập trình viên", "concept": [], "direct": [], "unsupported": ["lập trình viên"]}
+{"id": "d052", "split": "dev", "category": "ood", "text": "tín dụng", "concept": [], "direct": [], "unsupported": ["tín dụng"]}
+{"id": "d053", "split": "dev", "category": "ood", "text": "vũ trụ", "concept": [], "direct": [], "unsupported": ["vũ trụ"]}
+{"id": "d054", "split": "dev", "category": "ood", "text": "thần thoại", "concept": [], "direct": [], "unsupported": ["thần thoại"]}
+{"id": "d055", "split": "dev", "category": "ood", "text": "kính hiển vi", "concept": [], "direct": [], "unsupported": ["kính hiển vi"]}
+{"id": "t047", "split": "test", "category": "ood", "text": "triết lý", "concept": [], "direct": [], "unsupported": ["triết lý"]}
+{"id": "t048", "split": "test", "category": "ood", "text": "lạm phát", "concept": [], "direct": [], "unsupported": ["lạm phát"]}
+{"id": "t049", "split": "test", "category": "ood", "text": "qwerty zxc", "concept": [], "direct": [], "unsupported": ["qwerty zxc"]}
+{"id": "t050", "split": "test", "category": "ood", "text": "phóng xạ", "concept": [], "direct": [], "unsupported": ["phóng xạ"]}
+{"id": "t051", "split": "test", "category": "ood", "text": "kế toán", "concept": [], "direct": [], "unsupported": ["kế toán"]}
+{"id": "t052", "split": "test", "category": "ood", "text": "vắc xin", "concept": [], "direct": [], "unsupported": ["vắc xin"]}
+{"id": "t053", "split": "test", "category": "ood", "text": "bản quyền", "concept": [], "direct": [], "unsupported": ["bản quyền"]}
+{"id": "t054", "split": "test", "category": "ood", "text": "lượng tử", "concept": [], "direct": [], "unsupported": ["lượng tử"]}
+{"id": "t055", "split": "test", "category": "ood", "text": "khủng long", "concept": [], "direct": [], "unsupported": ["khủng long"]}
