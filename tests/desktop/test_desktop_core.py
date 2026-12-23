@@ -218,6 +218,16 @@ def test_candidate_without_unsupported_part_is_still_shown_unsupported() -> None
     assert build_spans(cards, 3, {})[0].kind is SpanKind.UNSUPPORTED
 
 
+def test_word_the_api_forgot_is_shown_as_unsupported() -> None:
+    text = "ốm, rất nặng!"
+    cards = build_cards(response(text, [match(0, 2)], []))
+    assert [(c.text, c.match is None) for c in cards] == [
+        ("ốm", False),
+        ("rất", True),
+        ("nặng", True),
+    ]
+
+
 def test_utf16_offset_counts_emoji_twice() -> None:
     text = "a😀đi"
     assert [utf16_offset(text, i) for i in range(5)] == [0, 1, 3, 4, 5]

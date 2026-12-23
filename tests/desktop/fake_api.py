@@ -243,10 +243,10 @@ async def _serve(socket: WebSocket, script: Script) -> None:
 class FakeApi:
     """with FakeApi() as api: api.url, api.script."""
 
-    def __init__(self) -> None:
+    def __init__(self, port: int = 0) -> None:
         self.script = Script()
         config = uvicorn.Config(
-            create_fake_app(self.script), host="127.0.0.1", port=0, log_level="critical"
+            create_fake_app(self.script), host="127.0.0.1", port=port, log_level="critical"
         )
         self._server = uvicorn.Server(config)
         self._thread = threading.Thread(target=self._server.run, daemon=True)
