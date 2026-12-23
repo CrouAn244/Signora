@@ -16,7 +16,7 @@ from typing import Any, get_args
 
 from ml.train.clips import DataSource, ManifestSource, SyntheticSource
 from ml.train.config import DEFAULT_CONFIG, ExperimentConfig, digest, load_config
-from ml.train.gate import GATE_FILE, require_gate
+from ml.train.gate import GATE_FILE, GateError, require_gate
 from ml.train.run_all import CACHE_ROOT, DEFAULT_ROOT, FREEZE_FILE, SYNTHETIC_ROOT, planned
 from ml.train.runs import RUN_FILE, read_run, run_fingerprint, write_json
 from signora.bundle import load_bundle
@@ -44,6 +44,8 @@ def freeze(
     target = root / FREEZE_FILE
     if target.exists():
         raise FreezeError(f"đã freeze: {target}")
+    if not (root / "root.json").is_file():
+        raise FreezeError(f"chưa có run nào trong {root}")
     marker = json.loads((root / "root.json").read_text(encoding="utf-8"))
     if marker["data_kind"] != source.kind:
         raise FreezeError(f"thư mục chứa kết quả {marker['data_kind']}, không phải {source.kind}")
@@ -141,7 +143,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--missing-reason")
     args = parser.parse_args(argv)
     source, root = resolve_source(args)
-    result = freeze(source, root, load_config(args.config), args.missing_reason)
+    try:
+        result = freeze(source, root, load_config(args.config), args.missing_reason)
+    except (GateError, FreezeError) as error:
+        parser.exit(2, f"{error}\n")
     print(f"freeze {result['freeze_id'][:12]}: {len(result['runs'])} run")
     print(f"thiếu {len(result['missing'])}: {result['missing']}")
     return 0

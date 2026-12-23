@@ -17,7 +17,7 @@ from typing import Any
 import numpy as np
 from numpy.typing import NDArray
 
-from ml.eval.freeze import add_source_arguments, load_freeze, resolve_source
+from ml.eval.freeze import FreezeError, add_source_arguments, load_freeze, resolve_source
 from ml.eval.metrics import (
     INVALID,
     ClassificationReport,
@@ -26,7 +26,7 @@ from ml.eval.metrics import (
 )
 from ml.eval.report import write_reports
 from ml.train.clips import DataSource, TestClip, TestClips
-from ml.train.gate import GATE_FILE, require_gate
+from ml.train.gate import GATE_FILE, GateError, require_gate
 from ml.train.runs import RUN_FILE, code_sha
 from signora.bundle import BundleRecognizer, load_bundle
 from signora.contracts.bundle import Label
@@ -167,7 +167,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     add_source_arguments(parser)
     args = parser.parse_args(argv)
     source, root = resolve_source(args)
-    score_test(source, root, code_sha())
+    try:
+        score_test(source, root, code_sha())
+    except (GateError, FreezeError) as error:
+        parser.exit(2, f"{error}\n")
     print(f"bảng ở {root / 'test'}")
     return 0
 

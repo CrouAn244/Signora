@@ -26,7 +26,7 @@ from ml.train.config import (
     load_config,
     matrix,
 )
-from ml.train.gate import GATE_FILE, require_gate
+from ml.train.gate import GATE_FILE, GateError, require_gate
 from ml.train.runs import code_sha, execute_run, read_run, run_fingerprint, write_json
 from ml.train.tracking import Tracker
 from signora.contracts.bundle import Vocabulary
@@ -187,6 +187,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     sha = code_sha()
     if sha.endswith("-dirty") and not args.synthetic:
         parser.error("src/ml/configs còn thay đổi chưa commit; commit trước để truy được mã")
+    try:
+        require_gate(source, args.vocab)
+    except GateError as error:
+        parser.exit(2, f"{error}\n")
     status = run_all(
         source,
         args.vocab,

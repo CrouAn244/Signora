@@ -137,11 +137,14 @@ def test_app_uses_best_subset_architecture_and_final_fit(finished: Path) -> None
     assert bundle.manifest.labels[-1].data_tier == "supplemental_low_data"
 
 
-def test_app_threshold_uses_only_dev_clips_the_final_fit_did_not_learn(tmp_path: Path) -> None:
+@pytest.mark.parametrize("kind", ["svm", "tcn"])
+def test_app_threshold_uses_only_dev_clips_the_final_fit_did_not_learn(
+    tmp_path: Path, kind: str
+) -> None:
     config = tiny_config()
     source = SyntheticSource(classes=5, train_per_class=6, eval_per_class=10, unknown_classes=4)
     record = execute_run(
-        RunSpec("app-demo", "svm", 0),
+        RunSpec("app-demo", kind, 0),
         source.learning("app-demo", (config.features("svm"), config.features("gru"))),
         config,
         data_kind="synthetic",
@@ -155,6 +158,11 @@ def test_app_threshold_uses_only_dev_clips_the_final_fit_did_not_learn(tmp_path:
     assert record["val"]["clips"] == 50
     assert record["refit"]["clips"] == 30 + 25
     assert record["rejection"]["known_clips"] == record["refit_val"]["clips"] == 25
+    final = record["refit"]["fit"]
+    if kind == "svm":
+        assert (final["C"], final["gamma_scale"]) == (record["fit"]["C"], 0.3)
+    else:  # học lại đúng số epoch đã chọn, không dừng sớm theo dev
+        assert final["epochs"] == final["best_epoch"] == record["fit"]["best_epoch"]
 
 
 def test_second_invocation_does_not_train_again(runs: Path) -> None:
@@ -258,6 +266,11 @@ def test_scoring_is_refused_before_freeze(runs: Path) -> None:
     with pytest.raises(FreezeError, match="chưa freeze"):
         score_test(like(NoTest), runs, "sha")
     assert not (runs / "test-access.jsonl").exists()
+
+
+def test_freeze_of_an_empty_folder_is_refused(tmp_path: Path) -> None:
+    with pytest.raises(FreezeError, match="chưa có run"):
+        freeze(SOURCE, tmp_path, tiny_config())
 
 
 def test_freeze_lists_missing_runs_and_locks_the_folder(runs: Path) -> None:
