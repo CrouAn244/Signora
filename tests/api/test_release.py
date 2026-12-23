@@ -196,6 +196,8 @@ class BuildRepo:
         subprocess.run([compiler, "/nologo", "app.cs"], cwd=self.work, check=True)
         clean = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
         self.env = clean | powershell7_modules(tmp_path)
+        # Như repo thật: thiếu thì __pycache__ của lượt build trước bị tính là sửa dở.
+        (self.root / ".gitignore").write_text("__pycache__/\n", encoding="utf-8")
         self.git("init", "--quiet")
         self.git("add", ".")
         self.git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "--quiet", "-m", "t")
