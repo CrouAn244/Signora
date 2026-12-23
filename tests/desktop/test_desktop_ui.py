@@ -721,6 +721,27 @@ def test_card_text_is_not_rendered_as_html(app: App) -> None:
     assert app.window.lookup.entry.word.text() == "<b>mẹ</b>"
 
 
+def test_player_drops_frames_when_converting_is_slow(qtbot: Any) -> None:
+    """Clip 4K: đổi một khung tốn gần hết 33 ms, không bỏ bớt thì khung xếp hàng và app đứng."""
+
+    class SlowFrame:
+        converted = 0
+
+        def toImage(self) -> QImage:
+            SlowFrame.converted += 1
+            time.sleep(0.03)
+            return QImage(8, 8, QImage.Format.Format_RGB32)
+
+    player = ClipPlayer()
+    qtbot.addWidget(player)
+    for _ in range(40):  # 40 khung đã chờ sẵn trong hàng đợi của luồng UI
+        player._on_frame(SlowFrame())  # type: ignore[arg-type]
+    assert SlowFrame.converted <= 3
+    qtbot.wait(60)
+    player._on_frame(SlowFrame())  # type: ignore[arg-type]
+    assert player.frames_shown == SlowFrame.converted >= 2  # rảnh thì khung mới vẫn hiện
+
+
 def test_player_clear_releases_clip(qtbot: Any) -> None:
     player = ClipPlayer()
     qtbot.addWidget(player)
