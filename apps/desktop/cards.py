@@ -12,6 +12,12 @@ def format_score(score: float) -> str:
     return f"điểm mô hình {score:.2f}".replace(".", ",")
 
 
+def describe(candidate: Candidate) -> str:
+    """Chữ trên nút chọn: từ, nhãn ít dữ liệu nếu có, điểm mô hình."""
+    tier = TIER_LABELS[candidate.data_tier]
+    return f"{candidate.label_vi} ({f'{tier}, ' if tier else ''}{format_score(candidate.score)})"
+
+
 @dataclass(frozen=True, slots=True)
 class WordCard:
     card_id: int
