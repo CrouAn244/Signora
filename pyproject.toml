@@ -60,12 +60,13 @@ select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF"]
 [tool.mypy]
 python_version = "3.12"
 strict = true
-files = ["src", "tests", "scripts"]
+files = ["src", "tests", "scripts", "ml"]
 
 [[tool.mypy.overrides]]
 module = ["cv2", "mediapipe.tasks.python.vision", "PySide6", "sklearn", "torch", "fastapi", "uvicorn"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]
+pythonpath = ["."]
 testpaths = ["tests"]
 addopts = "--strict-markers"
