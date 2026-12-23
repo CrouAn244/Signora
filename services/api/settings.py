@@ -40,7 +40,9 @@ class Settings(BaseModel):
     expected_role: ModelRole | None = None
     expected_extractor: str | None = None
     database_url: SecretStr | None = None
-    media_dir: Path | None = None
+    media_dir: Path | None = None  # chứa trực tiếp các tệp video
+    model_dir: Path | None = None  # model embedding; thiếu thì tra cứu mất gợi ý ngữ nghĩa
+    illustration_dir: Path | None = None  # snapshot ảnh minh hoạ đã duyệt
     log_level: str = Field(default="INFO", pattern="^(INFO|WARNING|ERROR)$")
 
     top_k: int = Field(default=3, ge=1, le=10)

@@ -4,7 +4,7 @@ import importlib
 from typing import Any
 
 import uvicorn
-from fastapi import FastAPI
+from fastapi import APIRouter, FastAPI
 
 from services.api.app import ReadinessCheck, create_app
 from services.api.database import database_problem
@@ -35,11 +35,25 @@ def build_app(settings: Settings) -> FastAPI:
             log("bundle_load_failed", level=40, exc_info=True, reason=str(error))
             problem = f"không nạp được bundle ({type(error).__name__})"
     checks: dict[str, ReadinessCheck] = {}
+    routers: list[APIRouter] = []
     if settings.database_url is not None:
         url = settings.database_url.get_secret_value()
         checks["database"] = lambda: database_problem(url)
+        lookup: Any = importlib.import_module("services.api.lookup_routes")
+        backend = lookup.LazyBackend(
+            lookup.LookupConfig(
+                url, settings.media_dir, settings.model_dir, settings.illustration_dir
+            )
+        )
+        checks["lookup"] = backend.problem
+        routers.append(lookup.create_lookup_router(backend))
     return create_app(
-        settings, recognizer, segmenter_factory=segmenter, checks=checks, bundle_error=problem
+        settings,
+        recognizer,
+        segmenter_factory=segmenter,
+        routers=routers,
+        checks=checks,
+        bundle_error=problem,
     )
 
 

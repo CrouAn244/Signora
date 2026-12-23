@@ -11,7 +11,7 @@ from services.api.errors import ApiFailure
 from services.api.metrics import Metrics
 from services.api.settings import Settings
 from signora.contracts.bundle import BundleManifest, SegmentationConfig
-from signora.contracts.codec import NUM_POINTS
+from signora.contracts.codec import LEFT_HAND_SLICE, NUM_POINTS, POSE_SLICE, RIGHT_HAND_SLICE
 from signora.contracts.interfaces import Prediction, Recognizer, Segmenter
 from signora.contracts.results import ErrorCode, SegmentResult, SegmentStatus, Timing, VersionInfo
 from signora.contracts.sequence import KeypointArrays
@@ -34,12 +34,21 @@ def check_expected(manifest: BundleManifest, settings: Settings) -> None:
 
 
 def warmup_sequence() -> KeypointArrays:
-    """Chuỗi tổng hợp 32 frame, chỉ để chạy thử suy luận khi khởi động."""
-    points = np.full((32, NUM_POINTS, 3), 0.5, dtype=np.float32)
-    points[:, :, 0] += np.linspace(-0.2, 0.2, NUM_POINTS, dtype=np.float32)
-    points[:, :, 1] += np.linspace(-0.1, 0.1, 32, dtype=np.float32)[:, None]
-    mask = np.ones((32, NUM_POINTS), dtype=np.bool_)
-    return KeypointArrays(points, mask, np.arange(32, dtype=np.int64) * 33, 640, 480)
+    """Người tổng hợp đứng thẳng, hai tay vẫy trước ngực trong 2 giây; chỉ để chạy thử mô hình."""
+    frames = 60
+    phase = np.linspace(0, 4 * np.pi, frames)
+    points = np.zeros((frames, NUM_POINTS, 3), dtype=np.float32)
+    points[:, POSE_SLICE, :2] = (0.5, 0.25)
+    # vai, khuỷu, cổ tay, hông: chỉ số pose của MediaPipe, trái trước phải
+    for left, x, y in ((11, 0.1, 0.4), (13, 0.13, 0.55), (15, 0.08, 0.6), (23, 0.07, 0.8)):
+        points[:, left, :2] = (0.5 + x, y)
+        points[:, left + 1, :2] = (0.5 - x, y)
+    for hand, wrist in ((LEFT_HAND_SLICE, 15), (RIGHT_HAND_SLICE, 16)):
+        points[:, wrist, 1] -= 0.1 * np.sin(phase)
+        fingers = np.stack([np.arange(21) % 5 * 0.01, np.arange(21) // 5 * -0.015], axis=1)
+        points[:, hand, :2] = points[:, wrist, None, :2] + fingers
+    mask = np.ones((frames, NUM_POINTS), dtype=np.bool_)
+    return KeypointArrays(points, mask, np.arange(frames, dtype=np.int64) * 33, 640, 480)
 
 
 class Engine:
@@ -61,7 +70,9 @@ class Engine:
         metrics.set_bundle(self.manifest)
 
     def warm_up(self) -> None:
-        self._recognizer.predict(warmup_sequence(), self.settings.top_k)
+        prediction = self._recognizer.predict(warmup_sequence(), self.settings.top_k)
+        if prediction.status is SegmentStatus.INVALID_INPUT:
+            raise RuntimeError("chuỗi chạy thử bị từ chối nên mô hình chưa được chạy")
 
     def close(self) -> None:
         self._executor.shutdown(wait=False, cancel_futures=True)

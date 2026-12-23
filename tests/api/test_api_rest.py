@@ -5,6 +5,7 @@ import socket
 import sys
 import threading
 from collections.abc import Iterator
+from pathlib import Path
 from typing import Any
 
 import httpx
@@ -13,6 +14,7 @@ from fastapi import APIRouter, FastAPI
 from pydantic import BaseModel, ValidationError
 from starlette.testclient import TestClient
 
+from services.api.__main__ import build_app
 from services.api.app import create_app
 from services.api.logs import JsonFormatter
 from services.api.settings import Settings
@@ -295,7 +297,7 @@ def test_readiness_follows_database() -> None:
         assert client.get("/healthz").status_code == 200
 
 
-@pytest.mark.parametrize("broken", ["missing", "warm_up", "role", "extractor"])
+@pytest.mark.parametrize("broken", ["missing", "warm_up", "never_runs", "role", "extractor"])
 def test_bad_bundle_keeps_api_up_but_not_ready(broken: str) -> None:
     recognizer: FakeRecognizer | None = FakeRecognizer()
     assert recognizer is not None
@@ -304,6 +306,8 @@ def test_bad_bundle_keeps_api_up_but_not_ready(broken: str) -> None:
         recognizer = None
     elif broken == "warm_up":
         recognizer.error = ValueError("hỏng")
+    elif broken == "never_runs":
+        recognizer.reject_all = True
     elif broken == "role":
         settings = Settings(expected_role="evaluation")
     else:
@@ -327,6 +331,17 @@ def test_bundle_info_metric_has_role_and_version() -> None:
     )
 
 
+@pytest.mark.parametrize("configured", [False, True])
+def test_real_entrypoint_survives_missing_or_broken_bundle(
+    configured: bool, tmp_path: Path
+) -> None:
+    app = build_app(Settings(bundle_dir=tmp_path if configured else None))
+    with client_for(app) as client:
+        assert client.get("/healthz").status_code == 200
+        details = error_of(client.get("/readyz"), 503).details
+    assert ("không nạp được bundle" in details[0]) is configured
+
+
 # --- router ghép ngoài ---
 
 
@@ -346,6 +361,9 @@ def test_extra_router_errors_use_api_error() -> None:
         assert client.post("/v1/echo", json={"text": "a"}).json() == {"text": "a"}
         bad = client.post("/v1/echo", json={"text": ["bi_mat"]})
         assert error_of(bad, 422).details == ["body.text: Input should be a valid string"]
+        headers = {"content-type": "application/json"}
+        garbled = client.post("/v1/echo", content=b'{"text": "\xff"}', headers=headers)
+        assert error_of(garbled, 400).code is ErrorCode.INVALID_PAYLOAD
         assert error_of(client.get("/v1/echo"), 405).code is ErrorCode.PROTOCOL
         assert error_of(client.get("/khong-co"), 404).code is ErrorCode.NOT_FOUND
 

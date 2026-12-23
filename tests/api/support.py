@@ -76,6 +76,7 @@ class FakeRecognizer:
         self.delay_s = delay_s
         self.seen: list[KeypointArrays] = []
         self.error: Exception | None = None
+        self.reject_all = False
 
     @property
     def manifest(self) -> BundleManifest:
@@ -86,7 +87,7 @@ class FakeRecognizer:
         time.sleep(self.delay_s)
         if self.error is not None:
             raise self.error
-        if len(sequence) < 3:
+        if len(sequence) < 3 or self.reject_all:
             return Prediction(SegmentStatus.INVALID_INPUT, (), "quá ngắn")
         x, y = (float(v) for v in sequence.points[:, 0, :2].mean(axis=0))
         order = sorted(range(3), key=lambda i: i != min(int(x / 0.3), 2))
