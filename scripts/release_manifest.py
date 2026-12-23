@@ -1,6 +1,7 @@
-"""Release manifest (releases/<phiên bản>.json): ghim mã, image API, bundle và client.
+"""Release manifest (releases/<phiên bản>.json): ghim mã, image API, bundle, client, ảnh minh hoạ.
 
-create --version v1.0.0 --image ghcr.io/...@sha256:... --bundle <thư mục> [--client app.zip] --out f
+create --version v1.0.0 --image ghcr.io/...@sha256:... --bundle <thư mục>
+    [--client app.zip] [--illustrations <gốc>/snapshots/<phiên bản>] --out f
 validate <tệp>      schema (in JSON Schema, bản lưu ở infra/release.schema.json)
 """
 
@@ -46,6 +47,13 @@ class ClientPin(_Strict):
     client_version: str
 
 
+class IllustrationPin(_Strict):
+    """Cùng hai trường với pin.json của signora.retrieval.snapshot."""
+
+    snapshot_version: str = Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$")
+    snapshot_sha256: Sha256  # sha256 của snapshot.json; tệp đó ghim sha256 mọi ảnh
+
+
 class ReleaseManifest(_Strict):
     format_version: Literal["release-v1"] = "release-v1"
     release_version: str = Field(pattern=r"^v[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9.]+)?$")
@@ -54,6 +62,8 @@ class ReleaseManifest(_Strict):
     api_image: ApiImage
     bundle: BundlePin
     client: ClientPin | None = None  # None khi chưa phát hành kèm app
+    # None khi release không quản lý ảnh: API dùng thư mục ảnh ghi trong compose.env.
+    illustrations: IllustrationPin | None = None
 
 
 def sha256_file(path: Path) -> str:
@@ -78,6 +88,30 @@ def pin_bundle(folder: Path) -> BundlePin:
     )
 
 
+def pin_illustrations(folder: Path) -> IllustrationPin:
+    """folder: một thư mục snapshot do công cụ duyệt ảnh phát hành (snapshot.json và images/)."""
+    raw = (folder / "snapshot.json").read_bytes()
+    try:
+        content = json.loads(raw)
+        version = content["snapshot_version"]
+        steps = [step for item in content["sets"] for step in item["steps"]]
+        images = {f"{step['image_sha256']}.{step['image_type']}": step for step in steps}
+    except (KeyError, TypeError) as error:
+        raise ValueError("snapshot.json sai định dạng") from error
+    if not images:
+        raise ValueError("snapshot không có ảnh nào")
+    if version != folder.resolve().name:
+        raise ValueError(f"snapshot_version {version} khác tên thư mục {folder.name}")
+    if {path.name for path in (folder / "images").iterdir()} != images.keys():
+        raise ValueError("snapshot thiếu hoặc thừa ảnh")
+    for name, step in images.items():
+        if sha256_file(folder / "images" / name) != step["image_sha256"]:
+            raise ValueError(f"snapshot hỏng: sai sha256 {name}")
+    return IllustrationPin(
+        snapshot_version=version, snapshot_sha256=hashlib.sha256(raw).hexdigest()
+    )
+
+
 def _head_sha() -> str:
     done = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True, check=True)
     return done.stdout.strip()
@@ -91,6 +125,7 @@ def main(argv: list[str] | None = None) -> int:
     create.add_argument("--image", required=True, help="tên[:tag]@sha256:<digest>")
     create.add_argument("--bundle", required=True, type=Path)
     create.add_argument("--client", type=Path)
+    create.add_argument("--illustrations", type=Path, help="thư mục snapshot ảnh đã duyệt")
     create.add_argument("--source-sha", help="mặc định HEAD")
     create.add_argument("--out", required=True, type=Path)
     commands.add_parser("validate").add_argument("path", type=Path)
@@ -117,6 +152,7 @@ def main(argv: list[str] | None = None) -> int:
                 )
                 if args.client
                 else None,
+                illustrations=pin_illustrations(args.illustrations) if args.illustrations else None,
             )
             # "x": manifest là bất biến, muốn đổi thì ra phiên bản mới.
             with args.out.open("x", encoding="utf-8", newline="\n") as stream:

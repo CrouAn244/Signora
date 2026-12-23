@@ -3,6 +3,8 @@
 # Thư mục trạng thái (ngoài Git), mặc định D:\signora-releases:
 #   inbox\<bundle_version>\      bundle chép vào chờ deploy
 #   bundles\<digest>\            bundle đã kiểm, bất biến
+#   illustrations\               kho ảnh minh hoạ mount vào API: snapshots\<bản>\ bất biến, pin.json theo
+#                                release đang chạy, revoked.json chỉ thêm và dùng chung mọi release
 #   releases\<phiên bản>\        manifest.json, release.env, client .zip
 #   current.txt, previous.txt    phiên bản đang chạy và bản trước
 #   deploy.log                   nhật ký, mỗi dòng một JSON
@@ -15,12 +17,13 @@ try { [Console]::OutputEncoding = [Text.Encoding]::UTF8 } catch { }
 $Utf8 = New-Object System.Text.UTF8Encoding($false)
 
 # Biến môi trường của shell thắng --env-file nên phải bỏ, nếu không release.env mất tác dụng.
-foreach ($name in 'API_IMAGE', 'BUNDLE_HOST_DIR', 'EXPECTED_ROLE', 'EXPECTED_DIGEST', 'EXPECTED_EXTRACTOR') {
+foreach ($name in 'API_IMAGE', 'BUNDLE_HOST_DIR', 'EXPECTED_ROLE', 'EXPECTED_DIGEST', 'EXPECTED_EXTRACTOR', 'ILLUSTRATION_HOST_DIR') {
     Remove-Item "Env:SIGNORA_$name" -ErrorAction SilentlyContinue
 }
 
 function Initialize-State([string]$StateDir, [string]$EnvFile, [string]$ProjectName, [int]$TimeoutSeconds) {
     $script:StateDir = [IO.Path]::GetFullPath($StateDir)
+    $script:IllustrationStore = Join-Path $script:StateDir 'illustrations'
     foreach ($folder in 'inbox', 'bundles', 'releases') {
         [IO.Directory]::CreateDirectory((Join-Path $script:StateDir $folder)) | Out-Null
     }
@@ -89,6 +92,10 @@ function Read-Release([string]$Path) {
         $rules += , @('client.archive', '^[A-Za-z0-9._-]+\.zip$')
         $rules += , @('client.sha256', '^[0-9a-f]{64}$')
     }
+    if (Get-IllustrationPin $release) {
+        $rules += , @('illustrations.snapshot_version', '^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$')
+        $rules += , @('illustrations.snapshot_sha256', '^[0-9a-f]{64}$')
+    }
     foreach ($rule in $rules) {
         $value = $release
         foreach ($part in $rule[0].Split('.')) {
@@ -114,6 +121,89 @@ function Assert-Bundle([string]$Folder, $Pin) {
     foreach ($file in $bundle.files.PSObject.Properties) {
         if ((Get-Sha256 (Join-Path $Folder $file.Name)) -ne $file.Value) { throw "Bundle hỏng: sai sha256 $($file.Name)" }
     }
+}
+
+# --- Ảnh minh hoạ. Định dạng do signora.retrieval.snapshot quy định. ---
+
+function Get-IllustrationPin($Release) {
+    if ($Release.PSObject.Properties['illustrations']) { return $Release.illustrations }
+    return $null
+}
+
+function Get-IllustrationSource([string]$Path) {
+    # Gốc mà công cụ duyệt ảnh phát hành và ghi thu hồi vào.
+    if (-not $Path) {
+        foreach ($line in [IO.File]::ReadAllLines($EnvFile)) {
+            if ($line -match '^\s*SIGNORA_ILLUSTRATION_HOST_DIR\s*=\s*(.*?)\s*$') { $Path = $Matches[1].Trim('"', "'") }
+        }
+    }
+    if (-not $Path) { throw 'Release ghim ảnh minh hoạ: cần -IllustrationDir hoặc SIGNORA_ILLUSTRATION_HOST_DIR trong compose.env' }
+    return [IO.Path]::GetFullPath([IO.Path]::Combine((Join-Path $RepoRoot 'infra'), $Path))
+}
+
+function Assert-Snapshot([string]$Folder, $Pin) {
+    $path = Join-Path $Folder 'snapshot.json'
+    if (-not [IO.File]::Exists($path)) { throw "Không thấy snapshot.json trong $Folder" }
+    if ((Get-Sha256 $path) -ne $Pin.snapshot_sha256) { throw 'Hash snapshot ảnh minh hoạ khác release manifest' }
+    $snapshot = Read-Json $path
+    if ($snapshot.snapshot_version -cne $Pin.snapshot_version) {
+        throw "Snapshot ảnh là $($snapshot.snapshot_version), release manifest ghi $($Pin.snapshot_version)"
+    }
+    $images = Join-Path $Folder 'images'
+    $listed = @($snapshot.sets | ForEach-Object { $_.steps } | ForEach-Object { "$($_.image_sha256).$($_.image_type)" } | Sort-Object -Unique)
+    if (-not $listed.Count) { throw 'Snapshot ảnh minh hoạ rỗng' }
+    if (-not [IO.Directory]::Exists($images)) { throw 'Snapshot ảnh minh hoạ thiếu thư mục images' }
+    $present = @(Get-ChildItem -LiteralPath $images -Force | ForEach-Object { $_.Name })
+    if (@(Compare-Object $listed $present).Count) { throw 'Snapshot ảnh minh hoạ thiếu hoặc thừa ảnh' }
+    foreach ($name in $listed) {
+        if ((Get-Sha256 (Join-Path $images $name)) -ne $name.Split('.')[0]) { throw "Snapshot ảnh minh hoạ hỏng: sai sha256 $name" }
+    }
+}
+
+function Import-Snapshot($Pin, [string]$Source) {
+    $store = Join-Path $IllustrationStore "snapshots\$($Pin.snapshot_version)"
+    if (-not [IO.Directory]::Exists($store)) {
+        $origin = Join-Path $Source "snapshots\$($Pin.snapshot_version)"
+        Assert-Snapshot $origin $Pin
+        $staging = Join-Path $IllustrationStore 'staging'
+        if ([IO.Directory]::Exists($staging)) { Remove-Item -LiteralPath $staging -Recurse -Force }
+        [IO.Directory]::CreateDirectory((Split-Path -Parent $store)) | Out-Null
+        Copy-Item -LiteralPath $origin -Destination $staging -Recurse
+        Assert-Snapshot $staging $Pin
+        Move-Item -LiteralPath $staging -Destination $store
+    }
+    Assert-Snapshot $store $Pin
+}
+
+function Write-Atomic([string]$Path, [string]$Text) {
+    # API đọc lại tệp này trong lúc chạy nên không được có khoảng trống giữa bản cũ và bản mới.
+    [IO.File]::WriteAllText("$Path.new", $Text, $Utf8)
+    if ([IO.File]::Exists($Path)) { [IO.File]::Replace("$Path.new", $Path, [NullString]::Value) }
+    else { [IO.File]::Move("$Path.new", $Path) }
+}
+
+function Read-Revoked([string]$Path) {
+    # Không đọc được thì dừng: chạy tiếp có thể hiện lại ảnh đã thu hồi.
+    if (-not [IO.File]::Exists($Path)) { throw "Không thấy danh sách thu hồi $Path" }
+    $content = Read-Json $Path
+    if (-not $content -or -not $content.PSObject.Properties['set_ids'] -or $content.set_ids -isnot [array]) { throw "Danh sách thu hồi hỏng: $Path" }
+    return $content.set_ids
+}
+
+function Merge-Revoked([string]$Source) {
+    # Chỉ thêm, không bớt: lui về snapshot cũ không bật lại bộ đã thu hồi.
+    $path = Join-Path $IllustrationStore 'revoked.json'
+    $ids = @(Read-Revoked (Join-Path $Source 'revoked.json'))
+    if ([IO.File]::Exists($path)) { $ids += @(Read-Revoked $path) }
+    Write-Atomic $path (ConvertTo-Json @{ set_ids = @($ids | Sort-Object -Unique -CaseSensitive) } -Compress)
+}
+
+function Assert-ServedSnapshot([string]$Version, $Pin) {
+    # API không có đường này hoặc phục vụ bản khác nghĩa là image và ảnh không đi cùng nhau.
+    $code = "import json,urllib.request as u; s=json.load(u.urlopen('http://127.0.0.1:8000/v1/lookup/status', timeout=30))['illustrations']; print(s['snapshot_version'] or s['problem'])"
+    $served = @(Invoke-Compose $Version @('exec', '-T', 'api', 'python', '-c', $code))[-1]
+    if ($served -cne $Pin.snapshot_version) { throw "API phục vụ ảnh '$served', release ghim $($Pin.snapshot_version)" }
+    Write-Host "PASS ảnh minh hoạ $served"
 }
 
 function Find-Image([string]$Name) {
@@ -160,6 +250,8 @@ function Start-Release([string]$Version, [string]$Leaving) {
     # dùng image của nó để lùi migration mà image đích không biết.
     $release = Read-Release (Join-Path $StateDir "releases\$Version\manifest.json")
     Assert-Bundle (Join-Path $StateDir "bundles\$($release.bundle.digest)") $release.bundle
+    $pin = Get-IllustrationPin $release
+    if ($pin) { Assert-Snapshot (Join-Path $IllustrationStore "snapshots\$($pin.snapshot_version)") $pin }
     Assert-Image $release | Out-Null
     # postgres dùng chung mọi release: không tạo lại khi đường dẫn checkout đổi.
     Invoke-Compose $Version @('up', '-d', '--no-recreate', '--wait', 'postgres') | Out-Host
@@ -170,6 +262,10 @@ function Start-Release([string]$Version, [string]$Leaving) {
         }
     }
     Invoke-Compose $Version @('run', '--rm', '--no-deps', '-T', 'migrate') | Out-Host
+    if ($pin) {
+        $text = [ordered]@{ snapshot_version = $pin.snapshot_version; snapshot_sha256 = $pin.snapshot_sha256 }
+        Write-Atomic (Join-Path $IllustrationStore 'pin.json') (ConvertTo-Json $text -Compress)
+    }
     Invoke-Compose $Version @('up', '-d', '--no-deps', '--no-build', '--force-recreate', '--wait', '--wait-timeout', "$TimeoutSeconds", 'api') | Out-Host
     Invoke-Compose $Version @(
         'exec', '-T', 'api', 'python', '-m', 'services.api.smoke',
@@ -177,4 +273,5 @@ function Start-Release([string]$Version, [string]$Leaving) {
         '--role', $release.bundle.model_role,
         '--extractor', $release.bundle.extractor_version
     ) | Out-Host
+    if ($pin) { Assert-ServedSnapshot $Version $pin }
 }
