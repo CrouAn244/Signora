@@ -1,3 +1,4 @@
-from importlib.metadata import version
+"""Mã dùng chung của Signora."""
 
-__version__ = version("signora")
+# Hằng số thay vì importlib.metadata: bản .exe và image chạy không có metadata của gói.
+__version__ = "0.1.0"

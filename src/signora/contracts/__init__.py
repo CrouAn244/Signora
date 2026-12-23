@@ -1,1 +1,1 @@
-"""Pydantic sequence, segment, version and lookup contracts (owner B; A reviews)."""
+"""Hợp đồng dùng chung: chuỗi keypoint, kết quả, phiên bản, streaming, tra cứu, bundle (kp-v1)."""
