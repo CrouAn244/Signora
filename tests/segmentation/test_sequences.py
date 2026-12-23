@@ -16,6 +16,8 @@ from ml.sequences import tune as tn
 from ml.sequences.annotations import Annotation, ClipInfo, save_annotation
 from ml.sequences.compose import Example, Word, active_range, compose
 from ml.sequences.manifest import Item, SequenceSpec, check_specs, generate, load_specs
+from ml.sequences.synthetic import synthetic_specs
+from ml.train.clips import SyntheticSource
 from signora.contracts.bundle import SegmentationConfig
 from signora.contracts.interfaces import Prediction
 from signora.contracts.results import Candidate, SegmentStatus
@@ -304,9 +306,20 @@ def test_test_role_needs_a_frozen_bundle_and_leaves_a_trace(
         ev.main([*base, "--bundle", str(bundle)])
     assert "chưa freeze" in capsys.readouterr().err and not log.exists()
 
-    run = {"run": "app-demo/svm-seed0", "vocabulary": "app-demo"}
-    run["bundle_digest"] = bundle_digest(bundle)
-    monkeypatch.setattr(fz, "load_freeze", lambda *_: {"freeze_id": "f1", "runs": [run]})
+    run: dict[str, Any] = {
+        "run": "app-demo/svm-seed0",
+        "vocabulary": "app-demo",
+        "model_role": "app_demo",
+    }
+    run |= {"kind": "svm", "seed": 0, "bundle_digest": bundle_digest(bundle)}
+    frozen = {
+        "freeze_id": "f1",
+        "runs": [run],
+        "sequences": {"app-demo.test": synthetic_specs(SyntheticSource(), "app-demo", "test")[1]},
+        "tolerance_ms": 300,
+        "recordings": {"present": False, "note": "chưa có"},
+    }
+    monkeypatch.setattr(fz, "load_freeze", lambda *_: frozen)
     for arguments in ([], ["--bundle", str(stranger)]):
         with pytest.raises(SystemExit):
             ev.main([*base, *arguments])
@@ -320,6 +333,11 @@ def test_test_role_needs_a_frozen_bundle_and_leaves_a_trace(
     with pytest.raises(SystemExit):  # cấu hình khác cấu hình đã khoá trong bundle
         ev.main([*base, "--bundle", str(bundle), "--config", str(tmp_path / "x.json")])
     assert len(log.read_text(encoding="utf-8").splitlines()) == 1
+    saved = json.loads(
+        (root / "test/sequences/app-demo.svm-seed0.composed.json").read_text(encoding="utf-8")
+    )
+    assert saved["wer_synthetic"] == report["wer_synthetic"]
+    assert (saved["freeze_id"], saved["tolerance_ms"]) == ("f1", 300)
 
 
 def test_tune_command_reads_only_val(

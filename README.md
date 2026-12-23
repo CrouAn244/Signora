@@ -80,7 +80,7 @@ uv run --no-sync python -m ml.eval.freeze --synthetic
 uv run --no-sync python -m ml.eval.score_test --synthetic
 ```
 
-Với dữ liệu thật, bỏ `--synthetic`. Lệnh đầu tiên từ chối chạy khi thiếu `manifests/GATE_OPEN.json`, tệp do An ký sau khi xem tay dữ liệu, và khi mã còn thay đổi chưa commit. Bảng kết quả nằm ở `D:/signora-derived/runs/test/tables.md`. Giao thức: [docs/models/recognition.md](docs/models/recognition.md).
+Với dữ liệu thật, bỏ `--synthetic`. Riêng lệnh `freeze` phải thêm `--recordings <mốc.csv> --videos <thư mục>`, hoặc `--no-recordings` khi chưa có video tự quay (không thêm sau được). Lệnh đầu tiên từ chối chạy khi thiếu `manifests/GATE_OPEN.json`, tệp do An ký sau khi xem tay dữ liệu, và khi mã còn thay đổi chưa commit. Bảng kết quả nằm ở `D:/signora-derived/runs/test/tables.md`. Giao thức: [docs/models/recognition.md](docs/models/recognition.md).
 
 MLflow mặc định ghi vào sqlite ở `D:/signora-derived/mlflow`. Dùng máy chủ của Compose thì đặt `$env:MLFLOW_TRACKING_URI = "http://127.0.0.1:5001"`.
 

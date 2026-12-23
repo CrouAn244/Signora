@@ -5,6 +5,7 @@ Một clip chiếm một hoặc nhiều dòng CSV; clip không có ký hiệu n�
 """
 
 import csv
+import hashlib
 import os
 from collections import defaultdict
 from collections.abc import Iterable
@@ -127,6 +128,35 @@ def read_annotations(path: Path) -> dict[Key, Annotation]:
                 item.add(int(row["start_ms"]), int(row["end_ms"]))
     check_split(item.info for item in found.values())
     return found
+
+
+def clips_of_split(path: Path, split: str) -> dict[str, Annotation]:
+    """clip_id -> bản gán của một split. Clip còn hai bản gán là lỗi, không tự chọn."""
+    chosen = [item for item in read_annotations(path).values() if item.info.split == split]
+    by_clip = {item.info.clip_id: item for item in chosen}
+    if len(by_clip) != len(chosen):
+        raise AnnotationError("một clip có nhiều người gán: chọn một bản gán trước khi chấm")
+    return by_clip
+
+
+def file_sha256(path: Path) -> str:
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def recordings_lock(marks: Path, videos: Path, split: str) -> dict[str, str | int]:
+    """Hash tệp mốc và đúng các video của một split, kèm mẫu số. Không có mã clip hay người."""
+    clips = clips_of_split(marks, split)
+    if not clips:
+        raise AnnotationError(f"{marks.name} không có clip nào ở {split}")
+    listed = "".join(f"{name}\0{file_sha256(videos / name)}\n" for name in sorted(clips))
+    return {
+        "marks_sha256": file_sha256(marks),
+        "videos_sha256": hashlib.sha256(listed.encode("utf-8")).hexdigest(),
+        "clips": len(clips),
+        "people": len({item.info.person for item in clips.values()}),
+        "signs": sum(len(item.marks) for item in clips.values()),
+    }
 
 
 def check_split(infos: Iterable[ClipInfo]) -> None:

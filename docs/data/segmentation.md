@@ -15,7 +15,7 @@ Ngưỡng mặc định là **heuristic, chưa hiệu chuẩn**.
 
 ## Chuỗi tổng hợp
 
-`manifests/sequences/<vocab>.<role>.jsonl`: 60 chuỗi mỗi tệp, 2–5 từ, nghỉ 700–1.500 ms, có từ lặp, đoạn giữ tĩnh và mất dấu tay. Mỗi chuỗi chỉ lấy clip của một role. Sinh lại hoặc kiểm: `python -m ml.sequences.manifest [--check]`.
+`manifests/sequences/<vocab>.<role>.jsonl`: 60 chuỗi mỗi tệp, 2–5 từ, nghỉ 700–1.500 ms, có từ lặp, đoạn giữ tĩnh và mất dấu tay. Mỗi dòng ghi `tolerance_ms` (300), dung sai ranh giới khi chấm; tệp ghi dung sai khác mã chấm bị từ chối. Mỗi chuỗi chỉ lấy clip của một role. Sinh lại hoặc kiểm: `python -m ml.sequences.manifest [--check]`.
 
 Mốc tham chiếu là phần clip có tốc độ tay trên 15% mức cao của chính clip đó, nhìn cả clip. Quy tắc này dùng cùng phép đo tốc độ với bộ phân đoạn, nên F1 trên chuỗi tổng hợp có thể lạc quan. Tập tự quay (`pause-recording.md`) mới là phép kiểm độc lập. Chuỗi ghép từ nhiều người và chuyển tiếp nội suy, không đại diện cho ký hiệu liên tục tự nhiên.
 
@@ -47,7 +47,17 @@ Chấm cuối (SN-036) chạy sau `ml.eval.freeze`; `tune` không có tuỳ ch�
 python -m ml.sequences.evaluate --cache D:/signora-derived/keypoints --vocabulary evaluation-subset --role test --bundle D:/signora-derived/runs/evaluation-subset/<run>/bundle
 ```
 
-Bundle phải nằm trong danh sách đã freeze và cấu hình phân đoạn lấy từ bundle, không nhận `--config`. Mỗi lần chấm test ghi một dòng vào `test-access.jsonl`.
+Bundle phải nằm trong danh sách đã freeze và cấu hình phân đoạn lấy từ bundle, không nhận `--config`. `freeze.json` khoá hash bốn tệp chuỗi, dung sai, cấu hình phân đoạn từng nhánh, tệp mốc và video test tự quay; cái nào khác bản đã khoá thì lệnh dừng. Mỗi lần chấm test ghi một dòng vào `test-access.jsonl`.
+
+Kết quả lưu ở `<runs-root>/test/sequences/<vocab>.<run>.<composed|self_recorded>.json`, kèm `freeze_id`, hash bundle và tệp ví dụ, mẫu số, dung sai. Bảng `test/tables.md` và `test/sequences.csv` tự cập nhật nếu `ml.eval.score_test` đã chạy; run đã khoá mà chưa chấm chuỗi hiện `NOT VERIFIED`. Chấm mọi run của một vocab:
+
+```powershell
+Get-ChildItem D:/signora-derived/runs/evaluation-subset -Directory | ForEach-Object {
+  python -m ml.sequences.evaluate --cache D:/signora-derived/keypoints --vocabulary evaluation-subset --role test --bundle "$($_.FullName)/bundle"
+}
+```
+
+Video tự quay (chỉ ranh giới, dùng bundle app-demo) thêm `--recordings`, `--videos`, `--model` như lệnh `tune` ở trên, với `--role test --bundle <bundle app-demo>`. Chỉ chấm được khi đã khoá bằng `ml.eval.freeze --recordings ... --videos ...`.
 
 ## Hạn chế đã biết
 
