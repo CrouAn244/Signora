@@ -21,6 +21,8 @@ powershell -File scripts/build_exe.ps1 -Python .venv\Scripts\python.exe -Model D
 
 Script kiểm SHA-256 của model, tạo `dist/Signora/` (phát hành cả thư mục), quét tệp cấm (trọng số, video, dữ liệu, secret), ghi `SHA256SUMS`, rồi chạy `Signora.exe --smoke` từ một thư mục có dấu với `PATH` chỉ còn Windows và không có biến `PYTHON*`. Kết quả nằm ở `dist/smoke-report.json`. Đặt `SIGNORA_API_URL` trước khi chạy script thì tự kiểm gọi cả REST và WebSocket của API đó.
 
+Kiểm trên máy Windows không có công cụ lập trình: [kịch bản từng bước](../ops/kiem-may-sach.md).
+
 ## Khi có sự cố
 
 | Hiện tượng | Xử lý |

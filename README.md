@@ -153,6 +153,7 @@ Cách tạo release manifest, mã thoát và điều kiện bật CD tự độn
 | [Thẻ dữ liệu](docs/data/data-card.md), [thẻ mô hình](docs/models/model-card.md) | Nguồn, giới hạn, kết quả |
 | [Báo cáo](docs/report/bao-cao.md) | Báo cáo đồ án |
 | [Ảnh minh hoạ](docs/illustrations/README.md) | Quy trình sinh và duyệt ảnh |
+| [Kiểm máy sạch](docs/ops/kiem-may-sach.md), [cổng cuối](docs/ops/cong-cuoi.md) | Kịch bản kiểm app và danh sách cổng trước khi phát hành |
 
 ## 9. Quy tắc dữ liệu
 
