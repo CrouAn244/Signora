@@ -90,6 +90,18 @@ def test_hosted_workflows_have_read_only_token_and_all_actions_are_pinned() -> N
                     assert re.search(r"@[0-9a-f]{40}$", step["uses"]), step["uses"]
 
 
+def test_ci_keeps_both_os_results_and_opencv_matches_the_app() -> None:
+    jobs = workflow("ci.yml")["jobs"]
+    assert jobs["test"]["strategy"]["fail-fast"] == "false"
+    install = "uv pip install --no-deps --require-hashes -r .github/requirements-opencv.txt"
+    assert install in [step.get("run") for step in jobs["postgres"]["steps"]]
+    pinned = (ROOT / ".github/requirements-opencv.txt").read_text(encoding="utf-8")
+    app = re.search(
+        r"opencv-contrib-python==([\d.]+)", (ROOT / "pyproject.toml").read_text("utf-8")
+    )
+    assert app is not None and f"opencv-contrib-python-headless=={app[1]} " in pinned
+
+
 def test_exe_build_is_locked_smoked_and_required_before_release() -> None:
     build = workflow("build-exe.yml")
     # Không chạy ở mọi push, nhưng bấm tay được để có kết quả cho đúng SHA sắp phát hành.
