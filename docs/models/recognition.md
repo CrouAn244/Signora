@@ -72,3 +72,14 @@ Thư mục gồm `bundle.json` và một tệp trọng số (`svm.npz` hoặc `w
 python -m ml.train.synthetic_bundle --out <thư mục mới> --samples <mẫu.json>
 ```
 
+## 8. Thời gian dự kiến
+
+Đo 24/12/2026 bằng `python -m ml.train.benchmark` trên dữ liệu tổng hợp cỡ hai vocab, RTX 5060 Laptop 8 GB, 3 epoch mỗi mạng. Đây là đo tốc độ, không phải chất lượng.
+
+| Vocab | SVM (20 cấu hình) | GRU | TCN | ST-GCN nhỏ |
+|---|---|---|---|---|
+| evaluation-subset | 2 s | 6,4 s/epoch (gồm khởi động CUDA) | 0,9 s/epoch | 2,7 s/epoch |
+| evaluation-447 | 98 s | 2,2 s/epoch | 2,2 s/epoch | 7,4 s/epoch |
+| VRAM đỉnh (447) | CPU | 444 MB | 264 MB | 3.241 MB |
+
+Trần cả ma trận evaluation (2 SVM, 18 run mạng, đủ 200 epoch) khoảng 3,7 giờ; dừng sớm sẽ rút ngắn. Chưa gồm đọc cache và app-demo.
