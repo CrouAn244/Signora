@@ -10,6 +10,7 @@ from typing import Any
 from pydantic import Field
 
 from signora.bundle.scoring import ScoreRule
+from signora.contracts.bundle import Vocabulary
 from signora.contracts.sequence import Strict
 from signora.features import NETWORK_FRAMES, SVM_FRAMES, FeatureConfig
 
@@ -56,6 +57,12 @@ class AugmentConfig(Strict):
     time_warp: float = Field(ge=0, lt=1)
     hand_drop_probability: float = Field(ge=0, le=1)
     hand_drop_length: float = Field(ge=0, le=1)
+    # Tay nghỉ còn thấy ở mỗi đầu: phòng khi bước cắt của signora.features không nhận ra.
+    rest_probability: float = Field(ge=0, le=1)
+    rest_max_s: float = Field(ge=0)
+    # Camera của app có thể chậm hơn video kho.
+    low_fps_probability: float = Field(ge=0, le=1)
+    min_fps: float = Field(gt=0)
 
 
 class FeatureOverrides(Strict):
@@ -96,7 +103,7 @@ def digest(value: Any) -> str:
 class RunSpec:
     """Một ô của ma trận. SVM tất định nên chỉ có một run, seed ghi 0."""
 
-    vocabulary: str
+    vocabulary: Vocabulary
     kind: str
     seed: int
 
@@ -105,7 +112,7 @@ class RunSpec:
         return f"{self.vocabulary}/{self.kind}-seed{self.seed}"
 
 
-def matrix(config: ExperimentConfig, vocabulary: str) -> list[RunSpec]:
+def matrix(config: ExperimentConfig, vocabulary: Vocabulary) -> list[RunSpec]:
     """SVM trước, rồi từng seed đủ ba mạng: dừng giữa chừng vẫn có bảng cân."""
     return [
         RunSpec(vocabulary, "svm", 0),

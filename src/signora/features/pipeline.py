@@ -29,8 +29,9 @@ from signora.features.graph import (
     RIGHT_SHOULDER,
     RIGHT_WRIST,
 )
+from signora.segmentation.motion import MotionMeter
 
-FEATURE_VERSION = "feat-1"
+FEATURE_VERSION = "feat-2"
 SVM_FRAMES = 32
 NETWORK_FRAMES = 64
 _COORD_LIMIT = 10.0  # |toạ độ tỷ lệ ảnh| lớn hơn mức này là vô lý, coi như mất điểm
@@ -64,6 +65,11 @@ class FeatureConfig:
     min_shoulder_ratio: float = 0.02  # vai trùng: bề rộng/cạnh ảnh dài nhất
     min_shoulder_fraction: float = 0.2
     min_hand_frames: int = 5
+    # Cắt tay nghỉ ở hai đầu. Lý lẽ vật lý, không dò trên dữ liệu; đơn vị bề rộng vai (~0,4 m)/giây.
+    motion_start_speed: float = 0.6  # ~0,24 m/s, nhanh hơn trôi tay và rung landmark lúc nghỉ
+    motion_stop_speed: float = 0.3  # chuyển động đã có thì kéo dài tới khi chậm hơn mức này
+    min_motion_ms: int = 150  # landmark giật một frame chỉ hiện trong cửa sổ đo 100 ms
+    hold_ms: int = 200  # phần tay còn giơ nhưng yên được giữ: thế tay cuối mang nghĩa
 
     def __post_init__(self) -> None:
         if self.frames < _SVM_BINS or self.frames % _SVM_BINS:
@@ -136,10 +142,51 @@ def _resample(
     return out, out_mask
 
 
+def _without_rest(
+    sequence: KeypointArrays, mask: BoolArray, hands: NDArray[np.intp], config: FeatureConfig
+) -> NDArray[np.intp]:
+    """Chỉ số frame có tay sau khi bỏ tay nghỉ ở hai đầu; không cắt gì ở giữa.
+
+    Tay hạ bị bỏ hết, tay giơ yên giữ lại hold_ms. Ký hiệu tĩnh, hoặc phần còn lại quá ngắn để
+    nhận diện, thì trả nguyên hands: bước này không được tạo thêm lý do từ chối.
+    """
+    t_ms = sequence.t_ms
+    meter = MotionMeter(sequence.width, sequence.height, config.max_gap_ms)
+    motion = [
+        meter.update(sequence.points[i], mask[i], int(t_ms[i])) for i in range(int(hands[-1]) + 1)
+    ]
+    speed = np.array([m.speed for m in motion])
+    speed[: hands[0]] = 0
+    edges = np.flatnonzero(np.diff(speed >= config.motion_stop_speed, prepend=False, append=False))
+    runs = [
+        (first, last)
+        for first, last in zip(edges[::2], edges[1::2] - 1, strict=True)
+        if speed[first : last + 1].max() >= config.motion_start_speed
+        and t_ms[last] - t_ms[first] >= config.min_motion_ms
+    ]
+    if not runs or t_ms[runs[-1][1]] - t_ms[runs[0][0]] < config.min_duration_ms:
+        return hands
+    begin, end = runs[0][0], runs[-1][1]
+    lowered = np.flatnonzero([m.lowered for m in motion])
+    keep = (t_ms[hands] >= t_ms[begin] - config.hold_ms) & (
+        t_ms[hands] <= t_ms[end] + config.hold_ms
+    )
+    keep &= hands > max(lowered[lowered < begin], default=-1)
+    keep &= hands < min(lowered[lowered > end], default=len(t_ms))
+    kept: NDArray[np.intp] = hands[keep]
+    if (
+        len(kept) < config.min_hand_frames
+        or t_ms[kept[-1]] - t_ms[kept[0]] < config.min_duration_ms
+    ):
+        return hands
+    return kept
+
+
 def prepare(sequence: KeypointArrays, config: FeatureConfig) -> Prepared:
     """Raise InvalidSequence khi chuỗi không dùng được; không cắt bớt clip dài.
 
-    Phần đầu/cuối không thấy bàn tay nào bị bỏ để clip kho dữ liệu và đoạn live cùng quy ước.
+    Phần đầu/cuối không thấy tay hoặc tay nghỉ bị bỏ để clip kho dữ liệu, đoạn "Một từ" (ghi từ
+    Bắt đầu tới Kết thúc) và đoạn live đã phân đoạn cùng quy ước.
     """
     t_ms = sequence.t_ms.astype(np.float64)
     if len(t_ms) < config.min_frames or t_ms[-1] - t_ms[0] < config.min_duration_ms:
@@ -156,10 +203,11 @@ def prepare(sequence: KeypointArrays, config: FeatureConfig) -> Prepared:
     hands = np.flatnonzero(mask[:, NUM_POSE:].any(axis=1))
     if len(hands) < config.min_hand_frames:
         raise InvalidSequence("no_hands")
+    if t_ms[hands[-1]] - t_ms[hands[0]] < config.min_duration_ms:
+        raise InvalidSequence("no_hands")
+    hands = _without_rest(sequence, mask, hands, config)
     keep = slice(int(hands[0]), int(hands[-1]) + 1)
     span_ms = t_ms[hands[-1]] - t_ms[hands[0]]
-    if span_ms < config.min_duration_ms:
-        raise InvalidSequence("no_hands")
 
     points = pixels.copy()
     points[:, :, :2] -= center[:, None, :2]

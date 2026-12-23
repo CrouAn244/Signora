@@ -23,7 +23,7 @@ Trọng số, ngưỡng và bảng kết quả của hai vai trò không trộn.
 
 ## 3. Bốn phương pháp
 
-| Phương pháp | Cấu hình (`configs/experiment.json`, `exp-1`) | Cách chọn |
+| Phương pháp | Cấu hình (`configs/experiment.json`, `exp-2`) | Cách chọn |
 |---|---|---|
 | SVM RBF | 1.029 đặc trưng, PCA tối đa 128 chiều | Lưới 20 cặp C, gamma; chọn theo macro-F1 validation |
 | GRU | hai chiều, 1 lớp, 128 đơn vị | Cấu hình cố định, seed 0, 1, 2 |

@@ -1,18 +1,29 @@
 # Nhận diện một ký hiệu: đặc trưng, mô hình, giao thức chạy
 
-Mã: `src/signora/features`, `src/signora/bundle`, `ml/train`, `ml/eval`. Cấu hình duy nhất: `configs/experiment.json` (`exp-1`).
+Mã: `src/signora/features`, `src/signora/bundle`, `ml/train`, `ml/eval`. Cấu hình duy nhất: `configs/experiment.json` (`exp-2`).
 
 **Trạng thái:** mã đã kiểm trên dữ liệu tổng hợp. Mọi số trên VieSign là **NOT VERIFIED** cho tới khi cổng SN-003 mở và chạy xong các lệnh ở mục 6.
 
-## 1. Tiền xử lý (`feat-1`)
+## 1. Tiền xử lý (`feat-2`)
 
 Train, validation, test và API gọi cùng hàm `signora.features.prepare`.
 
 1. Điểm mask False không được dùng để tính. Toạ độ tỷ lệ ảnh vượt ±10 coi là mất điểm.
 2. Đổi sang pixel: x nhân width, y nhân height. Gốc là điểm giữa hai vai theo từng frame, nội suy qua frame mất vai. Đơn vị là bề rộng vai trung vị của clip.
-3. Bỏ phần đầu và cuối không thấy bàn tay nào.
+3. Bỏ phần đầu và cuối không thấy bàn tay nào, rồi bỏ tay nghỉ còn thấy ở hai đầu (mục dưới).
 4. Lấy mẫu lại đều theo `t_ms`: 32 mẫu cho SVM, 64 mẫu cho mạng. Không nội suy qua khoảng mất điểm dài hơn 400 ms; các mẫu đó giữ mask False.
 5. Bỏ z mặc định (`use_z=false`): z của pose và của tay khác gốc và nhiễu.
+
+**Cắt tay nghỉ.** Tab "Một từ" gửi cả đoạn từ Bắt đầu tới Kết thúc, nên tay nghỉ trong khung từng chiếm chỗ của ký hiệu trong 64 mẫu. `prepare` đo tốc độ tay bằng `MotionMeter`, cùng phép đo với bộ phân đoạn:
+
+- Tay hạ (dưới hông, hoặc thấp hơn vai 1,6 lần bề rộng vai khi không thấy hông) ở hai đầu: bỏ hết.
+- Tay còn giơ nhưng yên: giữ 200 ms sát phần chuyển động, bỏ phần xa hơn. Nhiều ký hiệu kết thúc bằng thế giữ tay có nghĩa, nên thế tay cuối luôn còn.
+- Chuyển động là đoạn đạt 0,6 vai/giây (khoảng 0,24 m/s), kéo dài tới khi chậm hơn 0,3 vai/giây, và dài ít nhất 150 ms để một frame landmark giật không được tính.
+- Không cắt gì ở giữa. Ký hiệu tĩnh, hoặc phần còn lại dưới 250 ms hay dưới 5 frame có tay, thì giữ nguyên như chưa cắt; bước này không tạo thêm lý do từ chối.
+
+Các hằng số đặt theo lý lẽ vật lý, không dò trên dữ liệu, và nằm trong `FeatureConfig` nên được ghi vào bundle. Bundle `feat-1` bị từ chối khi nạp. Trên 2.344 clip train của 447 lớp: 16,0% clip bị cắt, 8,7% bị cắt hơn 10% thời lượng, 0,6% hơn một nửa; số clip bị từ chối giữ nguyên 31.
+
+Đo trên dữ liệu **tổng hợp** (30 lớp, 150 clip test, 3 seed, 60 epoch; chỉ để kiểm cơ chế, không phải kết quả nhận diện), top-1 khi thêm 1 s tay nghỉ còn thấy ở mỗi đầu, `feat-1` → `feat-2` kèm tăng cường chèn nghỉ: GRU 0,58 → 0,92, TCN 0,40 → 0,98, ST-GCN 0,43 → 0,99, SVM 1,00 → 1,00. Clip sát ký hiệu giữ mức 0,996–1,000.
 
 | Lý do từ chối | Điều kiện |
 |---|---|
@@ -35,7 +46,7 @@ SI447 có trung vị 4 clip train mỗi lớp (nhỏ nhất 1, lớn nhất 22),
 
 - mạng nhỏ (khoảng 0,5–0,7 triệu tham số), dropout 0,3–0,5, AdamW weight decay 0,05, label smoothing 0,1;
 - mất cân bằng lớp xử lý bằng logit adjustment (cộng log tần suất lớp khi học), không lặp lại clip hiếm;
-- tăng cường chỉ cho train: xoay ±10°, co giãn ±10%, dịch, nhiễu, cắt/co giãn thời gian, che tạm một tay. **Không lật ngang.**
+- tăng cường chỉ cho train: xoay ±10°, co giãn ±10%, dịch, nhiễu, cắt/co giãn thời gian, che tạm một tay, chèn tới 1 s tay nghỉ hoặc giữ tay ở mỗi đầu, giảm xuống tới 10 fps. Mọi phép tất định theo seed và epoch. SVM không có tăng cường. **Không lật ngang.**
 
 Mỗi mạng một cấu hình cố định, cùng ngân sách: tối đa 200 epoch, dừng sớm sau 40 epoch không tăng macro-F1 validation, lô 64. Ba seed 0, 1, 2. SVM tất định nên một run. Không dò siêu tham số cho mạng.
 
