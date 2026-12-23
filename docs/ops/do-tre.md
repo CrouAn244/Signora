@@ -33,7 +33,7 @@ Segmenter đo tốc độ tay trên cửa sổ 100 ms nên thấy "yên" muộn 
 
 - Phơi sáng, driver camera, USB; tốc độ quét của màn hình.
 - Decode của camera: `read()` gồm cả thời gian chờ frame kế.
-- RAM của API chạy trong Docker: ghi tay từ `docker stats` lúc đo.
+- Đỉnh RAM rất ngắn của API trong Docker: `docker stats` chỉ cập nhật khoảng mỗi giây. API ngoài không chạy trong Docker của máy đo thì không có số RAM.
 
 Tệp kết quả luôn có mục này, theo đúng nguồn hình đã dùng.
 
@@ -67,13 +67,13 @@ bash plan/tools/heavy.sh 4 python -m scripts.measure_latency --official \
   --api-url http://127.0.0.1:8000 --api-ref <digest image API>
 ```
 
-`--official` từ chối chạy khi bundle hoặc nguồn hình là tổng hợp, mã chưa commit, dưới 100 lượt, hoặc thiếu `--api-ref`. API đang chạy bundle khác với `--bundle` cũng bị từ chối. Bỏ `--api-url` thì script tự mở API ở tiến trình riêng và đo luôn RAM của nó.
+`--official` từ chối chạy khi bundle hoặc nguồn hình là tổng hợp, mã chưa commit, dưới 100 lượt, hoặc thiếu `--api-ref`. API đang chạy bundle khác với `--bundle` cũng bị từ chối. Với `--api-url` trỏ vào máy này, script tự tìm container đang mở cổng đó và theo dõi `docker stats` suốt lượt đo; bỏ `--api-url` thì script tự mở API ở tiến trình riêng và đo RAM của tiến trình đó.
 
 Mã thoát: 0 đủ lượt, 1 thiếu lượt (bảng ghi **CHƯA ĐỦ**), 2 sai tham số.
 
 ## Kết quả
 
-Ở `D:/signora-derived/latency/`, ngoài Git: `<giờ>-<trial|official>-<nguồn>.json` và bảng `.md` cùng tên. Trong đó có p50, p95, lớn nhất và mẫu số từng khâu; số lượt hợp lệ và lỗi; máy, SHA mã, digest và vai trò bundle; RAM đỉnh của app, API và RAM trống thấp nhất của máy. Không có keypoint, tên clip, nhãn hay văn bản.
+Ở `D:/signora-derived/latency/`, ngoài Git: `<giờ>-<trial|official>-<nguồn>.json` và bảng `.md` cùng tên. Trong đó có p50, p95, lớn nhất và mẫu số từng khâu; số lượt hợp lệ và lỗi; máy, SHA mã, digest và vai trò bundle; RAM đỉnh của app, API và RAM trống thấp nhất của máy. RAM của API ghi kèm nguồn ở `memory.api_source`: `process` là working set đỉnh của tiến trình, `docker_stats` là số lớn nhất trong `api_samples` lần đọc. Hai cách tính khác nhau, đừng so trực tiếp. Không có keypoint, tên clip, nhãn hay văn bản.
 
 Lượt bị tính là lỗi, không vào p50/p95: `invalid_input`, `no_paint` (thẻ không được vẽ), `missed_signs` (chỉ nguồn tổng hợp: tay đã dừng mà không ra đoạn), và mã lỗi API hoặc mất kết nối.
 

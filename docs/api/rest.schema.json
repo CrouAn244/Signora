@@ -1,0 +1,419 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Signora rest",
+  "anyOf": [
+    {
+      "$ref": "#/$defs/KeypointSequence"
+    },
+    {
+      "$ref": "#/$defs/SegmentResult"
+    },
+    {
+      "$ref": "#/$defs/VersionInfo"
+    },
+    {
+      "$ref": "#/$defs/ApiError"
+    }
+  ],
+  "$defs": {
+    "ApiError": {
+      "additionalProperties": false,
+      "description": "Thân lỗi REST và phần thân thông điệp error của WebSocket.",
+      "properties": {
+        "code": {
+          "$ref": "#/$defs/ErrorCode"
+        },
+        "message": {
+          "title": "Message",
+          "type": "string"
+        },
+        "details": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Details",
+          "type": "array"
+        }
+      },
+      "required": [
+        "code",
+        "message"
+      ],
+      "title": "ApiError",
+      "type": "object"
+    },
+    "Candidate": {
+      "additionalProperties": false,
+      "properties": {
+        "label_id": {
+          "minimum": 0,
+          "title": "Label Id",
+          "type": "integer"
+        },
+        "label_vi": {
+          "minLength": 1,
+          "title": "Label Vi",
+          "type": "string"
+        },
+        "score": {
+          "title": "Score",
+          "type": "number"
+        },
+        "data_tier": {
+          "enum": [
+            "core_si447",
+            "supplemental_low_data"
+          ],
+          "title": "Data Tier",
+          "type": "string"
+        }
+      },
+      "required": [
+        "label_id",
+        "label_vi",
+        "score",
+        "data_tier"
+      ],
+      "title": "Candidate",
+      "type": "object"
+    },
+    "ErrorCode": {
+      "enum": [
+        "invalid_payload",
+        "payload_too_large",
+        "incompatible",
+        "not_ready",
+        "not_found",
+        "buffer_overflow",
+        "session_limit",
+        "protocol",
+        "timeout",
+        "internal"
+      ],
+      "title": "ErrorCode",
+      "type": "string"
+    },
+    "Frame": {
+      "additionalProperties": false,
+      "properties": {
+        "seq": {
+          "minimum": 0,
+          "title": "Seq",
+          "type": "integer"
+        },
+        "t_ms": {
+          "minimum": 0,
+          "title": "T Ms",
+          "type": "integer"
+        },
+        "points_b64": {
+          "title": "Points B64",
+          "type": "string"
+        },
+        "mask_b64": {
+          "title": "Mask B64",
+          "type": "string"
+        }
+      },
+      "required": [
+        "seq",
+        "t_ms",
+        "points_b64",
+        "mask_b64"
+      ],
+      "title": "Frame",
+      "type": "object"
+    },
+    "KeypointSequence": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "kp-v1",
+          "default": "kp-v1",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "extractor_version": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Extractor Version",
+          "type": "string"
+        },
+        "fps_nominal": {
+          "exclusiveMinimum": 0,
+          "maximum": 240,
+          "title": "Fps Nominal",
+          "type": "number"
+        },
+        "width": {
+          "exclusiveMinimum": 0,
+          "maximum": 16384,
+          "title": "Width",
+          "type": "integer"
+        },
+        "height": {
+          "exclusiveMinimum": 0,
+          "maximum": 16384,
+          "title": "Height",
+          "type": "integer"
+        },
+        "frames": {
+          "items": {
+            "$ref": "#/$defs/Frame"
+          },
+          "maxItems": 900,
+          "minItems": 1,
+          "title": "Frames",
+          "type": "array"
+        }
+      },
+      "required": [
+        "extractor_version",
+        "fps_nominal",
+        "width",
+        "height",
+        "frames"
+      ],
+      "title": "KeypointSequence",
+      "type": "object"
+    },
+    "SegmentResult": {
+      "additionalProperties": false,
+      "description": "score là điểm mô hình, chưa hiệu chuẩn; không gọi là xác suất đúng.\n\naccepted: label_* và score bắt buộc, trùng top_k[0].\nuncertain: label_* vắng, top_k có ứng viên. invalid_input: label_*, score vắng, top_k rỗng.",
+      "properties": {
+        "session_id": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._-]+$",
+          "title": "Session Id",
+          "type": "string"
+        },
+        "segment_id": {
+          "minimum": 0,
+          "title": "Segment Id",
+          "type": "integer"
+        },
+        "t_start_ms": {
+          "minimum": 0,
+          "title": "T Start Ms",
+          "type": "integer"
+        },
+        "t_end_ms": {
+          "minimum": 0,
+          "title": "T End Ms",
+          "type": "integer"
+        },
+        "status": {
+          "$ref": "#/$defs/SegmentStatus"
+        },
+        "label_id": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Label Id"
+        },
+        "label_vi": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Label Vi"
+        },
+        "score": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Score"
+        },
+        "data_tier": {
+          "anyOf": [
+            {
+              "enum": [
+                "core_si447",
+                "supplemental_low_data"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Data Tier"
+        },
+        "top_k": {
+          "items": {
+            "$ref": "#/$defs/Candidate"
+          },
+          "maxItems": 10,
+          "title": "Top K",
+          "type": "array"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reason"
+        },
+        "bundle_version": {
+          "title": "Bundle Version",
+          "type": "string"
+        },
+        "model_role": {
+          "enum": [
+            "evaluation",
+            "app_demo"
+          ],
+          "title": "Model Role",
+          "type": "string"
+        },
+        "timing": {
+          "$ref": "#/$defs/Timing",
+          "default": {
+            "wait_ms": 0.0,
+            "normalize_ms": 0.0,
+            "infer_ms": 0.0,
+            "total_ms": 0.0
+          }
+        }
+      },
+      "required": [
+        "session_id",
+        "segment_id",
+        "t_start_ms",
+        "t_end_ms",
+        "status",
+        "bundle_version",
+        "model_role"
+      ],
+      "title": "SegmentResult",
+      "type": "object"
+    },
+    "SegmentStatus": {
+      "enum": [
+        "accepted",
+        "uncertain",
+        "invalid_input"
+      ],
+      "title": "SegmentStatus",
+      "type": "string"
+    },
+    "Timing": {
+      "additionalProperties": false,
+      "description": "Mili giây phía server. wait_ms: từ frame cuối của đoạn tới lúc chốt đoạn (theo t_ms).",
+      "properties": {
+        "wait_ms": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Wait Ms",
+          "type": "number"
+        },
+        "normalize_ms": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Normalize Ms",
+          "type": "number"
+        },
+        "infer_ms": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Infer Ms",
+          "type": "number"
+        },
+        "total_ms": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Total Ms",
+          "type": "number"
+        }
+      },
+      "title": "Timing",
+      "type": "object"
+    },
+    "VersionInfo": {
+      "additionalProperties": false,
+      "properties": {
+        "api_version": {
+          "default": "1.0",
+          "title": "Api Version",
+          "type": "string"
+        },
+        "supported_client_versions": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Supported Client Versions",
+          "type": "array"
+        },
+        "feature_schema_version": {
+          "default": "kp-v1",
+          "title": "Feature Schema Version",
+          "type": "string"
+        },
+        "extractor_version": {
+          "title": "Extractor Version",
+          "type": "string"
+        },
+        "bundle_version": {
+          "title": "Bundle Version",
+          "type": "string"
+        },
+        "model_role": {
+          "enum": [
+            "evaluation",
+            "app_demo"
+          ],
+          "title": "Model Role",
+          "type": "string"
+        },
+        "vocabulary_version": {
+          "title": "Vocabulary Version",
+          "type": "string"
+        },
+        "vocabulary_size": {
+          "minimum": 1,
+          "title": "Vocabulary Size",
+          "type": "integer"
+        },
+        "training_manifest_hash": {
+          "title": "Training Manifest Hash",
+          "type": "string"
+        }
+      },
+      "required": [
+        "extractor_version",
+        "bundle_version",
+        "model_role",
+        "vocabulary_version",
+        "vocabulary_size",
+        "training_manifest_hash"
+      ],
+      "title": "VersionInfo",
+      "type": "object"
+    }
+  }
+}

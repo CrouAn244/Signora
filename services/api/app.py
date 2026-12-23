@@ -3,6 +3,7 @@
 import time
 from collections.abc import AsyncIterator, Callable, Iterable
 from contextlib import asynccontextmanager
+from typing import Any
 from uuid import uuid4
 
 from fastapi import APIRouter, FastAPI, Request, Response, WebSocket
@@ -36,6 +37,7 @@ from signora.contracts.sequence import (
 )
 
 RECOGNIZE_PATH = "/v1/recognize"
+SCHEMAS = "#/components/schemas/"
 ReadinessCheck = Callable[[], str | None]  # None: tốt; chuỗi: lý do hỏng
 
 
@@ -91,6 +93,8 @@ def create_app(
         docs_url=None,
         redoc_url=None,
         lifespan=lifespan,
+        # Chỉ là mô tả: mọi lỗi đều có thân ApiError, không phải HTTPValidationError mặc định.
+        responses={"default": {"model": ApiError, "description": "Lỗi"}},
         telemetry={"tracing": False, "metrics": False, "logs": False},
     )
     app.add_middleware(
@@ -153,7 +157,16 @@ def create_app(
     async def version() -> VersionInfo:
         return active_engine().version
 
-    @app.post(RECOGNIZE_PATH)
+    # Thân yêu cầu được đọc và giải mã trong threadpool nên FastAPI không tự suy ra schema.
+    @app.post(
+        RECOGNIZE_PATH,
+        openapi_extra={
+            "requestBody": {
+                "required": True,
+                "content": {"application/json": {"schema": {"$ref": f"{SCHEMAS}KeypointSequence"}}},
+            }
+        },
+    )
     async def recognize(request: Request) -> SegmentResult:
         nonlocal pending
         current = active_engine()
@@ -187,6 +200,16 @@ def create_app(
 
     for router in routers:
         app.include_router(router)
+
+    def openapi() -> dict[str, Any]:
+        if app.openapi_schema is None:
+            body = KeypointSequence.model_json_schema(ref_template=SCHEMAS + "{model}")
+            known = FastAPI.openapi(app)["components"]["schemas"]
+            known.update(body.pop("$defs"), KeypointSequence=body)
+        assert app.openapi_schema is not None
+        return app.openapi_schema
+
+    app.openapi = openapi  # type: ignore[method-assign]
     return app
 
 

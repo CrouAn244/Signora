@@ -116,7 +116,7 @@ uv run --no-sync python -m ml.train.synthetic_bundle --out D:/signora-derived/bu
    curl.exe http://127.0.0.1:8000/readyz
    ```
 
-Grafana ở `http://127.0.0.1:3001`, Prometheus ở `:9090`, MLflow ở `:5001`. Tắt bằng `docker compose --env-file infra/.env -f infra/compose.yaml down`; thêm `-v` sẽ xoá hết dữ liệu. Xử lý sự cố: `docs/ops/chay-local.md`.
+Grafana ở `http://127.0.0.1:3001`, Prometheus ở `:9090`, MLflow ở `:5001`. Tắt bằng `docker compose --env-file infra/.env -f infra/compose.yaml down`; thêm `-v` sẽ xoá hết dữ liệu. Xử lý sự cố: `docs/ops/chay-local.md`. Kết quả chạy thử toàn hệ thống: `docs/ops/kiem-toan-he-thong.md`.
 
 ## 6. Chạy app
 

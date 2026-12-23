@@ -127,6 +127,23 @@ function Assert-Bundle([string]$Folder, $Pin) {
     }
 }
 
+function Assert-Client([string]$Path, $Release) {
+    # Hash đúng chưa đủ: manifest có thể đã ghim nhầm bản app build từ mã khác. Bố cục .zip khớp với
+    # pin_client của release_manifest.py, nơi đã đối chiếu từng tệp với SHA256SUMS.
+    if (-not [IO.File]::Exists($Path)) { throw "Không thấy client $Path" }
+    if ((Get-Sha256 $Path) -ne $Release.client.sha256) { throw "Client $Path khác release manifest" }
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    try { $zip = [IO.Compression.ZipFile]::OpenRead($Path) } catch { throw 'Client không phải tệp .zip đọc được' }
+    try {
+        $info = $zip.GetEntry('Signora/_internal/assets/build-info.json')
+        if (-not $info -or -not $zip.GetEntry('Signora/Signora.exe')) { throw 'Client .zip không phải bản app đã đóng gói' }
+        $reader = New-Object System.IO.StreamReader($info.Open())
+        try { $build = $reader.ReadToEnd() | ConvertFrom-Json } finally { $reader.Dispose() }
+    } finally { $zip.Dispose() }
+    $built = if ($build -and $build.PSObject.Properties['source_sha']) { $build.source_sha }
+    if ($built -cne $Release.source_sha) { throw "Client build từ mã '$built', release manifest ghi $($Release.source_sha)" }
+}
+
 # --- Ảnh minh hoạ. Định dạng do signora.retrieval.snapshot quy định. ---
 
 function Get-IllustrationPin($Release) {
@@ -242,6 +259,18 @@ function Invoke-Compose([string]$Version, [string[]]$Arguments) {
     $releaseEnv = Join-Path $StateDir "releases\$Version\release.env"
     docker compose -p $ProjectName --env-file $EnvFile --env-file $releaseEnv -f (Join-Path $RepoRoot 'infra\compose.yaml') @Arguments
     if ($LASTEXITCODE -ne 0) { throw "docker compose $($Arguments[0..2] -join ' ') lỗi (mã $LASTEXITCODE)" }
+}
+
+function Save-ApiLog([string]$Version) {
+    # Gọi trước khi lui: bản cũ lên thay container thì lý do lỗi mất theo. Không được làm hỏng việc lui bản.
+    try {
+        $path = Join-Path $StateDir "releases\$Version\api-$((Get-Date).ToUniversalTime().ToString('yyyyMMdd-HHmmss')).log"
+        $text = @(Invoke-Compose $Version @('logs', '--no-color', '--no-log-prefix', '--tail', '300', 'api')) -join "`n"
+        [IO.File]::WriteAllText($path, "$text`n", $Utf8)
+        return $path
+    } catch {
+        return "không lấy được: $($_.Exception.Message)"
+    }
 }
 
 function Get-MigrationNumber([string]$Version, [string]$Action) {
