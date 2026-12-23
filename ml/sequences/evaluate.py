@@ -26,14 +26,15 @@ from ml.data.viesign import DataError, default_catalog
 from ml.eval import freeze
 from ml.sequences.annotations import read_annotations
 from ml.sequences.compose import Example, Word, compose
-from ml.sequences.manifest import SEQUENCE_DIR, Item, SequenceSpec, check_specs, load_specs
-from ml.sequences.metrics import (
+from ml.sequences.manifest import (
+    SEQUENCE_DIR,
     TOLERANCE_MS,
-    SegmentationCounts,
-    WordErrors,
-    segmentation_counts,
-    word_errors,
+    Item,
+    SequenceSpec,
+    check_specs,
+    load_specs,
 )
+from ml.sequences.metrics import SegmentationCounts, WordErrors, segmentation_counts, word_errors
 from ml.sequences.synthetic import synthetic_examples
 from ml.train.clips import DataSource, ManifestSource, SyntheticSource
 from ml.train.gate import GATE_FILE, GateError, require_gate

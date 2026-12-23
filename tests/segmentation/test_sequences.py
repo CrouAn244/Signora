@@ -52,6 +52,8 @@ def test_committed_sequences_stay_inside_their_role(vocabulary: Any, role: str) 
     specs, _ = load_specs(sm.SEQUENCE_DIR / f"{vocabulary}.{role}.jsonl")
     check_specs(specs, manifest, role)
     assert specs == generate(manifest, role)
+    raw = (sm.SEQUENCE_DIR / f"{vocabulary}.{role}.jsonl").read_text("utf-8").splitlines()
+    assert {json.loads(line)["tolerance_ms"] for line in raw} == {300}
     signers = {default_catalog()[i.video_id].signer_partition for s in specs for i in s.items}
     assert ("test" in signers) == (role == "test")
     pairs = [(a, b) for s in specs for a, b in zip(s.items, s.items[1:], strict=False)]
@@ -73,6 +75,8 @@ def test_check_specs_rejects_foreign_clip() -> None:
         check_specs([bad], manifest, "val")
     with pytest.raises(DataError, match="không thuộc"):
         check_specs(specs, manifest, "test")
+    with pytest.raises(DataError, match="dung sai"):
+        check_specs([dataclasses.replace(specs[0], tolerance_ms=500)], manifest, "val")
 
 
 def test_unknown_pool_cannot_be_composed() -> None:
