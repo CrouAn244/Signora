@@ -114,7 +114,7 @@ class FlowLayout(QLayout):
                 item.setGeometry(QRect(x, y, size.width(), size.height()))
             x += size.width() + self.spacing()
             row = max(row, size.height())
-        return y + row - rect.y()
+        return int(y + row - rect.y())
 
 
 class PreviewWidget(QWidget):
