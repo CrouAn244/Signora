@@ -6,7 +6,7 @@ param(
     [Parameter(Mandatory)][ValidateSet('Init', 'Push', 'Restore')][string]$Action,
     [string]$CacheDir = 'D:/signora-derived/keypoints',
     [string]$Remote = 'D:/signora-dvc-remote',
-    [string]$PointerDir = (Join-Path $PSScriptRoot '../manifests/dvc'),
+    [string]$PointerDir,
     [string]$RestoreTo = 'D:/signora-derived/keypoints-restore'
 )
 $ErrorActionPreference = 'Stop'
@@ -30,7 +30,15 @@ function Initialize-Repo([string]$Root) {
     Invoke-Dvc remote add --default --force local $Remote
 }
 
+function Protect-Dir([string[]]$Dirs) {
+    # Đặt quyền trước khi có dữ liệu bên trong.
+    & (Join-Path $PSScriptRoot 'private_dir.ps1') -Action Apply -Path $Dirs
+    if ($LASTEXITCODE -ne 0) { throw 'chưa đặt được quyền thư mục' }
+}
+
 $name = Split-Path $CacheDir -Leaf
+# PowerShell 5.1 chạy bằng -File: $PSScriptRoot còn rỗng lúc tính giá trị mặc định trong param.
+if (-not $PointerDir) { $PointerDir = Join-Path $PSScriptRoot '../manifests/dvc' }
 $PointerDir = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($PointerDir)
 $pointer = Join-Path $PointerDir "$name.dvc"
 Push-Location
@@ -39,6 +47,7 @@ try {
         'Init' {
             New-Item -ItemType Directory -Force $Remote | Out-Null
             Initialize-Repo (Split-Path $CacheDir -Parent)
+            Protect-Dir @((Join-Path (Split-Path $CacheDir -Parent) '.dvc'), $Remote)
         }
         'Push' {
             if (-not (Test-Path $CacheDir)) { throw "chưa có cache: $CacheDir" }
@@ -54,6 +63,8 @@ try {
             if ((Test-Path $RestoreTo) -and (Get-ChildItem -Force $RestoreTo)) {
                 throw "$RestoreTo không rỗng"
             }
+            New-Item -ItemType Directory -Force $RestoreTo | Out-Null
+            Protect-Dir $RestoreTo
             Initialize-Repo $RestoreTo
             Copy-Item $pointer "$name.dvc"
             Invoke-Dvc pull "$name.dvc"
