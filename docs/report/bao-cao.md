@@ -154,7 +154,19 @@ MediaPipe [6] phiên bản 1.2.3, bộ Holistic Landmarker [7], [8], trích đi�
 
 Nguồn: `scripts/extract_batch.py benchmark`, 24/12/2026. Khoảng một phần ba số frame không thấy tay nào; một phần là lúc tay hạ đầu và cuối clip, nhóm chưa tách riêng phần do bộ trích điểm bỏ sót.
 
-Kết quả trích toàn bộ dữ liệu: **NOT VERIFIED**. Điền từ `D:/signora-derived/keypoints/holistic-cache-v1/manifest-<tập>.csv`.
+Bảng trên là lượt đo thử. Sau đó nhóm trích toàn bộ 7.604/7.604 clip có nhãn và đã gán người ký, gồm 697.578 frame (6,95 giờ video), không clip nào lỗi. Đọc lại toàn bộ tệp, mã hash khớp manifest.
+
+Phần SI447 cho thấy ba tập khác nhau rõ về độ phủ tay:
+
+| Tập | Clip | Người ký | Frame thấy ít nhất một tay |
+|---|---|---|---|
+| train | 2.344 | 25 | 48,7% |
+| val | 1.021 | 13 | 56,4% |
+| test | 887 | 12 | 78,5% |
+
+Tỷ lệ này gồm cả lúc tay nghỉ hoặc ra ngoài khung, nên không phải tỷ lệ lỗi của bộ trích. Tập test thấy tay nhiều hơn train, nên điểm test có thể không phản ánh các video khó thấy tay. Có 8 clip SI447 (4 train, 4 val) không thấy tay ở mọi frame.
+
+Nguồn: `docs/data/keypoint-cache.md`.
 
 ### Tiền xử lý
 
@@ -244,7 +256,7 @@ Chuỗi thử được ghép từ clip đơn: 60 chuỗi mỗi tập, 2–5 từ
 | Từ bị cắt thừa / gộp / bỏ sót | NOT VERIFIED | NOT VERIFIED |
 | WER trên chuỗi tổng hợp | NOT VERIFIED | không áp dụng |
 
-Nguồn: kết quả `python -m ml.sequences.evaluate --role test`, cấu hình nằm trong bundle đã freeze (từ `configs/segmentation-<nhánh>.json`, nếu đã khoá). Ngưỡng hiện tại là giá trị đặt theo kinh nghiệm.
+Nguồn: `python -m ml.sequences.evaluate --role test`, kết quả lưu ở `D:/signora-derived/runs/test/sequences/`. Cấu hình nằm trong bundle đã freeze (từ `configs/segmentation-<nhánh>.json`, nếu đã khoá). Ngưỡng hiện tại là giá trị đặt theo kinh nghiệm.
 
 ### 8.3 Tra cứu
 
@@ -323,7 +335,7 @@ Các dịch vụ chạy bằng Docker Compose [25], chỉ mở ở `127.0.0.1`.
 
 ### CI/CD
 
-- **CI** trên GitHub Actions [26] kiểm định dạng, kiểu và chạy test trên Linux và Windows, kèm PostgreSQL thật. Lần chạy xanh gần nhất lúc viết: commit `6e0c90e` (24/12/2026, run 51422900228). Workflow đóng gói `.exe` cũng đã chạy đạt (run 51414834672).
+- **CI** trên GitHub Actions [26] kiểm định dạng, kiểu và chạy test trên Linux và Windows, kèm PostgreSQL thật. Lần chạy xanh gần nhất lúc viết: commit `afcf536` (24/12/2026, run 51432165784). Workflow đóng gói `.exe` cũng đã chạy đạt (commit `529e860`, run 51427664725).
 - **Triển khai** dùng `scripts/deploy.ps1`. Script kiểm mã hash của image và mô hình, chạy suy luận thử, và tự quay về bản trước khi lỗi.
 - **CD tự động** đã có workflow, nhưng runner **chưa bật**. Hiện triển khai bằng tay.
 
@@ -342,7 +354,11 @@ Nguồn: `D:/signora-derived/sn013/run4/state/deploy.log`. Triển khai với m�
 
 ### Bản `.exe`
 
-Bản đóng gói bằng PyInstaller [27] đã tự kiểm đạt trên máy phát triển, trong thư mục có dấu tiếng Việt và không có Python trong PATH: trích điểm, mở cửa sổ, phát bốn định dạng clip, gọi API giả (`D:/signora-derived/desktop-dist/smoke-report.json`). **NOT VERIFIED** trên máy Windows sạch và với người thật trước camera.
+Bản đóng gói bằng PyInstaller [27] đã tự kiểm đạt trên máy phát triển, trong thư mục có dấu tiếng Việt và không có Python trong PATH: trích điểm, mở cửa sổ, phát bốn định dạng clip và gọi API. Gói phát hành ghi mã commit, và chỉ được ghép với API dựng từ cùng commit.
+
+Ngày 24/12/2026, bản này chạy cùng toàn bộ dịch vụ thật, với mô hình tổng hợp: tám mục tự kiểm đều đạt, và chạy liên tục 10 phút không có lỗi. Khi API dừng hoặc treo, ứng dụng báo lỗi và giữ các từ đã có. Nguồn: `docs/ops/kiem-toan-he-thong.md`.
+
+**NOT VERIFIED** trên máy Windows sạch và với người thật trước camera.
 
 ## 10. Phản hồi (Feedback)
 
@@ -443,6 +459,8 @@ Tới 24/12/2026, mọi commit trên `develop` do tài khoản của An tạo, g
 8. **Không dùng biểu cảm khuôn mặt**, dù đây là một phần của ngôn ngữ ký hiệu.
 9. **Quyền từng clip chưa xác minh.**
 10. **Webcam khác video huấn luyện.** Mức giảm chất lượng chưa đo.
+11. **Độ phủ tay khác nhau giữa ba tập** (48,7% frame ở train, 78,5% ở test). Kết quả test có thể khác khi tay khó thấy hơn.
+12. **Các từ có thể dính nhau khi tay giơ yên giữa hai từ.** Gặp khi chạy với hình vẽ, chưa kiểm với người thật. Người dùng nên hạ tay giữa hai từ.
 
 ## 16. Kết luận
 

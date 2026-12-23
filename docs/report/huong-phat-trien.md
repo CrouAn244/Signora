@@ -1,6 +1,6 @@
 # Việc chưa xong và hướng phát triển
 
-Trạng thái ngày 24/12/2026, `develop` ở `b6bd638`. "Có mã" nghĩa là đã viết và có test tự động, chưa có nghĩa là đã nghiệm thu với dữ liệu hoặc người thật.
+Trạng thái ngày 24/12/2026, `develop` ở `afcf536`. "Có mã" nghĩa là đã viết và có test tự động, chưa có nghĩa là đã nghiệm thu với dữ liệu hoặc người thật.
 
 ## 1. Đang chờ người
 
@@ -20,37 +20,36 @@ Các việc này không công cụ nào làm thay được. Hai việc đầu ch
 
 | Phần | Thẻ | Trạng thái | Bằng chứng |
 |---|---|---|---|
-| Môi trường, khung repo, CI | SN-001, 004 | Xong. CI xanh ở `b6bd638` | GitHub Actions run 51417916531 |
+| Môi trường, khung repo, CI | SN-001, 004 | Xong. CI xanh ở `afcf536` | GitHub Actions run 51432165784 |
 | Audit dữ liệu | SN-003 | Phần máy xong, chờ xem tay | `docs/data/viesign-audit.md` |
-| Manifest, chống rò rỉ | SN-005 | Có mã | `docs/data/manifests.md` |
-| Trích điểm hàng loạt | SN-006, 008, 009 | Đang chạy, chưa kiểm toàn bộ | `D:/signora-derived/keypoints/holistic-cache-v1/` |
+| Manifest, chống rò rỉ, DVC | SN-005 | Có mã. Đã thử khôi phục cache từ kho DVC trên cùng máy | `docs/data/manifests.md` |
+| Trích điểm hàng loạt | SN-006, 008, 009 | Trích đủ 7.604 clip, không lỗi, đã kiểm toàn bộ. Chưa xem tay trái/phải với camera thật | `docs/data/keypoint-cache.md` |
 | Hợp đồng dữ liệu | SN-007 | Có mã | `src/signora/contracts` |
 | Bốn mô hình, chọn ngưỡng, khoá, chấm test | SN-011, 012, 017, 018, 019 | Có mã, chạy trọn đường với dữ liệu tổng hợp | `docs/models/recognition.md` |
 | Kết quả test cuối | SN-036 | **Chưa có** | sẽ ở `D:/signora-derived/runs/test/` |
 | Tách từ, chuỗi tổng hợp | SN-020 | Có mã, ngưỡng chưa hiệu chuẩn | `docs/data/segmentation.md` |
-| API nhận diện, WebSocket | SN-013, 023 | Có mã | `services/api` |
-| App: một từ, chuỗi, tra cứu | SN-014, 022, 024 | Có mã, đã chụp màn hình với API giả | `docs/desktop/` |
-| Đóng gói `.exe` | SN-010, 025 | Tự kiểm đạt trên máy phát triển | `D:/signora-derived/desktop-dist/smoke-report.json` |
+| API nhận diện, WebSocket | SN-013, 023 | Chạy đạt trong Docker cùng app, mô hình tổng hợp | `docs/ops/kiem-toan-he-thong.md` |
+| App: một từ, chuỗi, tra cứu | SN-014, 022, 024 | Chạy đạt với API thật, mô hình tổng hợp. Chuỗi trên `.exe` chưa thử với camera | `docs/ops/kiem-toan-he-thong.md`, `docs/desktop/` |
+| Đóng gói `.exe` | SN-010, 025 | Tự kiểm đạt trên máy phát triển, cả với API thật. Workflow đóng gói đạt | `docs/ops/kiem-toan-he-thong.md`, run 51427664725 |
 | Tra cứu, vector | SN-021 | Có mã và báo cáo đo. An chưa duyệt đáp án của bộ truy vấn | `docs/retrieval/danh-gia-tra-cuu.md` |
-| Compose, MLflow | SN-015 | Có mã | `docs/ops/chay-local.md` |
+| Compose, MLflow | SN-015 | Dựng từ đầu theo hướng dẫn, chạy đạt | `docs/ops/chay-local.md` |
 | Release, rollback | SN-026 | Chạy thử với mô hình tổng hợp. Runner chưa bật | `docs/ops/cd-rollback.md` |
-| Giám sát, CI mở rộng | SN-027 | Có mã, chưa có số liệu phiên thật | `infra/` |
+| Giám sát, CI mở rộng | SN-027 | 13 biểu đồ có dữ liệu khi chạy thử, chưa có số liệu phiên thật | `docs/ops/kiem-toan-he-thong.md` |
 | Quy trình ảnh minh hoạ | SN-031, 032, 033, 035 | Có mã, **chưa có ảnh nào** | `docs/illustrations/README.md` |
 | Mô hình thật chạy trong app | SN-016 | **Chưa làm** | |
 | Đo độ trễ | SN-028 | Có script, mới chạy thử với dữ liệu tổng hợp. **Chưa đo chính thức** | `docs/ops/do-tre.md` |
-| Tích hợp cuối, video dự phòng | SN-038 | **Chưa làm** | |
+| Tích hợp cuối, video dự phòng | SN-038 | Có danh sách kiểm. **Chưa chạy với mô hình thật, chưa quay video** | `docs/ops/cong-cuoi.md` |
 
 ## 3. Thứ tự đến ngày bảo vệ
 
 Theo lịch bảo vệ 09/01/2027. Ngày 25/12/2026 trong Action Plan không phải hạn cứng (An xác nhận 24/12/2026).
 
 1. An xem tay và ký cổng dữ liệu.
-2. Trích điểm xong và kiểm cache.
-3. Huấn luyện, chọn ngưỡng trên validation, khoá danh sách, chấm test một lần.
-4. Đưa mô hình thật vào API và app, đo độ trễ.
-5. Điền số vào báo cáo, thẻ mô hình và slide.
-6. Đóng băng tính năng 20:00 ngày 04/01, kiểm toàn bộ ngày 05/01.
-7. Quay video dự phòng ngày 06/01, tập dượt ngày 07–08/01.
+2. Huấn luyện, chọn ngưỡng trên validation, khoá danh sách, chấm test một lần.
+3. Đưa mô hình thật vào API và app, đo độ trễ.
+4. Điền số vào báo cáo, thẻ mô hình và slide.
+5. Đóng băng tính năng 20:00 ngày 04/01, kiểm toàn bộ ngày 05/01.
+6. Quay video dự phòng ngày 06/01, tập dượt ngày 07–08/01.
 
 **Nếu thiếu thời gian**, cắt theo thứ tự: ảnh minh hoạ, CD tự động, số seed từ ba xuống một (ghi rõ trong bảng). Không cắt việc xem tay, tách người test hoặc chấm test sau khi khoá.
 

@@ -23,7 +23,7 @@ Quy ước trạng thái:
 | CLO2: ứng dụng, API, mô hình thật, tra cứu, phiên hoàn chỉnh | SN-013, 014, 021–024, 025, 016 | App ba màn hình, API, bản `.exe` tự kiểm đạt trên máy phát triển | **Một phần** | Mô hình thật, chạy với người thật, máy Windows sạch |
 | MLOps, registry | SN-011, 012, 015 | Gói suy luận có hash, MLflow trong Compose, ba registry tách biệt | **Một phần** | Một run thật truy ngược được về dữ liệu |
 | Cơ sở dữ liệu vector | SN-021, 022 | Bảng vector, truy vấn pgvector, 110 truy vấn thử, [báo cáo đo](../retrieval/danh-gia-tra-cuu.md) | **Một phần** | An duyệt đáp án mong đợi |
-| CI/CD | SN-004, 026, 027 | CI xanh ở `b6bd638`; workflow đóng gói `.exe` chạy đạt; nhật ký deploy và rollback với mô hình tổng hợp | **Một phần** | Bản phát hành với mô hình thật. CD tự động chưa bật |
+| CI/CD | SN-004, 026, 027 | CI xanh ở `afcf536`; workflow đóng gói `.exe` chạy đạt; nhật ký deploy và rollback với mô hình tổng hợp | **Một phần** | Bản phát hành với mô hình thật. CD tự động chưa bật |
 | Giám sát | SN-027 | Prometheus, dashboard Grafana, nhãn metric không chứa nội dung | **Một phần** | Số liệu từ phiên chạy thật |
 | Trung thực dữ liệu | SN-003, 005, 036, 037 | [Thẻ dữ liệu](../data/data-card.md), chốt chặn rò rỉ, nhãn "ít dữ liệu", bảng riêng cho app | **Một phần** | An xem tay, bảng kết quả cuối |
 | Quy trình 10 bước (chương 3) | SN-037 | [Báo cáo](bao-cao.md) theo đủ mười mục | **Một phần** | Mục 8 chưa có số |

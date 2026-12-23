@@ -51,7 +51,7 @@ Trường `illustrations` của manifest là tuỳ chọn, gồm `snapshot_versi
 - Job Windows chạy lâu nên chỉ tự chạy khi `develop` đổi `uv.lock`, `pyproject.toml`, phần đóng gói, `release_manifest.py`, smoke hoặc `signora.keypoints`. Các trường hợp khác bấm chạy tay.
 - Bản app (khoảng 400 MB) không được đưa lên artifact. Client `.zip` của release build bằng cùng script trên máy dev; hai lần build cùng mã không giống nhau từng byte, nên chỉ so hash với `.zip.sha256` của chính lần build đó.
 - Job **không** kiểm: camera thật, GPU, đường REST/WebSocket tới API (chỉ chạy khi có `SIGNORA_API_URL`), máy Windows không có công cụ dev (S29).
-- Trạng thái trên GitHub: đã chạy đạt, lần gần nhất là run 51414834672 ở `3f82cc1`. Bước nén và kiểm client thêm sau lần đó, trên GitHub còn NOT VERIFIED.
+- Trạng thái trên GitHub: đã chạy đạt, lần gần nhất là run 51427664725 ở `529e860`, gồm cả bước nén và kiểm client.
 
 ## CD tự động (chưa bật)
 

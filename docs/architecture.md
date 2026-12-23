@@ -1,6 +1,6 @@
 # Kiến trúc hệ thống
 
-Cập nhật 24/12/2026, theo mã trên `develop` (`b6bd638`). Trạng thái từng phần: [report/huong-phat-trien.md](report/huong-phat-trien.md).
+Cập nhật 24/12/2026, theo mã trên `develop`. Trạng thái từng phần: [report/huong-phat-trien.md](report/huong-phat-trien.md).
 
 ## 1. Toàn cảnh
 
