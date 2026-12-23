@@ -54,9 +54,10 @@ def run_app(settings: Settings) -> int:
     from apps.desktop.backend import MediaPipeBackend
     from apps.desktop.camera import OpenCvCamera
     from apps.desktop.main_window import MainWindow
+    from apps.desktop.theme import apply_theme
 
     app = QApplication(sys.argv[:1])
-    app.setStyle("Fusion")
+    apply_theme(app)
     app.setApplicationName("Signora")
     try:
         window = MainWindow(

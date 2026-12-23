@@ -14,7 +14,7 @@ from websockets.exceptions import WebSocketException
 
 from apps.desktop.config import Settings
 from apps.desktop.net import ClientError, Network
-from signora.contracts.results import ErrorCode, SegmentResult
+from signora.contracts.results import ApiError, ErrorCode, SegmentResult
 from signora.contracts.sequence import MAX_CHUNK_FRAMES, MAX_WS_MESSAGE_BYTES, Frame
 from signora.contracts.stream import (
     SERVER_MESSAGE,
@@ -228,6 +228,7 @@ class StreamSession:
             frames.clear()
 
     async def _receive(self, socket: ClientConnection) -> None:
+        last_error: ApiError | None = None
         while True:
             message = SERVER_MESSAGE.validate_json(await socket.recv())
             match message:
@@ -236,7 +237,12 @@ class StreamSession:
                 case ErrorEvent(fatal=True, error=error):
                     raise ClientError.from_api(error)
                 case ErrorEvent(error=error):
+                    last_error = error
                     self._emit(Notice(ClientError.from_api(error)))
+                case Closed(reason="error"):  # lý do nằm ở ErrorEvent gửi ngay trước đó
+                    if last_error is None:
+                        raise ClientError("API dừng phiên vì lỗi.")
+                    raise ClientError.from_api(last_error)
                 case Closed(session_id=session_id) if session_id == self.session_id:
                     self._emit(message)
                     return

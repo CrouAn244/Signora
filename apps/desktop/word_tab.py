@@ -49,6 +49,7 @@ class WordTab(QWidget):
         self.panel = CapturePanel(context, camera, "Bắt đầu", "Kết thúc")
         self.open_file = button("Chọn video…", self.pick_file)
         self.panel.extra.insertWidget(2, self.open_file)
+        self.panel.turn_changed.connect(self._refresh)
         self.panel.started.connect(self._on_started)
         self.panel.finished.connect(self._on_finished)
         self.panel.aborted.connect(self._on_aborted)

@@ -31,6 +31,7 @@ class Turn(StrEnum):
 
 
 class CapturePanel(QWidget):
+    turn_changed = Signal()
     started = Signal()  # hết đếm ngược, bắt đầu ghi
     finished = Signal()  # người dùng bấm Kết thúc
     aborted = Signal(str)  # huỷ hoặc mất camera; chuỗi rỗng nghĩa là người dùng tự huỷ
@@ -118,6 +119,7 @@ class CapturePanel(QWidget):
             self._timer.stop()
             self._left = 0
         self.refresh()
+        self.turn_changed.emit()
 
     def refresh(self) -> None:
         active = self.turn is Turn.ACTIVE

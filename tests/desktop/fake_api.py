@@ -113,6 +113,7 @@ class Script:
     drop_after_segments: int | None = None
     ignore_end: bool = False
     fatal: ErrorCode | None = None
+    session_error: ErrorCode | None = None  # lỗi rồi closed(error), kết nối vẫn mở
     # Ghi lại những gì client đã gửi.
     sequences: list[KeypointSequence] = field(default_factory=list)
     messages: list[object] = field(default_factory=list)
@@ -200,6 +201,14 @@ async def _serve(socket: WebSocket, script: Script) -> None:
                     error = ApiError(code=script.fatal, message="lỗi giả")
                     await socket.send_text(ErrorEvent(fatal=True, error=error).model_dump_json())
                     return
+                if script.session_error:
+                    error = ApiError(code=script.session_error, message="lỗi giả")
+                    closed = Closed(
+                        session_id=session, reason="error", segments=0, frames=0, missing_frames=0
+                    )
+                    for reply in (ErrorEvent(session_id=session, error=error), closed):
+                        await socket.send_text(reply.model_dump_json())
+                    continue
                 for frame in chunk:
                     if frames % script.frames_per_segment == 0:
                         first_t = frame.t_ms

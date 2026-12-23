@@ -3,17 +3,20 @@
 python -m tests.desktop.make_screenshots [thư mục ra]
 """
 
+import os
 import sys
 import time
 from collections.abc import Callable
 from pathlib import Path
 
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication
 
 from apps.desktop.camera import CameraState
 from apps.desktop.config import Settings
 from apps.desktop.context import ApiState
 from apps.desktop.main_window import MainWindow
+from apps.desktop.theme import apply_theme
 from signora.contracts.lookup import (
     Entry,
     IllustrationSet,
@@ -139,8 +142,9 @@ class Shooter:
 def main() -> int:
     folder = Path(sys.argv[1] if len(sys.argv) > 1 else "docs/desktop").resolve()
     folder.mkdir(parents=True, exist_ok=True)
+    os.environ.setdefault("QT_ENABLE_HIGHDPI_SCALING", "0")
     app = QApplication(sys.argv[:1])
-    app.setStyle("Fusion")
+    apply_theme(app)
     with FakeApi() as api:
         script = api.script
         script.lookup = lookup
@@ -152,6 +156,7 @@ def main() -> int:
         window = MainWindow(
             Settings(api_url=api.url, countdown_s=2), SyntheticBackend(), SyntheticCamera
         )
+        window.setAttribute(Qt.WidgetAttribute.WA_DontShowOnScreen)  # vẽ thật nhưng không hiện ra
         window.resize(1366, 768)
         window.show()
         shot = Shooter(app, window, folder)

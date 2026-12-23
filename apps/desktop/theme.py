@@ -1,5 +1,9 @@
 """Màu và kiểu chữ. Cỡ chữ lớn để đọc được từ cuối phòng khi trình chiếu."""
 
+from PySide6.QtCore import Qt
+from PySide6.QtGui import QColor, QPalette
+from PySide6.QtWidgets import QApplication
+
 INK = "#14252B"
 MUTED = "#52676E"
 LINE = "#C9D6D9"
@@ -98,4 +102,23 @@ QProgressBar {{
 }}
 QProgressBar::chunk {{ background: {ACCENT}; border-radius: 5px; }}
 QCheckBox {{ spacing: 8px; }}
+QScrollBar:vertical {{ background: transparent; width: 12px; margin: 0; }}
+QScrollBar::handle:vertical {{
+  background: {MUTED}; border-radius: 4px; min-height: 36px; margin: 2px;
+}}
+QScrollBar::add-line, QScrollBar::sub-line {{ height: 0; }}
+QScrollBar::add-page, QScrollBar::sub-page {{ background: transparent; }}
+QMenu {{ background: {SURFACE}; border: 1px solid {MUTED}; padding: 4px; }}
+QMenu::item {{ padding: 8px 18px; }}
+QMenu::item:selected {{ background: {ACCENT_SOFT}; }}
 """
+
+
+def apply_theme(app: QApplication) -> None:
+    """Luôn dùng nền sáng: máy để chế độ tối thì ô chọn, thanh cuộn của hệ thống lệch màu."""
+    app.setStyle("Fusion")
+    app.styleHints().setColorScheme(Qt.ColorScheme.Light)
+    palette = app.palette()
+    palette.setColor(QPalette.ColorRole.Accent, QColor(ACCENT))
+    palette.setColor(QPalette.ColorRole.Highlight, QColor(ACCENT))
+    app.setPalette(palette)

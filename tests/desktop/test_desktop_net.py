@@ -234,6 +234,16 @@ def test_fatal_server_error_reason_is_reported(api: FakeApi, network: Network) -
     assert events.of(Failed)[0].error.code is ErrorCode.BUFFER_OVERFLOW
 
 
+def test_session_error_is_a_failure_not_a_normal_end(api: FakeApi, network: Network) -> None:
+    api.script.session_error = ErrorCode.TIMEOUT
+    events = Events()
+    session = open_stream(api, network, events)
+    session.push(frames(1)[0])
+    wait_for(lambda: events.of(Failed))
+    assert events.of(Failed)[0].error.code is ErrorCode.TIMEOUT
+    assert not events.of(Closed)
+
+
 def test_end_without_closed_times_out(api: FakeApi, network: Network) -> None:
     api.script.ignore_end = True
     events = Events()
