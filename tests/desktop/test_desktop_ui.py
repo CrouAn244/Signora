@@ -656,18 +656,26 @@ def test_corrupt_clip_reports_decoder_error(app: App) -> None:
     app.until(lambda: "Không phát được clip" in view.message.text())
 
 
-def test_illustration_steps_in_order_with_ai_note(app: App) -> None:
-    for i in (1, 2):
-        app.api.script.media[f"s{i}"] = ("image/png", step_image(i))
-    steps = IllustrationSet(
+def step_set(*names: str) -> IllustrationSet:
+    count = len(names)
+    return IllustrationSet(
         illustration_set_version="v1",
         steps=[
             IllustrationStep(
-                step_index=i, step_count=2, description_vi=f"bước {i}", image_url=f"/v1/media/s{i}"
+                step_index=i,
+                step_count=count,
+                description_vi=f"bước {i}",
+                image_url=f"/v1/media/{name}",
             )
-            for i in (1, 2)
+            for i, name in enumerate(names, 1)
         ],
     )
+
+
+def test_illustration_steps_in_order_with_ai_note(app: App) -> None:
+    for i in (1, 2):
+        app.api.script.media[f"s{i}"] = ("image/png", step_image(i))
+    steps = step_set("s1", "s2")
     app.ready(2, camera=False)
     serve(app, lambda t: [found(t, "mẹ", entry("mẹ", illustrations=steps), entry("mẹ 2"))])
     search(app, "mẹ")
@@ -683,21 +691,80 @@ def test_illustration_steps_in_order_with_ai_note(app: App) -> None:
     assert view.media.currentWidget() is view.message and not view.show_steps.isVisible()
 
 
-def test_missing_step_image_keeps_description(app: App) -> None:
-    steps = IllustrationSet(
-        illustration_set_version="v1",
-        steps=[
-            IllustrationStep(
-                step_index=1, step_count=1, description_vi="nâng tay", image_url="/v1/media/mat"
-            )
+@pytest.mark.parametrize("broken", [None, b"khong phai anh", step_image(2)[:400]])
+def test_broken_step_drops_the_set_and_returns_to_clip(app: App, broken: bytes | None) -> None:
+    app.api.script.media |= {
+        "c": ("video/mp4", clip(".mp4", 0.8)),
+        "s1": ("image/png", step_image(1)),
+        "s3": ("image/png", step_image(3)),
+    }
+    if broken is not None:
+        app.api.script.media["s2"] = ("image/png", broken)
+    steps = step_set("s1", "s2", "s3")
+    app.ready(2, camera=False)
+    serve(
+        app, lambda t: [found(t, "mẹ", entry("mẹ", video_url="/v1/media/c", illustrations=steps))]
+    )
+    search(app, "mẹ")
+    view = app.window.lookup.entry
+    app.until(lambda: view.player.frames_shown > 1)
+    view.show_steps.click()
+    app.until(lambda: not view.steps.view.image.isNull())
+    assert view.steps_problem.isHidden()
+    view.steps.next.click()
+    app.until(lambda: view.media.currentWidget() is view.player)
+    assert view.show_clip.isChecked() and view.show_steps.isHidden()
+    assert view.steps_problem.isVisible() and "bỏ cả bộ" in view.steps_problem.text()
+    assert not view.steps.available and view.steps.view.image.isNull()
+    shown = view.player.frames_shown
+    app.until(lambda: view.player.frames_shown > shown)  # clip chạy tiếp, không phải khung đứng
+
+    search(app, "mẹ")  # tra lại thì bộ được thử lại từ đầu
+    assert view.steps.available and view.steps_problem.isHidden()
+
+
+def test_broken_step_while_clip_is_loading_waits_for_clip(app: App) -> None:
+    app.api.script.media["c"] = ("video/mp4", clip(".mp4", 0.8))
+    app.ready(2, camera=False)
+    serve(
+        app,
+        lambda t: [
+            found(t, "mẹ", entry("mẹ", video_url="/v1/media/c", illustrations=step_set("mat")))
         ],
     )
-    app.ready(2, camera=False)
-    serve(app, lambda t: [found(t, "mẹ", entry("mẹ", illustrations=steps))])
     search(app, "mẹ")
-    view = app.window.lookup.entry.steps
-    app.until(lambda: "Không tải được ảnh" in view.problem.text())
-    assert view.text.text() == "nâng tay"
+    view = app.window.lookup.entry
+    clips: list[bytes] = []
+    assert view._task is not None
+    view._task.done.disconnect(view._on_clip)  # giữ clip lại tới khi ảnh đã báo hỏng
+    view._task.done.connect(clips.append)
+    view.show_steps.click()
+    app.until(lambda: view.steps_problem.isVisible() and clips)
+    assert view.media.currentWidget() is view.message and "Đang tải" in view.message.text()
+    view._on_clip(clips[0])
+    app.until(lambda: view.player.frames_shown > 1)
+    assert view.media.currentWidget() is view.player
+
+
+@pytest.mark.parametrize(
+    ("clip_url", "reason"), [(None, "chưa có clip"), ("/v1/media/khong-co", "Không tải được clip")]
+)
+def test_broken_step_without_clip_leaves_metadata(
+    app: App, clip_url: str | None, reason: str
+) -> None:
+    app.ready(2, camera=False)
+    serve(
+        app,
+        lambda t: [
+            found(t, "mẹ", entry("mẹ", video_url=clip_url, illustrations=step_set("mat"))),
+        ],
+    )
+    search(app, "mẹ")
+    view = app.window.lookup.entry
+    app.until(lambda: view.steps_problem.isVisible() and reason in view.message.text())
+    assert view.media.currentWidget() is view.message
+    assert view.show_steps.isHidden() and view.show_clip.isHidden()
+    assert "VieSign" in view.source.text() and "chưa xác minh" in view.rights.text()
 
 
 def test_lookup_network_error_and_length_limit(app: App) -> None:

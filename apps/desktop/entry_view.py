@@ -1,6 +1,6 @@
 """Chi tiết một ký hiệu tra được: biến thể, clip, minh hoạ từng bước, nguồn và quyền."""
 
-from PySide6.QtCore import QPoint, Qt
+from PySide6.QtCore import QPoint, Qt, Signal
 from PySide6.QtGui import QColor, QImage, QPainter, QPaintEvent, QPen
 from PySide6.QtWidgets import QComboBox, QHBoxLayout, QStackedWidget, QVBoxLayout, QWidget
 
@@ -13,6 +13,7 @@ from signora.contracts.lookup import Entry, IllustrationSet, Match
 
 AI_NOTE = "Ảnh minh hoạ do AI sinh, nhóm đã đối chiếu với video gốc, chưa kiểm chứng chuyên gia"
 NO_CLIP = "Ký hiệu này chưa có clip được phép phát. Thông tin tra cứu vẫn hiện bên dưới."
+STEPS_DROPPED = "Đã bỏ cả bộ ảnh minh hoạ ({reason}). Tra lại để thử lần nữa."
 NO_REGION = "nguồn không ghi vùng"
 
 
@@ -36,7 +37,12 @@ class VariantBox(QComboBox):
 
 
 class StepsView(QWidget):
-    """Từng bước minh hoạ; ảnh tải khi cần và giữ lại cho bộ đang xem."""
+    """Từng bước minh hoạ; ảnh tải khi cần và giữ lại cho bộ đang xem.
+
+    Một ảnh hỏng thì bỏ cả bộ: động tác thiếu bước dễ bị hiểu thành ký hiệu khác.
+    """
+
+    failed = Signal(str)
 
     def __init__(self, context: AppContext) -> None:
         super().__init__()
@@ -48,7 +54,6 @@ class StepsView(QWidget):
         self.view = ImageView()
         self.counter = label("", "title", wrap=False)
         self.text = label("")
-        self.problem = label("", "error")
         self.back = button("Bước trước", lambda: self._go(-1))
         self.next = button("Bước sau", lambda: self._go(1))
         row = QHBoxLayout()
@@ -59,14 +64,18 @@ class StepsView(QWidget):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.addWidget(self.view, 1)
-        layout.addWidget(self.problem)
         layout.addWidget(self.text)
         layout.addLayout(row)
         layout.addWidget(label(AI_NOTE, "aiNote"))
 
+    @property
+    def available(self) -> bool:
+        return self._set is not None
+
     def load(self, illustrations: IllustrationSet | None) -> None:
         self._cancel()
         self._images.clear()
+        self.view.set_image(QImage())
         self._set, self._index = illustrations, 0
         if illustrations:
             self._show()
@@ -88,28 +97,25 @@ class StepsView(QWidget):
         self.text.setText(step.description_vi)
         self.back.setEnabled(self._index > 0)
         self.next.setEnabled(self._index + 1 < len(self._set.steps))
-        self.problem.setText("")
-        self.problem.hide()
         cached = self._images.get(step.image_url)
         self.view.set_image(cached or QImage())
         if cached is None:
             self._task = self._context.run(self._context.client.media(step.image_url))
             self._task.done.connect(lambda data, url=step.image_url: self._on_image(url, data))
-            self._task.failed.connect(lambda error: self._on_problem(error.message))
+            self._task.failed.connect(lambda error: self._drop(error.message))
 
     def _on_image(self, url: str, data: bytes) -> None:
         self._task = None
         image = QImage.fromData(data)
         if image.isNull():
-            self._on_problem("tệp ảnh hỏng")
+            self._drop("tệp ảnh hỏng")
             return
         self._images[url] = image
         self.view.set_image(image)
 
-    def _on_problem(self, detail: str) -> None:
-        self._task = None
-        self.problem.setText(f"Không tải được ảnh của bước này: {detail}")
-        self.problem.show()
+    def _drop(self, reason: str) -> None:
+        self.load(None)
+        self.failed.emit(reason.rstrip("."))
 
 
 class EntryView(QWidget):
@@ -119,6 +125,7 @@ class EntryView(QWidget):
         self._task: NetTask | None = None
         self._variants: list[Entry] = []
         self.entry: Entry | None = None
+        self._no_clip = NO_CLIP  # câu hiện khi không còn gì để phát
 
         self.word = label("", "entryWord")
         self.origin = label("", "muted")
@@ -131,6 +138,8 @@ class EntryView(QWidget):
         self.player = ClipPlayer()
         self.player.failed.connect(self._on_clip_failed)
         self.steps = StepsView(context)
+        self.steps.failed.connect(self._on_steps_failed)
+        self.steps_problem = label("", "error")
         self.message = label("", "muted")
         self.message.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.media = QStackedWidget()
@@ -150,6 +159,7 @@ class EntryView(QWidget):
         layout.addWidget(self.origin)
         layout.addLayout(top)
         layout.addWidget(self.media, 1)
+        layout.addWidget(self.steps_problem)
         layout.addWidget(self.source)
         layout.addWidget(self.rights)
 
@@ -183,6 +193,8 @@ class EntryView(QWidget):
         entry = self.entry = self._variants[index]
         self.source.setText(f"Nguồn: {entry.attribution}")
         self.rights.setText(f"Quyền sử dụng: {entry.rights_status}")
+        self._no_clip = NO_CLIP
+        self.steps_problem.hide()
         self.steps.load(entry.illustrations)
         self.show_steps.setVisible(entry.illustrations is not None)
         self.show_clip.setVisible(entry.video_url is not None)
@@ -195,7 +207,7 @@ class EntryView(QWidget):
         elif entry.illustrations:
             self._switch(self.steps)
         else:
-            self._say(NO_CLIP)
+            self._say(self._no_clip)
 
     def _on_clip(self, content: bytes) -> None:
         self._task = None
@@ -211,10 +223,21 @@ class EntryView(QWidget):
         """Clip hỏng thì chuyển sang minh hoạ nếu có, còn không thì chỉ hiện metadata."""
         self.player.clear()
         self.show_clip.hide()
-        if self.entry and self.entry.illustrations:
+        self._no_clip = reason
+        if self.steps.available:
             self._switch(self.steps)
         else:
             self._say(reason)
+
+    def _on_steps_failed(self, reason: str) -> None:
+        """Bộ ảnh hỏng sau lúc tra thì quay về clip, không có clip thì chỉ hiện metadata."""
+        self.steps_problem.setText(STEPS_DROPPED.format(reason=reason))
+        self.steps_problem.show()
+        self.show_steps.hide()
+        if self.show_clip.isHidden():
+            self._say(self._no_clip)
+        else:
+            self._switch(self.player)
 
     def _switch(self, page: QWidget) -> None:
         if page is self.player and self._task is not None:
