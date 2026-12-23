@@ -85,6 +85,26 @@ class Annotation:
             raise AnnotationError("mốc chồng lên một ký hiệu đã gán")
 
 
+class Marker:
+    """Trạng thái đánh dấu: bấm bắt đầu rồi bấm kết thúc. Bấm sai không mất mốc bắt đầu."""
+
+    def __init__(self, annotation: Annotation) -> None:
+        self.annotation = annotation
+        self.pending_ms: int | None = None
+
+    def start(self, at_ms: int) -> None:
+        if any(mark.start_ms <= at_ms < mark.end_ms for mark in self.annotation.marks):
+            raise AnnotationError("vị trí này nằm trong một ký hiệu đã gán")
+        self.pending_ms = at_ms
+
+    def end(self, at_ms: int) -> Mark:
+        if self.pending_ms is None:
+            raise AnnotationError("chưa có mốc bắt đầu")
+        mark = self.annotation.add(self.pending_ms, at_ms)
+        self.pending_ms = None
+        return mark
+
+
 Key = tuple[str, str]  # (clip_id, annotator): hai người gán cùng clip để đo độ lệch
 
 

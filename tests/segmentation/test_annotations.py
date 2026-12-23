@@ -7,6 +7,7 @@ from ml.sequences.annotations import (
     AnnotationError,
     ClipInfo,
     Mark,
+    Marker,
     read_annotations,
     save_annotation,
 )
@@ -102,3 +103,18 @@ def test_bad_info_and_foreign_csv(tmp_path: Path) -> None:
     with pytest.raises(AnnotationError, match="cột"):
         save_annotation(path, Annotation(_info()))
     assert path.read_text(encoding="utf-8") == "a,b\n1,2\n"
+
+
+def test_marker_keeps_start_after_mistake() -> None:
+    marker = Marker(Annotation(_info()))
+    with pytest.raises(AnnotationError, match="chưa có"):
+        marker.end(500)
+    marker.start(1000)
+    with pytest.raises(AnnotationError):
+        marker.end(900)
+    assert marker.pending_ms == 1000
+    assert marker.end(1500) == Mark(1000, 1500)
+    assert marker.pending_ms is None
+    with pytest.raises(AnnotationError, match="nằm trong"):
+        marker.start(1200)
+    marker.start(1500)
