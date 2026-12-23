@@ -1,0 +1,194 @@
+# Dịch vụ local của Signora. Mọi cổng chỉ mở ở 127.0.0.1; tổng mem_limit 4,4 GB.
+# Cách dùng: docs/ops/chay-local.md
+name: signora
+
+x-hardening: &hardening
+  restart: "no" # không tự bật lại cùng Docker Desktop, tránh chiếm RAM ngoài ý muốn
+  security_opt: ["no-new-privileges:true"]
+  logging:
+    driver: json-file
+    options: { max-size: 10m, max-file: "3" }
+
+services:
+  postgres:
+    <<: *hardening
+    image: pgvector/pgvector:0.8.7-pg17-bookworm@sha256:b513c48566e4777cd3370451400000c78eda6a08131d68f4c31d4a76f27bd8fd
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${SIGNORA_POSTGRES_PASSWORD:?chép infra/.env.example thành infra/.env rồi điền}
+      POSTGRES_DB: signora
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256 --auth-local=trust
+      SIGNORA_API_DB_PASSWORD: ${SIGNORA_API_DB_PASSWORD:?thiếu SIGNORA_API_DB_PASSWORD}
+      SIGNORA_MLFLOW_DB_PASSWORD: ${SIGNORA_MLFLOW_DB_PASSWORD:?thiếu SIGNORA_MLFLOW_DB_PASSWORD}
+    command: [postgres, -c, shared_buffers=128MB, -c, max_connections=60]
+    ports: ["127.0.0.1:5433:5432"]
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./postgres:/docker-entrypoint-initdb.d:ro
+    networks: [db]
+    mem_limit: 512m
+    healthcheck:
+      # -h 127.0.0.1: lúc chạy initdb server chỉ nghe socket, chưa được tính là sẵn sàng.
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, postgres, -d, signora]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  mlflow:
+    <<: *hardening
+    image: ghcr.io/mlflow/mlflow:v3.19.0-full@sha256:12f5b73739987707dd1aad93c2d8b7d6cac0a12afd3562d183ecfc38ac4b216b
+    environment:
+      MLFLOW_BACKEND_STORE_URI: postgresql+psycopg2://mlflow:${SIGNORA_MLFLOW_DB_PASSWORD}@postgres:5432/mlflow
+      MLFLOW_SERVER_ENABLE_JOB_EXECUTION: "false"
+      MLFLOW_DISABLE_TELEMETRY: "true"
+      DO_NOT_TRACK: "true"
+    command:
+      - mlflow
+      - server
+      - --host=0.0.0.0
+      - --port=5000
+      - --workers=1
+      - --artifacts-destination=/mlartifacts
+      - --allowed-hosts=127.0.0.1:*,localhost:*,mlflow:*
+    ports: ["127.0.0.1:5001:5000"]
+    volumes: [mlflow-artifacts:/mlartifacts]
+    networks: [db]
+    depends_on:
+      postgres: { condition: service_healthy }
+    cap_drop: [ALL]
+    mem_limit: 1g
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request as u; u.urlopen('http://127.0.0.1:5000/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 60s
+
+  migrate:
+    <<: *hardening
+    image: ${SIGNORA_API_IMAGE:-signora-api:local}
+    build: &api-build
+      context: ..
+      dockerfile: infra/Dockerfile.api
+    command: [python, -m, services.api.migrate, up]
+    environment:
+      # Cần superuser vì CREATE EXTENSION vector; API chỉ dùng role đọc.
+      SIGNORA_DATABASE_URL: postgresql://postgres:${SIGNORA_POSTGRES_PASSWORD}@postgres:5432/signora
+    networks: [db]
+    depends_on:
+      postgres: { condition: service_healthy }
+    read_only: true
+    cap_drop: [ALL]
+    mem_limit: 128m
+
+  api:
+    <<: *hardening
+    image: ${SIGNORA_API_IMAGE:-signora-api:local}
+    build: *api-build
+    environment:
+      SIGNORA_BUNDLE_DIR: /bundle
+      SIGNORA_MEDIA_DIR: /media
+      SIGNORA_MODEL_DIR: /models
+      SIGNORA_ILLUSTRATION_DIR: /illustrations
+      SIGNORA_DATABASE_URL: postgresql://signora_api:${SIGNORA_API_DB_PASSWORD}@postgres:5432/signora
+      SIGNORA_ALLOWED_HOSTS: api
+      SIGNORA_EXPECTED_ROLE: ${SIGNORA_EXPECTED_ROLE:-app_demo}
+      SIGNORA_EXPECTED_DIGEST: ${SIGNORA_EXPECTED_DIGEST:-}
+      SIGNORA_EXPECTED_EXTRACTOR: ${SIGNORA_EXPECTED_EXTRACTOR:-}
+      OMP_NUM_THREADS: "4"
+    ports: ["127.0.0.1:8000:8000"]
+    volumes:
+      - type: bind
+        source: ${SIGNORA_BUNDLE_HOST_DIR:?thiếu SIGNORA_BUNDLE_HOST_DIR}
+        target: /bundle
+        read_only: true
+        bind: { create_host_path: false }
+      - type: bind
+        source: ${SIGNORA_MEDIA_HOST_DIR:?thiếu SIGNORA_MEDIA_HOST_DIR}
+        target: /media
+        read_only: true
+        bind: { create_host_path: false }
+      - type: bind
+        source: ${SIGNORA_MODEL_HOST_DIR:?thiếu SIGNORA_MODEL_HOST_DIR}
+        target: /models
+        read_only: true
+        bind: { create_host_path: false }
+      - type: bind
+        source: ${SIGNORA_ILLUSTRATION_HOST_DIR:?thiếu SIGNORA_ILLUSTRATION_HOST_DIR}
+        target: /illustrations
+        read_only: true
+        bind: { create_host_path: false }
+    networks: [db, monitor]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    read_only: true
+    tmpfs: ["/tmp:size=64m"]
+    cap_drop: [ALL]
+    mem_limit: 2g
+    stop_grace_period: 10s
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/readyz', timeout=8)"]
+      interval: 10s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+      start_interval: 2s
+
+  prometheus:
+    <<: *hardening
+    image: prom/prometheus:v3.17.0@sha256:a6f2ddb4d32d78318cb4b13444db5bc15121785be19b74599ae1067a9a20761c
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=30d
+      - --storage.tsdb.retention.size=1GB
+    ports: ["127.0.0.1:9090:9090"]
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    networks: [monitor]
+    read_only: true
+    cap_drop: [ALL]
+    mem_limit: 256m
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, "http://127.0.0.1:9090/-/ready"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+
+  grafana:
+    <<: *hardening
+    image: grafana/grafana:13.4.1@sha256:5733544633c2af3000acf7cb689848aaa9a87f8562d15e3f27b3f0f1341263a7
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${SIGNORA_GRAFANA_PASSWORD:?thiếu SIGNORA_GRAFANA_PASSWORD}
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/dashboards/signora.json
+    ports: ["127.0.0.1:3001:3000"]
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    networks: [monitor]
+    depends_on:
+      prometheus: { condition: service_healthy }
+    cap_drop: [ALL]
+    mem_limit: 512m
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, "http://127.0.0.1:3000/api/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 12
+
+networks:
+  db:
+  monitor:
+
+volumes:
+  postgres-data:
+  mlflow-artifacts:
+  prometheus-data:
+  grafana-data:

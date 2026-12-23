@@ -1,0 +1,106 @@
+﻿<#
+.SYNOPSIS
+Deploy một release đã ghim lên Docker Compose của máy này; lỗi thì tự lui về bản đang chạy trước đó.
+
+.DESCRIPTION
+Mọi kiểm tra (manifest, digest image/bundle/client, role, extractor, mã nguồn) làm trước khi đụng
+tới dịch vụ đang chạy. Mã thoát: 0 thành công; 1 deploy lỗi, đã lui (hoặc dừng API nếu chưa có bản
+trước); 2 release bị từ chối, dịch vụ không đổi; 3 đang có lượt deploy khác; 4 lui bản cũng lỗi.
+
+.EXAMPLE
+scripts\deploy.ps1 -Manifest releases\v1.0.0.json -BundleDir D:\signora-releases\inbox\app-1
+#>
+param(
+    [Parameter(Mandatory)][string]$Manifest,
+    [string]$BundleDir,
+    [string]$ClientArchive,
+    [string]$ExpectedVersion,
+    [string]$StateDir = 'D:\signora-releases',
+    [string]$EnvFile,
+    [string]$ProjectName = 'signora',
+    [int]$TimeoutSeconds = 120
+)
+. (Join-Path $PSScriptRoot 'release_common.ps1')
+
+$lock = $null
+try {
+    try {
+        Initialize-State $StateDir $EnvFile $ProjectName $TimeoutSeconds
+        $lock = Lock-State
+        if (-not $lock) { Write-Host 'Đang có lượt deploy/rollback khác, dừng.'; exit 3 }
+
+        $release = Read-Release $Manifest
+        $version = $release.release_version
+        if ($ExpectedVersion -and $version -cne $ExpectedVersion) { throw "Manifest là $version, cần $ExpectedVersion" }
+        $folder = Join-Path $script:StateDir "releases\$version"
+        $saved = Join-Path $folder 'manifest.json'
+        if ([IO.File]::Exists($saved) -and (Get-Sha256 $saved) -ne (Get-Sha256 $Manifest)) {
+            throw "$version đã phát hành với nội dung khác; release là bất biến, hãy tăng phiên bản"
+        }
+
+        $bundleStore = Join-Path $script:StateDir "bundles\$($release.bundle.digest)"
+        if (-not [IO.Directory]::Exists($bundleStore)) {
+            if (-not $BundleDir) { $BundleDir = Join-Path $script:StateDir "inbox\$($release.bundle.bundle_version)" }
+            Assert-Bundle $BundleDir $release.bundle
+            $staging = "$bundleStore.new"
+            if ([IO.Directory]::Exists($staging)) { Remove-Item -LiteralPath $staging -Recurse -Force }
+            Copy-Item -LiteralPath $BundleDir -Destination $staging -Recurse
+            Assert-Bundle $staging $release.bundle
+            Move-Item -LiteralPath $staging -Destination $bundleStore
+        }
+        Assert-Bundle $bundleStore $release.bundle
+        $tag = Assert-Image $release
+
+        [IO.Directory]::CreateDirectory($folder) | Out-Null
+        if ($release.PSObject.Properties['client'] -and $release.client) {
+            $clientStore = Join-Path $folder $release.client.archive
+            if (-not [IO.File]::Exists($clientStore)) {
+                if (-not $ClientArchive) { $ClientArchive = Join-Path $script:StateDir "inbox\$($release.client.archive)" }
+                if (-not [IO.File]::Exists($ClientArchive)) { throw "Không thấy client $ClientArchive" }
+                if ((Get-Sha256 $ClientArchive) -ne $release.client.sha256) { throw 'Client .zip khác release manifest' }
+                Copy-Item -LiteralPath $ClientArchive -Destination $clientStore
+            }
+            if ((Get-Sha256 $clientStore) -ne $release.client.sha256) { throw 'Client .zip đã lưu bị hỏng' }
+        }
+        $lines = @(
+            "SIGNORA_API_IMAGE='$tag'",
+            "SIGNORA_BUNDLE_HOST_DIR='$($bundleStore.Replace('\', '/'))'",
+            "SIGNORA_EXPECTED_ROLE='$($release.bundle.model_role)'",
+            "SIGNORA_EXPECTED_DIGEST='$($release.bundle.digest)'",
+            "SIGNORA_EXPECTED_EXTRACTOR='$($release.bundle.extractor_version)'"
+        )
+        [IO.File]::WriteAllText((Join-Path $folder 'release.env'), ($lines -join "`n") + "`n", $Utf8)
+        if (-not [IO.File]::Exists($saved)) { Copy-Item -LiteralPath $Manifest -Destination $saved }
+    } catch {
+        Write-Host "TỪ CHỐI: $($_.Exception.Message)"
+        if ($lock) { Write-Event 'deploy_rejected' @{ manifest = $Manifest; reason = $_.Exception.Message } }
+        exit 2
+    }
+
+    $current = Read-Pointer 'current'
+    Write-Event 'deploy_start' @{ version = $version; from = "$current" }
+    try {
+        Start-Release $version $current
+    } catch {
+        Write-Event 'deploy_failed' @{ version = $version; reason = $_.Exception.Message }
+        try {
+            if ($current) {
+                Start-Release $current $version
+                Write-Event 'rolled_back' @{ version = $current }
+            } else {
+                Invoke-Compose $version @('stop', 'api') | Out-Host
+                Write-Event 'api_stopped' @{ version = $version }
+            }
+        } catch {
+            Write-Event 'rollback_failed' @{ version = "$current"; reason = $_.Exception.Message }
+            exit 4
+        }
+        exit 1
+    }
+    if ($current -and $current -ne $version) { Write-Pointer 'previous' $current }
+    Write-Pointer 'current' $version
+    Write-Event 'deploy_ok' @{ version = $version }
+} finally {
+    if ($lock) { $lock.Dispose() }
+}
+exit 0
