@@ -1,0 +1,9 @@
+# Danh sách cho phép: mọi thứ khác (data, .env, bundle, video, cache) không bao giờ vào context.
+*
+!pyproject.toml
+!uv.lock
+!src/**/*.py
+!src/**/py.typed
+!services/**/*.py
+!infra/migrations/*.sql
+**/__pycache__

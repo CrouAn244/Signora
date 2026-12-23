@@ -1,0 +1,154 @@
+{
+  "$defs": {
+    "ApiImage": {
+      "additionalProperties": false,
+      "properties": {
+        "reference": {
+          "pattern": "^[a-z0-9][a-z0-9._/-]*(:[A-Za-z0-9._-]+)?$",
+          "title": "Reference",
+          "type": "string"
+        },
+        "digest": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Digest",
+          "type": "string"
+        }
+      },
+      "required": [
+        "reference",
+        "digest"
+      ],
+      "title": "ApiImage",
+      "type": "object"
+    },
+    "BundlePin": {
+      "additionalProperties": false,
+      "properties": {
+        "bundle_version": {
+          "pattern": "^[A-Za-z0-9._-]{1,80}$",
+          "title": "Bundle Version",
+          "type": "string"
+        },
+        "digest": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Digest",
+          "type": "string"
+        },
+        "model_role": {
+          "enum": [
+            "evaluation",
+            "app_demo"
+          ],
+          "title": "Model Role",
+          "type": "string"
+        },
+        "feature_schema_version": {
+          "const": "kp-v1",
+          "title": "Feature Schema Version",
+          "type": "string"
+        },
+        "extractor_version": {
+          "pattern": "^[A-Za-z0-9._-]{1,128}$",
+          "title": "Extractor Version",
+          "type": "string"
+        },
+        "extractor_asset_sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Extractor Asset Sha256",
+          "type": "string"
+        },
+        "training_manifest_hash": {
+          "title": "Training Manifest Hash",
+          "type": "string"
+        }
+      },
+      "required": [
+        "bundle_version",
+        "digest",
+        "model_role",
+        "feature_schema_version",
+        "extractor_version",
+        "extractor_asset_sha256",
+        "training_manifest_hash"
+      ],
+      "title": "BundlePin",
+      "type": "object"
+    },
+    "ClientPin": {
+      "additionalProperties": false,
+      "properties": {
+        "archive": {
+          "pattern": "^[A-Za-z0-9._-]+\\.zip$",
+          "title": "Archive",
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "client_version": {
+          "title": "Client Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "archive",
+        "sha256",
+        "client_version"
+      ],
+      "title": "ClientPin",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "format_version": {
+      "const": "release-v1",
+      "default": "release-v1",
+      "title": "Format Version",
+      "type": "string"
+    },
+    "release_version": {
+      "pattern": "^v[0-9]+\\.[0-9]+\\.[0-9]+(-[A-Za-z0-9.]+)?$",
+      "title": "Release Version",
+      "type": "string"
+    },
+    "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+    },
+    "source_sha": {
+      "pattern": "^[0-9a-f]{40}$",
+      "title": "Source Sha",
+      "type": "string"
+    },
+    "api_image": {
+      "$ref": "#/$defs/ApiImage"
+    },
+    "bundle": {
+      "$ref": "#/$defs/BundlePin"
+    },
+    "client": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ClientPin"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  "required": [
+    "release_version",
+    "created_at",
+    "source_sha",
+    "api_image",
+    "bundle"
+  ],
+  "title": "ReleaseManifest",
+  "type": "object"
+}
