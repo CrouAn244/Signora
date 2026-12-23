@@ -51,7 +51,7 @@ def scored(tmp_path_factory: pytest.TempPathFactory) -> tuple[Path, dict[str, An
     root = tmp_path_factory.mktemp("breakdown")
     name = "app-demo/svm-seed0"
     build_synthetic_bundle(root / name / "bundle", classes=CLASSES)
-    fit = {"seconds": 1.0, "peak_vram_mb": None}
+    fit = {"seconds": 1.0, "peak_vram_mb": None, "peak_ram_mb": 321.0}
     (root / name / "run.json").write_text(json.dumps({"fit": fit}), encoding="utf-8")
     rng = np.random.default_rng(5)
     # Nhiễu cao để có clip sai Top-1 mà đúng Top-3.
@@ -108,21 +108,31 @@ def test_reports_show_top3_and_small_denominators(
 ) -> None:
     _, run, _ = scored
     evaluation = run | {"vocabulary": "evaluation-subset", "tiers": None}
-    output = {
+    output: dict[str, Any] = {
         "data_kind": "synthetic",
         "freeze_id": "f",
         "scoring_code_sha": "s",
         "manifests": {name: ["m", "u"] for name in ("app-demo", "evaluation-subset")},
+        "planned": [run["run"], "evaluation-subset/svm-seed0"],
+        "recordings": {"present": False, "note": "chưa có"},
+        "sequences": [],
         "missing": [],
         "missing_reason": None,
         "runs": [run, evaluation],
     }
+    output["manifests"]["app-demo"][1] = "hash-unknown"
     write_reports(output, tmp_path)
     lines = (tmp_path / "tables.md").read_text(encoding="utf-8").splitlines()
     assert sum("| Top-3 |" in line for line in lines) == 2
     assert sum(line == "| 37 | 1 | 1 | 0.0000 |" for line in lines) == 2
     top3 = f"{run['metrics']['top3']:.4f}"
     assert any(line.startswith("| SVM |") and f"| {top3} |" in line for line in lines)
+    assert sum("4 clip của 1 người ngoài vocab" in line for line in lines) == 2
+    with (tmp_path / "summary.csv").open(encoding="utf-8-sig", newline="") as handle:
+        summary = list(csv.DictReader(handle))
+    assert [row["unknown_sha256"] for row in summary] == ["hash-unknown", "u"]
+    assert [row["rejection_unknown_signers"] for row in summary] == ["1", "1"]
+    assert [row["train_peak_ram_mb"] for row in summary] == ["321.0", "321.0"]
     with (tmp_path / "per_signer.csv").open(encoding="utf-8-sig", newline="") as handle:
         rows = list(csv.DictReader(handle))
     assert [(r["signer"], r["clips"]) for r in rows[:3]] == [("5", "14"), ("10", "26"), ("37", "1")]

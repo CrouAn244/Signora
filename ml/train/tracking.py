@@ -11,6 +11,7 @@ import contextlib
 import json
 import os
 from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Protocol
@@ -56,6 +57,17 @@ class RunLogger(Protocol):
         history: Sequence[Mapping[str, float]],
         bundle_dir: Path,
     ) -> dict[str, str]: ...
+
+
+@dataclass(frozen=True, slots=True)
+class Downloaded:
+    """Bundle tải từ registry, đã kiểm digest và vai trò."""
+
+    recognizer: BundleRecognizer
+    path: Path
+    version: str
+    run_id: str
+    digest: str
 
 
 class Tracker:
@@ -167,21 +179,28 @@ class Tracker:
     def set_alias(self, name: str, alias: str, version: str) -> None:
         self._client.set_registered_model_alias(name, alias, version)
 
+    def _version(self, name: str, version_or_alias: str) -> Any:
+        if version_or_alias.isdigit():
+            return self._client.get_model_version(name, version_or_alias)
+        return self._client.get_model_version_by_alias(name, version_or_alias)
+
     def load(self, name: str, version_or_alias: str, destination: Path) -> BundleRecognizer:
         """Tải bundle từ registry về thư mục mới, kiểm digest đã ghi lúc đăng ký và vai trò."""
+        return self.download(name, version_or_alias, destination).recognizer
+
+    def download(self, name: str, version_or_alias: str, destination: Path) -> Downloaded:
         import mlflow
 
-        if version_or_alias.isdigit():
-            version = self._client.get_model_version(name, version_or_alias)
-        else:
-            version = self._client.get_model_version_by_alias(name, version_or_alias)
+        version = self._version(name, version_or_alias)
         destination.mkdir(parents=True)
         local = mlflow.artifacts.download_artifacts(
             artifact_uri=version.source, dst_path=str(destination), tracking_uri=self._uri
         )
         role: ModelRole = "app_demo" if name.endswith(NAMESPACES["app-demo"]) else "evaluation"
-        return load_bundle(
-            Path(local), expected_role=role, expected_digest=version.tags["bundle_digest"]
+        digest = version.tags["bundle_digest"]
+        recognizer = load_bundle(Path(local), expected_role=role, expected_digest=digest)
+        return Downloaded(
+            recognizer, Path(local), str(version.version), str(version.run_id), digest
         )
 
 

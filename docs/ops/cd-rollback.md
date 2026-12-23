@@ -32,7 +32,7 @@ powershell -ExecutionPolicy Bypass -File scripts\rollback.ps1 -Version v1.0.0
 | 3 | Đang có lượt khác |
 | 4 | Không trở về được bản trước, cần xử lý tay |
 
-Lui qua một migration sẽ chạy bước `down` của nó: bảng do migration đó tạo bị xoá và phải nạp lại từ danh mục. Nhật ký ở `D:\signora-releases\deploy.log`. Client `.zip` của từng bản nằm trong `releases\<phiên bản>\` để giải nén lại khi lui.
+Lui qua một migration sẽ chạy bước `down` của nó: bảng do migration đó tạo bị xoá và phải nạp lại từ danh mục. Nhật ký ở `D:\signora-releases\deploy.log`. Bản nào khởi động lỗi thì dòng `deploy_failed` hoặc `rollback_failed` có `api_log`: tệp chép 300 dòng cuối log của API trước khi container bị thay. Client `.zip` của từng bản nằm trong `releases\<phiên bản>\` để giải nén lại khi lui.
 
 ## Ảnh minh hoạ trong release
 

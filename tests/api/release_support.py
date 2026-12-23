@@ -40,6 +40,12 @@ elif args[-1] in ("current", "head"):
     print(1)
 elif args[-1] == "api" and "up" in args and os.environ.get("FAKE_BROKEN", "?") in " ".join(args):
     sys.exit(1)
+elif "logs" in args:
+    if "FAKE_NO_LOGS" in os.environ:
+        sys.exit("daemon hỏng")
+    release = next(p for p in args if p.endswith("release.env"))
+    version = pathlib.Path(release).parent.name
+    sys.stdout.buffer.write(f"{{version}}: không nạp được bundle\\n".encode())
 elif "-c" in args and "exec" in args:
     root = pathlib.Path(os.environ["FAKE_STORE"])
     pin = json.loads((root / "pin.json").read_text())

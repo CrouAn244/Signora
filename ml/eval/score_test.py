@@ -2,7 +2,8 @@
 
 python -m ml.eval.score_test [--runs-root ...] [--synthetic]
 
-Mỗi lần chạy ghi thêm một dòng vào test-access.jsonl. Kết quả ở <runs-root>/test/.
+Mỗi lần chạy ghi thêm một dòng vào test-access.jsonl. Kết quả ở <runs-root>/test/. WER và ranh giới
+do ml.sequences.evaluate --role test chấm riêng; bảng ghi NOT VERIFIED cho tới khi có.
 """
 
 import argparse
@@ -27,6 +28,7 @@ from ml.eval.metrics import (
     top_k_hits,
 )
 from ml.eval.report import write_reports
+from ml.eval.sequence_results import load_results
 from ml.train.clips import DataSource, TestClip, TestClips
 from ml.train.gate import GATE_FILE, GateError, require_gate
 from ml.train.runs import RUN_FILE, code_sha
@@ -113,7 +115,8 @@ def _score_run(run: dict[str, Any], root: Path, data: TestClips) -> dict[str, An
             "signers": len({clip.signer for clip in data.known}),
         },
         "invalid_reasons": reasons,
-        "rejection": asdict(rejection),
+        "rejection": asdict(rejection)
+        | {"unknown_signers": len({clip.signer for clip in data.unknown})},
         "tiers": _tiers(report, labels, truth, ranked, data.known)
         if run["vocabulary"] == "app-demo"
         else None,
@@ -171,9 +174,12 @@ def score_test(source: DataSource, root: Path, sha: str, gate: Path = GATE_FILE)
         "scored_at": now,
         "scoring_code_sha": sha,
         "manifests": frozen["manifests"],
+        "planned": frozen["planned"],
+        "recordings": frozen["recordings"],
         "missing": frozen["missing"],
         "missing_reason": frozen["missing_reason"],
         "runs": results,
+        "sequences": load_results(root, frozen),
     }
     write_reports(output, root / "test")
     return output

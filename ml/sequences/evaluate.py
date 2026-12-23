@@ -6,15 +6,16 @@ Video tự quay (chỉ ranh giới):
   python -m ml.sequences.evaluate --recordings <mốc.csv> --videos <thư mục> --cache <thư mục>
       --model <holistic_landmarker.task> --role val
 Thêm --synthetic (bỏ --cache) để chạy thử trên keypoint tổng hợp. Dữ liệu thật cần cổng SN-003.
-Role test chỉ chạy sau freeze: --bundle phải là một bundle đã khoá, cấu hình lấy từ bundle đó, mỗi
-lần chạy ghi một dòng vào test-access.jsonl như ml.eval.score_test.
+Role test chỉ chạy sau freeze: --bundle phải là một bundle đã khoá, cấu hình lấy từ bundle đó, tệp
+chuỗi hoặc tệp mốc và video phải đúng hash đã khoá. Mỗi lần chạy ghi một dòng vào test-access.jsonl,
+lưu kết quả vào <runs-root>/test/sequences/ và cập nhật bảng của ml.eval.score_test nếu đã có.
 """
 
 import argparse
-import hashlib
 import importlib
 import json
 import os
+import sys
 from collections.abc import Sequence
 from datetime import UTC, datetime
 from pathlib import Path
@@ -24,16 +25,18 @@ from ml.data.guards import guard_selection, learning_data
 from ml.data.manifests import Manifest, load_manifest
 from ml.data.viesign import DataError, default_catalog
 from ml.eval import freeze
-from ml.sequences.annotations import read_annotations
+from ml.eval.sequence_results import COMPOSED, SELF_RECORDED, frozen_examples_sha256, save_result
+from ml.sequences.annotations import clips_of_split, file_sha256
 from ml.sequences.compose import Example, Word, compose
-from ml.sequences.manifest import SEQUENCE_DIR, Item, SequenceSpec, check_specs, load_specs
-from ml.sequences.metrics import (
+from ml.sequences.manifest import (
+    SEQUENCE_DIR,
     TOLERANCE_MS,
-    SegmentationCounts,
-    WordErrors,
-    segmentation_counts,
-    word_errors,
+    Item,
+    SequenceSpec,
+    check_specs,
+    load_specs,
 )
+from ml.sequences.metrics import SegmentationCounts, WordErrors, segmentation_counts, word_errors
 from ml.sequences.synthetic import synthetic_examples
 from ml.train.clips import DataSource, ManifestSource, SyntheticSource
 from ml.train.gate import GATE_FILE, GateError, require_gate
@@ -130,10 +133,7 @@ def load_recordings(
 ) -> tuple[list[Example], str]:
     """Video tự quay; trích keypoint một lần rồi dùng lại từ cache."""
     marks, videos, cache = marks.resolve(), videos.resolve(), cache.resolve()
-    annotations = [a for a in read_annotations(marks).values() if a.info.split == role]
-    by_clip = {a.info.clip_id: a for a in annotations}
-    if len(by_clip) != len(annotations):
-        raise DataError("một clip có nhiều người gán: chọn một bản gán trước khi chấm")
+    by_clip = clips_of_split(marks, role)
     keypoints = _keypoints()
     model_bytes = keypoints.load_model(model.resolve())
     cache.mkdir(parents=True, exist_ok=True)
@@ -141,13 +141,13 @@ def load_recordings(
     examples = []
     for clip_id, annotation in sorted(by_clip.items()):
         source = videos / clip_id
-        digest = hashlib.sha256(source.read_bytes()).hexdigest()
+        digest = file_sha256(source)
         path = cache / f"{digest}.npz"
         if not path.exists():
             keypoints.write_cache(path, keypoints.extract_video(source, model_bytes), digest)
         words = tuple(Word(mark.start_ms, mark.end_ms) for mark in annotation.marks)
         examples.append(Example(clip_id, keypoints.read_cache(path, digest).arrays(), words))
-    return examples, hashlib.sha256(marks.read_bytes()).hexdigest()
+    return examples, file_sha256(marks)
 
 
 def add_source_arguments(parser: argparse.ArgumentParser) -> None:
@@ -196,7 +196,7 @@ def load_examples(
     return examples, {
         "vocabulary": args.vocabulary,
         "data_kind": source.kind,
-        "examples_source": "self_recorded" if args.recordings else "composed",
+        "examples_source": SELF_RECORDED if args.recordings else COMPOSED,
         "role": role,
         "manifest_sha256": source.hashes(args.vocabulary)[0],
         "examples_sha256": digest,
@@ -204,8 +204,12 @@ def load_examples(
     }
 
 
-def open_test(args: argparse.Namespace, source: DataSource, root: Path) -> None:
-    """Chỉ cho đọc test khi bundle đã freeze; ghi lần đọc trước khi mở dữ liệu."""
+def open_test(
+    args: argparse.Namespace, source: DataSource, root: Path
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Chỉ cho đọc test khi bundle và tệp ví dụ đã freeze; ghi lần đọc trước khi mở dữ liệu.
+
+    Trả nội dung freeze và dòng của run được chấm."""
     if args.config or not args.bundle:
         raise freeze.FreezeError("role test cần --bundle đã freeze và không nhận --config")
     frozen = freeze.load_freeze(root, source)
@@ -213,16 +217,23 @@ def open_test(args: argparse.Namespace, source: DataSource, root: Path) -> None:
     runs = [run for run in frozen["runs"] if run["bundle_digest"] == digest]
     if not runs:
         raise freeze.FreezeError(f"{args.bundle} không nằm trong danh sách đã freeze")
+    kind = SELF_RECORDED if args.recordings else COMPOSED
+    frozen_examples_sha256(frozen, args.vocabulary, kind)  # chưa khoá loại ví dụ này thì dừng
+    if args.recordings:
+        if not args.videos:
+            raise freeze.FreezeError("--recordings cần --videos")
+        freeze.check_recordings(frozen, args.recordings, args.videos)
     entry = {
         "at": datetime.now(UTC).isoformat(timespec="seconds"),
         "freeze_id": frozen["freeze_id"],
         "code_sha": code_sha(),
         "command": "ml.sequences.evaluate",
         "bundle": runs[0]["run"],
-        "examples": "self_recorded" if args.recordings else "composed",
+        "examples": kind,
     }
     with (root / "test-access.jsonl").open("a", encoding="utf-8") as log:
         log.write(json.dumps(entry, ensure_ascii=False) + "\n")
+    return frozen, runs[0]
 
 
 def main(argv: Sequence[str] | None = None, gate: Path = GATE_FILE) -> int:
@@ -239,6 +250,9 @@ def main(argv: Sequence[str] | None = None, gate: Path = GATE_FILE) -> int:
 
     recognizer = None
     config = SegmentationConfig()
+    root = args.runs_root or (SYNTHETIC_ROOT if args.synthetic else DEFAULT_ROOT)
+    root = root.resolve()  # chấm video tự quay đổi thư mục làm việc
+    locked = None
     if args.bundle:
         recognizer = load_bundle(args.bundle)
         config = recognizer.manifest.segmentation
@@ -246,8 +260,7 @@ def main(argv: Sequence[str] | None = None, gate: Path = GATE_FILE) -> int:
             raise SystemExit("bundle khác vocabulary của chuỗi")
     try:
         if args.role == "test":
-            root = args.runs_root or (SYNTHETIC_ROOT if args.synthetic else DEFAULT_ROOT)
-            open_test(args, source, root)
+            locked = open_test(args, source, root)
         elif args.config:
             config = read_choice(args.config, args.vocabulary, source.kind).config
     except freeze.FreezeError as error:
@@ -258,6 +271,14 @@ def main(argv: Sequence[str] | None = None, gate: Path = GATE_FILE) -> int:
     if args.recordings:  # không có nhãn ký hiệu nên chỉ chấm ranh giới
         recognizer = None
     report = info | {"config": config.model_dump()} | evaluate(examples, config, recognizer)
+    if locked:
+        report["scoring_code_sha"] = code_sha()
+        report["scored_at"] = datetime.now(UTC).isoformat(timespec="seconds")
+        try:
+            path = save_result(root, *locked, report)  # kiểm lại hash của đúng ví dụ vừa chấm
+        except freeze.FreezeError as error:
+            parser.exit(2, f"{error}\n")
+        print(f"đã lưu {path}", file=sys.stderr)
     print(json.dumps(report, ensure_ascii=False, indent=2))
     return 0
 

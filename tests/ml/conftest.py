@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 
 from ml.train.clips import SyntheticSource
-from ml.train.config import DEFAULT_CONFIG, ExperimentConfig
+from ml.train.config import DEFAULT_CONFIG, ExperimentConfig, RunSpec
 
 # Đủ nhỏ để chạy CPU vài giây; không dùng để kết luận chất lượng.
 SOURCE = SyntheticSource(classes=5, train_per_class=6, eval_per_class=4, unknown_classes=4)
@@ -27,6 +27,30 @@ def tiny_config(**budget: float) -> ExperimentConfig:
 @pytest.fixture(scope="session")
 def config() -> ExperimentConfig:
     return tiny_config()
+
+
+@pytest.fixture(scope="session")
+def svm_only(tmp_path_factory: pytest.TempPathFactory, config: ExperimentConfig) -> Path:
+    """Chỉ một run SVM đã xong, không cần torch; test chép ra trước khi sửa."""
+    pytest.importorskip("sklearn")
+    from ml.train.run_all import claim_root, reproduce_command
+    from ml.train.runs import execute_run
+
+    root = tmp_path_factory.mktemp("svm")
+    claim_root(root, "synthetic")
+    features = (config.features("svm"), config.features("gru"))
+    execute_run(
+        RunSpec("evaluation-subset", "svm", 0),
+        SOURCE.learning("evaluation-subset", features),
+        config,
+        data_kind="synthetic",
+        root=root,
+        sha="test-sha",
+        device="cpu",
+        tracker=None,
+        command=reproduce_command("evaluation-subset", "synthetic", ("--device", "cpu")),
+    )
+    return root
 
 
 @pytest.fixture(scope="session")

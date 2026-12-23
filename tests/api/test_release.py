@@ -196,6 +196,8 @@ class BuildRepo:
         subprocess.run([compiler, "/nologo", "app.cs"], cwd=self.work, check=True)
         clean = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
         self.env = clean | powershell7_modules(tmp_path)
+        # Như repo thật: thiếu thì __pycache__ của lượt build trước bị tính là sửa dở.
+        (self.root / ".gitignore").write_text("__pycache__/\n", encoding="utf-8")
         self.git("init", "--quiet")
         self.git("add", ".")
         self.git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "--quiet", "-m", "t")
@@ -400,6 +402,45 @@ def test_deploy_refuses_unusable_image_and_keeps_running_release(
     assert machine.pointers() == ("v1.0.0", "")
     pulls = [call for call in machine.docker_calls() if call[0] == "pull"]
     assert len(pulls) == ("FAKE_NO_IMAGE" in fault)
+
+
+def events(machine: Machine) -> list[dict[str, str]]:
+    lines = (machine.state / "deploy.log").read_text(encoding="utf-8").splitlines()
+    return [json.loads(line) for line in lines]
+
+
+@windows
+@pytest.mark.parametrize("script", ["deploy.ps1", "rollback.ps1"])
+def test_failed_release_keeps_its_api_log(script: str, machine: Machine) -> None:
+    """Lui bản thay container, nên log của API hỏng phải được chép ra trước đó."""
+    first, second = machine.manifest("v1.0.0"), machine.manifest("v2.0.0")
+    assert machine.deploy(first) == 0, machine.output
+    if script == "deploy.ps1":
+        assert machine.deploy(second, FAKE_BROKEN="v2.0.0") == 1, machine.output
+        broken, running = "v2.0.0", "v1.0.0"
+    else:
+        assert machine.deploy(second) == 0, machine.output
+        assert machine.run("rollback.ps1", FAKE_BROKEN="v1.0.0") == 1, machine.output
+        broken, running = "v1.0.0", "v2.0.0"
+    failed = next(e for e in events(machine) if e["event"] in ("deploy_failed", "rollback_failed"))
+    log = Path(failed["api_log"])
+    assert log.parent == machine.state / "releases" / broken
+    assert log.read_text(encoding="utf-8").strip() == f"{broken}: không nạp được bundle"
+    calls = compose_calls(machine)
+    saved = next(i for i, call in enumerate(calls) if "logs" in call)
+    restored = [
+        i for i, c in enumerate(calls) if c[-1] == "api" and "up" in c and running in str(c)
+    ]
+    assert saved < restored[-1], "chép log sau khi container đã bị thay thì mất lý do"
+
+
+@windows
+def test_rollback_still_runs_when_the_api_log_cannot_be_read(machine: Machine) -> None:
+    first, second = machine.manifest("v1.0.0"), machine.manifest("v2.0.0")
+    assert machine.deploy(first) == 0, machine.output
+    assert machine.deploy(second, FAKE_BROKEN="v2.0.0", FAKE_NO_LOGS="1") == 1, machine.output
+    assert [e["event"] for e in events(machine)][-2:] == ["deploy_failed", "rolled_back"]
+    assert machine.pointers() == ("v1.0.0", "")
 
 
 @windows
