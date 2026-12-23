@@ -1,0 +1,39 @@
+# Phân đoạn khoảng nghỉ và chuỗi tổng hợp (SN-020)
+
+## Máy trạng thái
+
+`signora.segmentation.PauseSegmenter`: chờ → hoạt động → nghỉ ứng viên → kết thúc. Tốc độ là giá trị lớn nhất giữa cổ tay và trung bình năm đầu ngón, tính theo bề rộng vai/giây trên cửa sổ 100 ms. Tay hạ dưới hông và tay mất dấu quá `max_gap_ms` được coi là đứng yên.
+
+- Bắt đầu khi tốc độ ≥ `start_speed`; đoạn lùi về frame yên cuối cùng, tối đa 300 ms.
+- Kết thúc khi yên liên tục ≥ `min_pause_ms`; phần nghỉ không nằm trong đoạn. Giữ tĩnh ngắn hơn thì không cắt.
+- Mất dấu tay không tự cắt đoạn. Nếu kéo dài thành nghỉ, đoạn kết thúc ở lúc mất dấu.
+- Hai frame cách nhau quá `max_gap_ms` thì chốt đoạn ngay, không nối qua khoảng trống.
+- Quá `max_segment_ms` mà vẫn chuyển động thì cắt, phần sau thành đoạn mới.
+- Động tác thu tay (≤ 700 ms, từ tay giơ yên xuống tay hạ) bị bỏ. Hệ quả: một ký hiệu rất ngắn bắt đầu từ tay giơ yên và kết thúc bằng hạ tay cũng bị bỏ.
+
+Ngưỡng mặc định là **heuristic, chưa hiệu chuẩn**.
+
+## Chuỗi tổng hợp
+
+`manifests/sequences/<vocab>.<role>.jsonl`: 60 chuỗi mỗi tệp, 2–5 từ, nghỉ 700–1.500 ms, có từ lặp, đoạn giữ tĩnh và mất dấu tay. Mỗi chuỗi chỉ lấy clip của một role. Sinh lại hoặc kiểm: `python -m ml.sequences.manifest [--check]`.
+
+Mốc tham chiếu là phần clip có tốc độ tay trên 15% mức cao của chính clip đó, nhìn cả clip. Quy tắc này dùng cùng phép đo tốc độ với bộ phân đoạn, nên F1 trên chuỗi tổng hợp có thể lạc quan. Tập tự quay (`pause-recording.md`) mới là phép kiểm độc lập. Chuỗi ghép từ nhiều người và chuyển tiếp nội suy, không đại diện cho ký hiệu liên tục tự nhiên.
+
+## Metric
+
+- Ranh giới P/R/F1: ghép một-một, dung sai 300 ms, đầu và cuối đoạn đếm riêng.
+- `false_emissions`: đoạn không trùng từ nào. `over`: đoạn thừa của một từ. `under`: ranh giới mất do gộp từ. `missed`: từ không có đoạn.
+- WER = (S + I + D) / số từ tham chiếu, luôn gọi là **WER trên chuỗi tổng hợp**. Thẻ chưa chắc tính là sai; đoạn `invalid_input` không tạo từ.
+- Số đếm được cộng trên cả tập rồi mới chia.
+
+## Lệnh (NOT VERIFIED: chưa chấm hay dò trên dữ liệu thật)
+
+Chỉ chạy khi cổng SN-003 đã mở và cache có đủ clip val. Lưới gồm 144 cấu hình.
+
+```powershell
+python -m ml.sequences.tune --cache D:/signora-derived/keypoints --vocabulary evaluation-subset --out D:/signora-derived/segmentation/tune-synthetic.json
+
+python -m ml.sequences.tune --recordings <mốc.csv> --videos <thư mục quay> --cache D:/signora-derived/recordings-keypoints --model D:/signora-smoke/models/holistic_landmarker.task --out D:/signora-derived/segmentation/tune-recordings.json
+```
+
+`tune` không có tuỳ chọn đọc test. Chấm cuối (SN-036) dùng `python -m ml.sequences.evaluate --role test --config <tune.json> [--bundle <gói>]` sau khi đã khoá cấu hình.
