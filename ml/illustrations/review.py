@@ -5,7 +5,6 @@ kho đó không biết: checklist, khung tham chiếu còn hiệu lực, hàng �
 """
 
 import hashlib
-import importlib
 import json
 from collections import Counter
 from collections.abc import Collection, Sequence
@@ -18,6 +17,7 @@ import psycopg
 
 from ml.illustrations.jobs import JobQueue
 from ml.illustrations.refs import RefSet
+from signora.retrieval import review_store, snapshot
 
 DEFAULT_SNAPSHOTS = Path("D:/signora-derived/illustration-snapshots")
 MAX_DESCRIPTION = 500  # trần của snapshot
@@ -95,12 +95,10 @@ class ReviewStore(Protocol):
 
 
 class PostgresStore:
-    """Nối vào signora.retrieval của SN-021. Nạp động vì gói đó có thể chưa có ở nhánh đang chạy."""
+    """Nối vào kho duyệt và snapshot của signora.retrieval."""
 
     def __init__(self, conn: psycopg.Connection[Any], snapshot_root: Path) -> None:
         self._conn, self._root = conn, snapshot_root
-        self._store: Any = importlib.import_module("signora.retrieval.review_store")
-        self._snapshot: Any = importlib.import_module("signora.retrieval.snapshot")
 
     def sets(self) -> list[SetRecord]:
         rows = self._conn.execute(
@@ -120,26 +118,26 @@ class PostgresStore:
         return [Attempt(*row) for row in rows]
 
     def add_set(self, entry_id: str, source_sha256: str, version: str, steps: int) -> int:
-        return int(self._store.add_set(self._conn, entry_id, source_sha256, version, steps))
+        return int(review_store.add_set(self._conn, entry_id, source_sha256, version, steps))
 
     def add_image(self, set_id: int, step_index: int, staging: Path, name: str) -> int:
-        return int(self._store.add_image(self._conn, set_id, step_index, staging, name))
+        return int(review_store.add_image(self._conn, set_id, step_index, staging, name))
 
     def review(self, image_id: int, decision: Decision, reviewer: str, text: str) -> None:
-        self._store.review_image(self._conn, image_id, decision, reviewer, text)
+        review_store.review_image(self._conn, image_id, decision, reviewer, text)
 
     def approve_set(self, set_id: int, reviewer: str) -> str:
-        return str(self._store.approve_set(self._conn, set_id, reviewer))
+        return str(review_store.approve_set(self._conn, set_id, reviewer))
 
     def revoke_set(self, set_id: int, reviewer: str, reason: str) -> None:
-        self._store.revoke_set(self._conn, set_id, self._root, reviewer, reason)
+        review_store.revoke_set(self._conn, set_id, self._root, reviewer, reason)
 
     def publish(self, staging: Path, version: str, reviewer: str) -> None:
-        self._store.publish_snapshot(self._conn, self._root, staging, version, reviewer)
-        self._snapshot.pin_snapshot(self._root, version)
+        review_store.publish_snapshot(self._conn, self._root, staging, version, reviewer)
+        snapshot.pin_snapshot(self._root, version)
 
     def pin(self, version: str) -> None:
-        self._snapshot.pin_snapshot(self._root, version)
+        snapshot.pin_snapshot(self._root, version)
 
     def snapshots(self) -> list[str]:
         rows = self._conn.execute(
@@ -149,10 +147,10 @@ class PostgresStore:
 
     def active(self) -> tuple[str, int] | None:
         try:
-            snapshot, _, revoked = self._snapshot.read_active(self._root)
-        except self._snapshot.SnapshotError:
+            current, _, revoked = snapshot.read_active(self._root)
+        except snapshot.SnapshotError:
             return None
-        return snapshot.snapshot_version, sum(s.set_id not in revoked for s in snapshot.sets)
+        return current.snapshot_version, sum(s.set_id not in revoked for s in current.sets)
 
 
 @dataclass(frozen=True, slots=True)
