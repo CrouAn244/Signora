@@ -13,12 +13,13 @@ $me = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
 $allowed = @($me, 'S-1-5-18', 'S-1-5-32-544')  # SYSTEM, Administrators
 $sidType = [Security.Principal.SecurityIdentifier]
 
+# Không dùng Get-Acl: 5.1 bị gọi từ PowerShell 7 thì không nạp được module Security.
 function Get-Sids($Acl) {
     $Acl.GetAccessRules($true, $true, $sidType) | ForEach-Object { $_.IdentityReference.Value }
 }
 
 function Test-Private([string]$Root) {
-    $acl = Get-Acl -LiteralPath $Root
+    $acl = (Get-Item -LiteralPath $Root -Force).GetAccessControl('Access')
     $bad = 0
     if (-not $acl.AreAccessRulesProtected) { $bad++ }
     $items = @(Get-Item -LiteralPath $Root -Force) +
@@ -46,7 +47,7 @@ foreach ($entry in $Path) {
             '*S-1-5-32-544:(OI)(CI)F' /Q | Out-Null
         if ($LASTEXITCODE -ne 0) { throw "không đặt được quyền cho $root" }
         # /inheritance:r chỉ bỏ quyền thừa kế; gỡ nốt quyền gán thẳng cho tài khoản khác.
-        Get-Sids (Get-Acl -LiteralPath $root) | Where-Object { $_ -notin $allowed } |
+        Get-Sids $item.GetAccessControl('Access') | Where-Object { $_ -notin $allowed } |
             Select-Object -Unique | ForEach-Object { icacls $root /remove "*$_" /Q | Out-Null }
         Write-Host "ACL cũ: $backup"
     }
