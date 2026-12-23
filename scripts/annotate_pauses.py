@@ -158,8 +158,8 @@ class AnnotateWindow(QMainWindow):
     @property
     def position_ms(self) -> int:
         """Mốc trình chiếu của khung hình đang hiện. Hỏi thẳng sink vì tín hiệu tới trễ hơn."""
-        start_us = self.video.videoSink().videoFrame().startTime()
-        return round(start_us / 1000) if start_us >= 0 else self.player.position()
+        start_us: int = self.video.videoSink().videoFrame().startTime()
+        return round(start_us / 1000) if start_us >= 0 else int(self.player.position())
 
     def _on_frame(self, frame: QVideoFrame) -> None:
         if not frame.isValid():

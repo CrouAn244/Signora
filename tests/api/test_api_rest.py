@@ -53,11 +53,14 @@ def logs() -> Iterator[io.StringIO]:
     handler.setFormatter(JsonFormatter())
     root = logging.getLogger()
     root.addHandler(handler)
-    logging.getLogger("httpx2").disabled = True  # log của TestClient, không phải của API
+    clients = [logging.getLogger(name) for name in ("httpx", "httpx2")]
+    for client in clients:  # log của TestClient, không phải của API
+        client.disabled = True
     previous = root.level
     root.setLevel(logging.INFO)
     yield stream
-    logging.getLogger("httpx2").disabled = False
+    for client in clients:
+        client.disabled = False
     root.setLevel(previous)
     root.removeHandler(handler)
 
