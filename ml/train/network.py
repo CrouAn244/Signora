@@ -37,6 +37,7 @@ class NetworkFit:
     peak_vram_mb: float | None
     parameters: int
     history: list[dict[str, float]] = field(default_factory=list)
+    code_shas: list[str] = field(default_factory=list)  # mọi phiên bản mã đã học lượt này
 
 
 def _learning_rate(budget: Budget, progress: float) -> float:
@@ -85,12 +86,13 @@ def fit_network(
     device: str,
     checkpoint: Path,
     fingerprint: str,
+    code_sha: str = "",
     stop_epoch: int | None = None,
 ) -> NetworkFit:
     """val=None là lượt refit: chạy đúng stop_epoch epoch với cùng lịch học, không chọn gì thêm.
 
     Ngẫu nhiên của mỗi epoch chỉ phụ thuộc (seed, epoch) nên chạy tiếp từ checkpoint cho cùng kết
-    quả với chạy liền. Checkpoint khác fingerprint bị từ chối.
+    quả với chạy liền. Checkpoint khác fingerprint bị từ chối; khác mã thì cảnh báo và ghi lại.
     """
     if val is None and stop_epoch is None:
         raise ValueError("refit cần stop_epoch")
@@ -123,6 +125,7 @@ def fit_network(
     history: list[dict[str, float]] = []
     best_state, best_epoch, best_score = _cpu_state(network), 0, -1.0
     start_epoch, spent, peak = 0, 0.0, 0.0
+    code_shas: list[str] = []
     if checkpoint.is_file():
         state = torch.load(checkpoint, map_location="cpu", weights_only=True)
         if state["fingerprint"] != fingerprint:
@@ -132,6 +135,15 @@ def fit_network(
         best_state, best_epoch = state["best_state"], state["best_epoch"]
         best_score, start_epoch = state["best_score"], state["epoch"]
         history, spent, peak = state["history"], state["seconds"], state["peak_vram_mb"]
+        code_shas = state["code_shas"]
+        if code_shas and code_sha not in code_shas:
+            print(
+                f"cảnh báo: {checkpoint.parent.name} học tiếp từ epoch {start_epoch} bằng mã "
+                f"{code_sha}, các epoch trước học bằng {code_shas}",
+                flush=True,
+            )
+    if code_sha not in code_shas:
+        code_shas = [*code_shas, code_sha]
 
     last_epoch = budget.max_epochs if stop_epoch is None else stop_epoch
     steps = math.ceil(len(labels) / budget.batch_size)
@@ -197,6 +209,7 @@ def fit_network(
                 "history": history,
                 "seconds": spent + time.perf_counter() - started,
                 "peak_vram_mb": peak,
+                "code_shas": code_shas,
             },
         )
     buffer = io.BytesIO()
@@ -210,6 +223,7 @@ def fit_network(
         peak_vram_mb=peak if cuda else None,
         parameters=sum(p.numel() for p in network.parameters()),
         history=history,
+        code_shas=code_shas,
     )
 
 

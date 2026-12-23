@@ -75,6 +75,14 @@ Thêm `--synthetic` vào cả ba lệnh để chạy thử trên dữ liệu t�
 
 MLflow lấy URI từ `MLFLOW_TRACKING_URI`, mặc định sqlite ở `D:/signora-derived/mlflow`. Registry tách `signora-eval-subset`, `signora-eval-447`, `signora-app-demo`.
 
+Khi có sự cố ở lệnh 1:
+
+- **Lúc khởi động** lệnh kiểm nguồn điện (cảnh báo phải cắm sạc), MLflow và cache của mọi vocab. MLflow không kết nối được thì dừng ngay; thêm `--no-mlflow` để train trước.
+- **MLflow lỗi giữa chừng** không làm hỏng run: `run.json` được ghi trước, trạng thái MLflow nằm ở `mlflow.json` bên cạnh. Đẩy bù: `python -m ml.train.tracking --runs-root D:/signora-derived/runs`, chạy được cả sau freeze.
+- **Một vocab thiếu cache** chỉ làm vocab đó `failed`. app-demo cần evaluation-subset xong.
+- **Hết bộ nhớ, lỗi driver GPU, tệp bị giữ**: run tự thử lại một lần từ checkpoint. Lỗi khác ghi vào `failed.json`, chạy lại cùng lệnh để thử lại.
+- **Chạy tiếp bằng mã khác**: cảnh báo, và `fit.code_shas` trong `run.json` liệt kê mọi phiên bản mã đã học run đó.
+
 ## 7. Bundle
 
 Thư mục gồm `bundle.json` và một tệp trọng số (`svm.npz` hoặc `weights.pt`). `load_bundle` kiểm sha256 trên chính các byte sẽ đọc, chặn tệp thiếu/thừa, sai vai trò (`expected_role`) và sai digest tin cậy (`expected_digest`). Không dùng pickle. Bundle cho test tích hợp API/app:

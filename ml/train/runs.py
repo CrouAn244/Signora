@@ -1,6 +1,6 @@
-"""Một run: fit, chấm validation, chọn ngưỡng, ghi bundle, log MLflow, ghi run.json.
+"""Một run: fit, chấm validation, chọn ngưỡng, ghi bundle, ghi run.json, rồi log MLflow.
 
-run.json ghi sau cùng nên có tệp này nghĩa là run đã xong; run dở chạy tiếp từ checkpoint.
+Có run.json nghĩa là run đã xong; run dở chạy tiếp từ checkpoint. MLflow lỗi không làm hỏng run.
 """
 
 import json
@@ -27,11 +27,12 @@ from ml.eval.metrics import (
 from ml.train.clips import ClipSet, LearningSets
 from ml.train.config import REPO, ExperimentConfig, RunSpec, digest
 from ml.train.svm import SvmGrid, fit_svm, with_invalid
-from ml.train.tracking import Tracker
+from ml.train.tracking import RunLogger, push_run
 from signora.bundle import bundle_digest, load_bundle, write_bundle
 from signora.bundle.scoring import ScoreRule, class_scores
 from signora.contracts.bundle import SegmentationConfig
 from signora.features import FEATURE_VERSION
+from signora.keypoints import ASSET_SHA256, EXTRACTOR_VERSION
 
 RUN_FILE = "run.json"
 HISTORY_FILE = "history.json"
@@ -85,6 +86,7 @@ def run_fingerprint(
             "run": spec.name,
             "data_kind": data_kind,
             "manifests": list(hashes),
+            "extractor": [EXTRACTOR_VERSION, ASSET_SHA256],
             "features": config.features(spec.kind).to_json(),
             "method": method,
         }
@@ -141,6 +143,7 @@ def _fit_network(
     device: str,
     checkpoint: Path,
     fingerprint: str,
+    code_sha: str,
     stop_epoch: int | None = None,
 ) -> Fitted:
     from ml.train.network import fit_network, logits_from_weights
@@ -159,6 +162,7 @@ def _fit_network(
         device=device,
         checkpoint=checkpoint,
         fingerprint=fingerprint,
+        code_sha=code_sha,
         stop_epoch=stop_epoch,
     )
     return Fitted(
@@ -174,6 +178,7 @@ def _fit_network(
             "epochs": fit.epochs,
             "best_epoch": fit.best_epoch,
             "parameters": fit.parameters,
+            "code_shas": fit.code_shas,
         },
         history=fit.history,
         trials=[],
@@ -238,7 +243,7 @@ def execute_run(
     root: Path,
     sha: str,
     device: str,
-    tracker: Tracker | None,
+    tracker: RunLogger | None,
     selected_from: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     if sets.vocabulary != spec.vocabulary:
@@ -268,6 +273,7 @@ def execute_run(
             device,
             out / f"{stage}.pt",
             f"{fingerprint}-{stage}",
+            sha,
             prior.stop_epoch if prior else None,
         )
 
@@ -347,10 +353,10 @@ def execute_run(
     record["bundle"] = {"version": manifest.bundle_version, "digest": bundle_digest(bundle_dir)}
     record["started_at"] = started.isoformat(timespec="seconds")
     record["finished_at"] = datetime.now(UTC).isoformat(timespec="seconds")
-    if tracker is not None:
-        record["mlflow"] = tracker.log_run(record, fitted.history, bundle_dir)
     write_json(out / HISTORY_FILE, fitted.history)
     write_json(out / RUN_FILE, record)
+    if tracker is not None:
+        push_run(tracker, out)
     return record
 
 

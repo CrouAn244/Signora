@@ -137,6 +137,10 @@ class DataSource(Protocol):
 
     def hashes(self, vocabulary: Vocabulary) -> tuple[str, str]: ...
 
+    def check(self, vocabulary: Vocabulary) -> None:
+        """Raise khi dữ liệu học của vocab chưa đủ để chạy; nhanh hơn nhiều so với learning()."""
+        ...
+
     def learning(self, vocabulary: Vocabulary, features: Sequence[FeatureConfig]) -> LearningSets:
         """features: cấu hình SVM rồi cấu hình mạng."""
         ...
@@ -190,21 +194,36 @@ class ManifestSource:
         )
         return SplitSets(*build_clip_set(items, features))
 
-    def learning(self, vocabulary: Vocabulary, features: Sequence[FeatureConfig]) -> LearningSets:
+    def _parts(self, manifest: Any) -> dict[str, Any]:
+        """Dòng manifest của từng phần học và chọn tham số, đã qua chốt chặn rò rỉ."""
         from ml.data.guards import guard_selection, learning_data, refit_rows  # type: ignore
-        from signora.keypoints import ASSET_SHA256 as ASSET  # type: ignore
-        from signora.keypoints import EXTRACTOR_VERSION as EXTRACTOR  # type: ignore
 
-        manifest = self._load(vocabulary)
         data = learning_data(manifest, self._catalog)
         parts = {"train": data.train, "val": data.val, "unknown_val": data.unknown_val}
-        if vocabulary == "app-demo":
+        if manifest.vocabulary == "app-demo":
             parts["refit"] = refit_rows(manifest, self._catalog)
             used = {row.video_id for row in parts["refit"]}
             parts["refit_val"] = [row for row in data.val if row.video_id not in used]
             guard_selection(
                 parts["refit_val"] + data.unknown_val, manifest, parts["refit"], self._catalog
             )
+        return parts
+
+    def check(self, vocabulary: Vocabulary) -> None:
+        from signora.keypoints import read_cache_meta  # type: ignore
+
+        parts = self._parts(self._load(vocabulary))
+        rows = {row.video_id: row for part in parts.values() for row in part}
+        self._require_cache(list(rows.values()))
+        for row in rows.values():
+            read_cache_meta(self._path(row), row.sha256)
+
+    def learning(self, vocabulary: Vocabulary, features: Sequence[FeatureConfig]) -> LearningSets:
+        from signora.keypoints import ASSET_SHA256 as ASSET  # type: ignore
+        from signora.keypoints import EXTRACTOR_VERSION as EXTRACTOR  # type: ignore
+
+        manifest = self._load(vocabulary)
+        parts = self._parts(manifest)
         self._require_cache([row for rows in parts.values() for row in rows])
         sets = {name: self._split(rows, features) for name, rows in parts.items()}
         return LearningSets(
@@ -252,6 +271,9 @@ class SyntheticSource:
         sizes = [self.classes, self.train_per_class, self.eval_per_class, self.unknown_classes]
         value = digest([vocabulary, *sizes, self.noise])
         return value, digest([value, "unknown"])
+
+    def check(self, vocabulary: Vocabulary) -> None:
+        """Dữ liệu sinh tại chỗ nên luôn đủ."""
 
     def _items(
         self, stream: int, per_class: int, first: int = 0, known: bool = True

@@ -1,20 +1,31 @@
 """MLflow: log run và đăng ký bundle. Chỉ có số tổng hợp, không có ID clip hay người.
 
 URI lấy từ MLFLOW_TRACKING_URI; không đặt thì dùng sqlite ngoài Git ở D:/signora-derived/mlflow.
+MLflow chỉ là bản sao: kết quả nằm ở run.json. Đẩy bù những run chưa ghi được:
+
+python -m ml.train.tracking --runs-root <thư mục kết quả>
 """
 
+import argparse
+import contextlib
+import json
 import os
 from collections.abc import Mapping, Sequence
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, Protocol
 
 from signora.bundle import BundleRecognizer, bundle_digest, load_bundle
 from signora.contracts.results import ModelRole
 
 os.environ.setdefault("MLFLOW_DISABLE_TELEMETRY", "true")
 os.environ.setdefault("MLFLOW_DISABLE_AGENT_HINT", "1")
+# Mặc định của MLflow thử lại vài phút mỗi lần gọi; server chết thì để đẩy bù sau.
+os.environ.setdefault("MLFLOW_HTTP_REQUEST_MAX_RETRIES", "2")
+os.environ.setdefault("MLFLOW_HTTP_REQUEST_TIMEOUT", "30")
 
 DEFAULT_ROOT = Path("D:/signora-derived/mlflow")
+TRACKING_FILE = "mlflow.json"  # cạnh run.json, vì run.json không được đổi sau freeze
 # Mỗi vocab một experiment và một registered model; không đăng ký chéo.
 NAMESPACES = {
     "evaluation-subset": "signora-eval-subset",
@@ -38,6 +49,15 @@ def flatten(value: Mapping[str, Any], prefix: str = "") -> dict[str, Any]:
     return result
 
 
+class RunLogger(Protocol):
+    def log_run(
+        self,
+        record: Mapping[str, Any],
+        history: Sequence[Mapping[str, float]],
+        bundle_dir: Path,
+    ) -> dict[str, str]: ...
+
+
 class Tracker:
     def __init__(self, root: Path = DEFAULT_ROOT) -> None:
         import mlflow
@@ -50,6 +70,10 @@ class Tracker:
         self._artifacts = (root / "artifacts").resolve().as_uri() if "sqlite" in uri else None
         self._uri = uri
         self._client = mlflow.MlflowClient(tracking_uri=uri, registry_uri=uri)
+
+    def check(self) -> None:
+        """Raise khi không gọi được server hoặc không mở được kho."""
+        self._client.search_experiments(max_results=1)
 
     def _experiment(self, name: str) -> str:
         found = self._client.get_experiment_by_name(name)
@@ -65,14 +89,32 @@ class Tracker:
         bundle_dir: Path,
     ) -> dict[str, str]:
         """Trả run_id và phiên bản trong registry; vocab lệch bundle là lỗi."""
-        from mlflow.entities import Metric, Param, RunTag
-
         manifest = load_bundle(bundle_dir).manifest
         if manifest.vocabulary != record["vocabulary"]:
             raise ValueError("bundle không thuộc namespace của run")
         name = namespace(record["vocabulary"], record["data_kind"])
         run = self._client.create_run(self._experiment(name), run_name=record["run"])
         run_id = str(run.info.run_id)
+        try:
+            self._log_content(run_id, record, history, bundle_dir, manifest)
+            version = self._register(name, run_id, bundle_dir, manifest)
+        except Exception:
+            with contextlib.suppress(Exception):  # server có thể đã chết hẳn; giữ lỗi gốc
+                self._client.set_terminated(run_id, status="FAILED")
+            raise
+        self._client.set_terminated(run_id)
+        return {"run_id": run_id, "version": version}
+
+    def _log_content(
+        self,
+        run_id: str,
+        record: Mapping[str, Any],
+        history: Sequence[Mapping[str, float]],
+        bundle_dir: Path,
+        manifest: Any,
+    ) -> None:
+        from mlflow.entities import Metric, Param, RunTag
+
         flat = flatten({k: v for k, v in record.items() if k != "trials"})
         numbers = {
             k: float(v)
@@ -100,8 +142,6 @@ class Tracker:
             ],
         )
         self._client.log_artifacts(run_id, str(bundle_dir), "bundle")
-        self._client.set_terminated(run_id)
-        return {"run_id": run_id, "version": self._register(name, run_id, bundle_dir, manifest)}
 
     def _register(self, name: str, run_id: str, bundle_dir: Path, manifest: Any) -> str:
         from mlflow.exceptions import MlflowException
@@ -145,3 +185,68 @@ class Tracker:
 
 def _is_number(value: Any) -> bool:
     return isinstance(value, int | float) and not isinstance(value, bool)
+
+
+def connect() -> Tracker:
+    tracker = Tracker()
+    tracker.check()
+    return tracker
+
+
+def _read(path: Path) -> Any:
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def push_run(tracker: RunLogger, run_dir: Path) -> bool:
+    """Ghi một run đã xong lên MLflow. Lỗi chỉ được cảnh báo và ghi vào mlflow.json."""
+    state: dict[str, Any] = {"at": datetime.now(UTC).isoformat(timespec="seconds")}
+    try:
+        logged = tracker.log_run(
+            _read(run_dir / "run.json"), _read(run_dir / "history.json"), run_dir / "bundle"
+        )
+        state |= {"status": "logged", **logged}
+        ok = True
+    except Exception as error:
+        ok = False
+        state |= {"status": "failed", "error": f"{type(error).__name__}: {error}"}
+        print(f"cảnh báo: {run_dir.name} chưa ghi được MLflow, đẩy bù sau: {error}", flush=True)
+    with contextlib.suppress(OSError):  # thiếu tệp này thì run được coi là chưa đẩy
+        (run_dir / TRACKING_FILE).write_text(
+            json.dumps(state, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+        )
+    return ok
+
+
+def pending_runs(root: Path) -> list[Path]:
+    """Thư mục các run đã xong nhưng chưa có trên MLflow."""
+    return [
+        path.parent
+        for path in sorted(root.glob("*/*/run.json"))
+        if not (path.parent / TRACKING_FILE).is_file()
+        or _read(path.parent / TRACKING_FILE)["status"] != "logged"
+    ]
+
+
+def push_pending(tracker: RunLogger, root: Path) -> tuple[int, int]:
+    """Số run đẩy được và số run còn lỗi."""
+    results = [push_run(tracker, run_dir) for run_dir in pending_runs(root)]
+    return sum(results), len(results) - sum(results)
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    parser.add_argument("--runs-root", type=Path, required=True)
+    args = parser.parse_args(argv)
+    try:
+        tracker = connect()
+    except Exception as error:
+        parser.exit(2, f"không kết nối được MLflow: {error}\n")
+    done, failed = push_pending(tracker, args.runs_root)
+    print(f"đã đẩy {done} run, lỗi {failed}")
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
