@@ -1,0 +1,6 @@
+outs:
+- md5: 3cacfe9755f4d4d5284dfb63e8ae38b8.dir
+  size: 4516556730
+  nfiles: 7608
+  hash: md5
+  path: keypoints

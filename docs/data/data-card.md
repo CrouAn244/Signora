@@ -91,7 +91,7 @@ Mỗi clip được trích thành toạ độ điểm mốc bằng MediaPipe Hol
 | Điểm thân bị che, không dùng | 9,0% |
 | Tốc độ | 97,9 frame/giây; mỗi frame trung vị 31,9 ms, p95 61,1 ms |
 
-Kết quả trích toàn bộ các tập: **NOT VERIFIED**, điền từ `manifest-<tập>.csv` trong thư mục cache sau khi `extract_batch.py verify` đạt.
+Đã trích toàn bộ 7.604/7.604 clip có nhãn thuộc train, val, test (697.578 frame, 6,95 giờ, 4,5 GB), không clip nào lỗi, `verify` đạt. Trên SI447, tỉ lệ frame thấy ít nhất một tay là 48,7% ở train, 56,4% ở val và 78,5% ở test: các nhóm video khác nhau rõ về độ phủ tay. Bảng theo từng tập, quyền thư mục và bản sao DVC: [keypoint-cache.md](keypoint-cache.md).
 
 ## 6. Quyền sử dụng
 
