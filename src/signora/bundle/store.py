@@ -181,6 +181,10 @@ class BundleRecognizer:
     def manifest(self) -> BundleManifest:
         return self._manifest
 
+    def logits(self, prepared: Prepared) -> NDArray[Any]:
+        """[C] logits của một chuỗi đã chuẩn hoá bằng đúng cấu hình đặc trưng của bundle."""
+        return self._logits(prepared)
+
     def predict(self, sequence: KeypointArrays, top_k: int = 3) -> Prediction:
         if top_k < 1:
             raise ValueError("top_k phải >= 1")
