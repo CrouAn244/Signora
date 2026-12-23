@@ -1,5 +1,6 @@
 """Độ đo closed-set và từ chối. Clip không dùng được (dự đoán -1) vẫn nằm trong mẫu số."""
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
 
@@ -67,6 +68,49 @@ def classification_report(
         support=support,
         confusion=matrix,
     )
+
+
+def top_k_hits(truth: IntArray, ranked: IntArray) -> NDArray[np.bool_]:
+    """ranked [N, k]: nhãn theo điểm giảm dần, thiếu ứng viên thì INVALID nên luôn tính sai."""
+    if len(truth) != len(ranked):
+        raise ValueError("số clip của nhãn thật và dự đoán khác nhau")
+    hits: NDArray[np.bool_] = ((ranked == truth[:, None]) & (ranked != INVALID)).any(axis=1)
+    return hits
+
+
+@dataclass(frozen=True, slots=True)
+class SignerReport:
+    signer: str
+    clips: int
+    classes: int  # số lớp người này có clip
+    invalid: int
+    correct: int
+    top1: float
+
+
+def signer_reports(
+    truth: IntArray, predicted: IntArray, signers: Sequence[str]
+) -> list[SignerReport]:
+    """Tách Top-1 theo người. Clip không dùng được vẫn nằm trong mẫu số của người đó."""
+    if not len(truth) == len(predicted) == len(signers):
+        raise ValueError("số clip của nhãn, dự đoán và người khác nhau")
+    who = np.array(signers)
+    result = []
+    for signer in sorted(set(signers), key=lambda s: (len(s), s)):  # mã số: 2 đứng trước 10
+        mine = who == signer
+        correct = int((truth[mine] == predicted[mine]).sum())
+        clips = int(mine.sum())
+        result.append(
+            SignerReport(
+                signer=signer,
+                clips=clips,
+                classes=len(np.unique(truth[mine])),
+                invalid=int((predicted[mine] == INVALID).sum()),
+                correct=correct,
+                top1=correct / clips,
+            )
+        )
+    return result
 
 
 def auroc(known: FloatArray, unknown: FloatArray) -> float:

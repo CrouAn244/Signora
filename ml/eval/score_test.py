@@ -23,6 +23,8 @@ from ml.eval.metrics import (
     ClassificationReport,
     classification_report,
     rejection_report,
+    signer_reports,
+    top_k_hits,
 )
 from ml.eval.report import write_reports
 from ml.train.clips import DataSource, TestClip, TestClips
@@ -31,32 +33,38 @@ from ml.train.runs import RUN_FILE, code_sha
 from signora.bundle import BundleRecognizer, load_bundle
 from signora.contracts.bundle import Label
 
+TOP_K = 3
+
 
 def _predict(
     recognizer: BundleRecognizer, clips: Sequence[TestClip]
 ) -> tuple[NDArray[np.int64], NDArray[np.float64], dict[str, int]]:
-    """Đi đúng đường predict() của API; clip bị từ chối đầu vào có điểm -inf."""
-    predicted = np.full(len(clips), INVALID, dtype=np.int64)
+    """[N, TOP_K] nhãn xếp hạng và [N] điểm top-1, đi đúng đường predict() của API.
+
+    Clip bị từ chối đầu vào có mọi nhãn INVALID và điểm -inf."""
+    ranked = np.full((len(clips), TOP_K), INVALID, dtype=np.int64)
     scores = np.full(len(clips), -np.inf)
     reasons: Counter[str] = Counter()
     for i, clip in enumerate(clips):
-        result = recognizer.predict(clip.sequence, top_k=1)
+        result = recognizer.predict(clip.sequence, top_k=TOP_K)
         if result.top_k:
-            predicted[i], scores[i] = result.top_k[0].label_id, result.top_k[0].score
+            ranked[i, : len(result.top_k)] = [c.label_id for c in result.top_k]
+            scores[i] = result.top_k[0].score
         else:
             reasons[result.reason or ""] += 1
-    return predicted, scores, dict(reasons)
+    return ranked, scores, dict(reasons)
 
 
 def _tiers(
     report: ClassificationReport,
     labels: Sequence[Label],
     truth: NDArray[np.int64],
-    predicted: NDArray[np.int64],
+    ranked: NDArray[np.int64],
     clips: Sequence[TestClip],
 ) -> dict[str, Any]:
     """App: tách lõi và bổ sung. F1 từng lớp tính trên toàn bộ từ vựng app; lớp không có test bị
     loại khỏi trung bình và liệt kê riêng, không gán điểm."""
+    top1, top3 = truth == ranked[:, 0], top_k_hits(truth, ranked)
     result = {}
     for tier in ("core_si447", "supplemental_low_data"):
         ids = np.array([label.label_id for label in labels if label.data_tier == tier])
@@ -68,7 +76,8 @@ def _tiers(
             "clips": int(inside.sum()),
             "signers": len({clip.signer for clip, use in zip(clips, inside, strict=True) if use}),
             "macro_f1": float(report.f1[tested].mean()) if len(tested) else None,
-            "top1": float((truth == predicted)[inside].mean()) if inside.any() else None,
+            "top1": float(top1[inside].mean()) if inside.any() else None,
+            "top3": float(top3[inside].mean()) if inside.any() else None,
             "labels_without_test": [
                 labels[i].label_vi for i in ids.tolist() if report.support[i] == 0
             ],
@@ -80,7 +89,8 @@ def _score_run(run: dict[str, Any], root: Path, data: TestClips) -> dict[str, An
     recognizer = load_bundle(root / run["run"] / "bundle", expected_digest=run["bundle_digest"])
     labels = recognizer.manifest.labels
     truth = np.array([clip.label_id for clip in data.known], dtype=np.int64)
-    predicted, scores, reasons = _predict(recognizer, data.known)
+    ranked, scores, reasons = _predict(recognizer, data.known)
+    predicted = ranked[:, 0]
     _, negative, _ = _predict(recognizer, data.unknown)
     report = classification_report(truth, predicted, len(labels))
     rejection = rejection_report(
@@ -97,10 +107,14 @@ def _score_run(run: dict[str, Any], root: Path, data: TestClips) -> dict[str, An
         "score_rule": recognizer.manifest.threshold.score_rule,
         "threshold_source": recognizer.manifest.threshold.source,
         "code_sha": run["code_sha"],
-        "metrics": report.summary() | {"signers": len({clip.signer for clip in data.known})},
+        "metrics": report.summary()
+        | {
+            "top3": float(top_k_hits(truth, ranked).mean()),
+            "signers": len({clip.signer for clip in data.known}),
+        },
         "invalid_reasons": reasons,
         "rejection": asdict(rejection),
-        "tiers": _tiers(report, labels, truth, predicted, data.known)
+        "tiers": _tiers(report, labels, truth, ranked, data.known)
         if run["vocabulary"] == "app-demo"
         else None,
         "fit": record["fit"],
@@ -116,6 +130,9 @@ def _score_run(run: dict[str, Any], root: Path, data: TestClips) -> dict[str, An
                 "f1": _value(report.f1[label.label_id]),
             }
             for label in labels
+        ],
+        "per_signer": [
+            asdict(row) for row in signer_reports(truth, predicted, [c.signer for c in data.known])
         ],
         "confusion": [
             {
