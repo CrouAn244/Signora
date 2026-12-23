@@ -1,5 +1,6 @@
 """Phân đoạn văn bản tra cứu để tô màu và dựng thẻ. Offset hợp đồng tính theo code point."""
 
+import re
 from dataclasses import dataclass
 from enum import StrEnum
 from itertools import groupby
@@ -71,7 +72,20 @@ def build_cards(response: LookupResponse) -> list[LookupCard]:
         sorted(pending, key=lambda m: (m.start, m.end)), key=lambda m: (m.start, m.end)
     ):
         cards.append(LookupCard(start, end, text[start:end], candidates=tuple(group)))
+    cards += _forgotten(text, cards)
     return sorted(cards, key=lambda card: (card.start, card.end))
+
+
+def _forgotten(text: str, cards: list[LookupCard]) -> list[LookupCard]:
+    """Từ mà API không nhắc tới vẫn phải hiện là chưa hỗ trợ, không được lặng lẽ biến mất."""
+    covered = [False] * len(text)
+    for card in cards:
+        covered[card.start : card.end] = [True] * (card.end - card.start)
+    masked = "".join(" " if done else char for char, done in zip(text, covered, strict=True))
+    return [
+        LookupCard(m.start(), m.end(), m.group(), reason="API không trả kết quả cho từ này")
+        for m in re.finditer(r"[^\W_](?:[^\W_]|[\u0300-\u036f])*", masked)
+    ]
 
 
 def build_spans(cards: list[LookupCard], length: int, confirmed: dict[int, Match]) -> list[Span]:
