@@ -21,9 +21,8 @@ flowchart LR
   end
   BUNDLE["Gói suy luận<br/>thư mục chỉ đọc"]
   MEDIA["Clip VieSign<br/>thư mục chỉ đọc"]
-  UI -->|"REST: một đoạn điểm mốc"| API
-  UI <-->|"WebSocket: chuỗi có khoảng nghỉ"| API
-  UI -->|"REST: văn bản tra cứu"| API
+  UI -->|"REST: một đoạn điểm mốc,<br/>văn bản tra cứu"| API
+  UI <-->|"WebSocket: chuỗi<br/>có khoảng nghỉ"| API
   BUNDLE --> API
   MEDIA --> API
   API --> PG
