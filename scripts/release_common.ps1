@@ -261,6 +261,18 @@ function Invoke-Compose([string]$Version, [string[]]$Arguments) {
     if ($LASTEXITCODE -ne 0) { throw "docker compose $($Arguments[0..2] -join ' ') lỗi (mã $LASTEXITCODE)" }
 }
 
+function Save-ApiLog([string]$Version) {
+    # Gọi trước khi lui: bản cũ lên thay container thì lý do lỗi mất theo. Không được làm hỏng việc lui bản.
+    try {
+        $path = Join-Path $StateDir "releases\$Version\api-$((Get-Date).ToUniversalTime().ToString('yyyyMMdd-HHmmss')).log"
+        $text = @(Invoke-Compose $Version @('logs', '--no-color', '--no-log-prefix', '--tail', '300', 'api')) -join "`n"
+        [IO.File]::WriteAllText($path, "$text`n", $Utf8)
+        return $path
+    } catch {
+        return "không lấy được: $($_.Exception.Message)"
+    }
+}
+
 function Get-MigrationNumber([string]$Version, [string]$Action) {
     $text = Invoke-Compose $Version @('run', '--rm', '--no-deps', '-T', 'migrate', 'python', '-m', 'services.api.migrate', $Action)
     return [int](@($text)[-1])

@@ -93,7 +93,8 @@ try {
     try {
         Start-Release $version $current
     } catch {
-        Write-Event 'deploy_failed' @{ version = $version; reason = $_.Exception.Message }
+        $reason = $_.Exception.Message
+        Write-Event 'deploy_failed' @{ version = $version; reason = $reason; api_log = Save-ApiLog $version }
         try {
             if ($current) {
                 Start-Release $current $version

@@ -55,7 +55,7 @@ Ba client cùng lúc: `Signora.exe` và hai app chạy từ mã nguồn. Tổng 
 ## Điều cần biết
 
 - Khi tay giơ yên mà MediaPipe rung, các từ có thể dính thành một thẻ. Gặp trên hình vẽ: ba động tác nghỉ tay trước ngực chỉ ra một thẻ. Chưa biết người thật có bị không. Khi demo nên hạ tay giữa hai từ.
-- Deploy lỗi thì `deploy.log` chỉ ghi lệnh Compose hỏng. Lý do thật nằm ở log của container đã bị thay khi lui bản.
+- Trong lượt chạy này, `deploy.log` chỉ ghi lệnh Compose hỏng, lý do thật mất theo container bị thay. Đã sửa sau đó: log của API được chép ra trước khi lui, đường dẫn ở `api_log`. Bản sửa mới kiểm bằng Docker giả.
 
 ## NOT VERIFIED
 
