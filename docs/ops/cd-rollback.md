@@ -47,7 +47,7 @@ Trường `illustrations` của manifest là tuỳ chọn, gồm `snapshot_versi
 
 `build-exe.yml` chạy trên máy Windows của GitHub: cài đúng `uv.lock` (nhóm `app` và `build`), tải model MediaPipe theo URL trong `README.md`, rồi gọi `scripts/build_exe.ps1` (kiểm SHA-256 model, quét tệp cấm, chạy `Signora.exe --smoke`). Smoke lỗi thì job đỏ. Phần summary ghi build ID, source SHA, SHA-256 của model và của `SHA256SUMS`; artifact giữ `SHA256SUMS`, `build-info.json`, `smoke-report.json` trong 30 ngày.
 
-- Repo riêng tư, phút Windows tính hệ số 2, nên job chỉ tự chạy khi `develop` đổi `uv.lock`, `pyproject.toml`, phần đóng gói, smoke hoặc `signora.keypoints`. Các trường hợp khác bấm chạy tay.
+- Job Windows chạy lâu nên chỉ tự chạy khi `develop` đổi `uv.lock`, `pyproject.toml`, phần đóng gói, smoke hoặc `signora.keypoints`. Các trường hợp khác bấm chạy tay.
 - Bản app (khoảng 400 MB) không được đưa lên artifact. Client `.zip` của release vẫn build bằng cùng script trên máy dev.
 - Job **không** kiểm: camera thật, GPU, đường REST/WebSocket tới API (chỉ chạy khi có `SIGNORA_API_URL`), máy Windows không có công cụ dev (S29).
 - Trạng thái trên GitHub: NOT VERIFIED cho tới lần chạy đầu tiên.

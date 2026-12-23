@@ -122,7 +122,9 @@ python -m scripts.illustration_review --report
 3. Còn nhận ra người thật thì loại, kể cả khi động tác đúng.
 4. Mọi bước đạt thì **Duyệt trọn bộ**. Sửa bất kỳ ảnh hay mô tả nào sau đó làm mất phê duyệt.
 5. **Phát hành các bộ đã duyệt** tạo bản mới và đưa vào phục vụ ngay. **Quay về bản này** lui về bản
-   cũ. **Thu hồi** là vĩnh viễn và áp dụng cho mọi bản.
+   cũ. **Thu hồi** là vĩnh viễn và áp dụng cho mọi bản. Nếu bản đang chạy ghim ảnh trong release
+   manifest thì cả ba nút chưa đổi gì ở API: phát hành cần release mới, thu hồi gấp phải chạy lại
+   `deploy.ps1` với manifest đang chạy ([chi tiết](../ops/cd-rollback.md)).
 
 Bản phát hành ở `D:/signora-derived/illustration-snapshots/`, đặt làm `illustration_dir` của API. Nó
 chỉ có ảnh AI, mô tả, `entry_id`, phiên bản và hash clip nguồn; không có khung gốc, hình que, ID

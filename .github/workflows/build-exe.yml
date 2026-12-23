@@ -1,4 +1,4 @@
-# Build thử app Windows và tự kiểm bản đóng gói. Không chạy ở mọi push (phút Windows tính hệ số 2):
+# Build thử app Windows và tự kiểm bản đóng gói. Chạy lâu nên không chạy ở mọi push:
 # chỉ khi đổi thứ ảnh hưởng tới đóng gói, còn trước mỗi release thì bấm chạy tay trên develop.
 # cd.yml từ chối tag có source_sha chưa qua workflow này.
 name: Build exe
