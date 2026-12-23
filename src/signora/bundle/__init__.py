@@ -5,7 +5,15 @@ from signora.bundle.store import (
     BundleRecognizer,
     bundle_digest,
     load_bundle,
+    read_provenance,
     write_bundle,
 )
 
-__all__ = ["BundleError", "BundleRecognizer", "bundle_digest", "load_bundle", "write_bundle"]
+__all__ = [
+    "BundleError",
+    "BundleRecognizer",
+    "bundle_digest",
+    "load_bundle",
+    "read_provenance",
+    "write_bundle",
+]

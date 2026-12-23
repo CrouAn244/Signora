@@ -26,6 +26,7 @@ from ml.eval.metrics import (
 )
 from ml.train.clips import ClipSet, LearningSets
 from ml.train.config import REPO, ExperimentConfig, RunSpec, digest
+from ml.train.memory import PeakRam
 from ml.train.segmentation import load_segmentation
 from ml.train.svm import SvmGrid, fit_svm, with_invalid
 from ml.train.tracking import RunLogger, push_run
@@ -37,6 +38,21 @@ from signora.keypoints import ASSET_SHA256, EXTRACTOR_VERSION
 
 RUN_FILE = "run.json"
 HISTORY_FILE = "history.json"
+PROVENANCE_FORMAT = "signora-provenance-v1"
+# Không có mốc thời gian: cùng run, cùng lệnh chạy lại phải ra cùng digest bundle.
+PROVENANCE_KEYS = (
+    "run",
+    "seed",
+    "data_kind",
+    "code_sha",
+    "config_version",
+    "config_digest",
+    "fingerprint",
+    "feature_version",
+    "manifest_sha256",
+    "unknown_sha256",
+    "reproduce_command",
+)
 MIN_INDEPENDENT_DEV = 20  # ít hơn thì ngưỡng app sau refit chỉ là kế thừa, ghi heuristic
 
 Logits = Callable[[ClipSet], NDArray[Any]]
@@ -239,7 +255,9 @@ def execute_run(
     device: str,
     tracker: RunLogger | None,
     selected_from: list[dict[str, Any]] | None = None,
+    command: str | None = None,
 ) -> dict[str, Any]:
+    """command: lệnh tái lập, ghi vào run.json, provenance của bundle và MLflow."""
     if sets.vocabulary != spec.vocabulary:
         raise ValueError("dữ liệu không thuộc vocab của run")
     app = spec.vocabulary == "app-demo"
@@ -254,6 +272,15 @@ def execute_run(
     train, val, unknown = (part.of(spec.kind) for part in (sets.train, sets.val, sets.unknown_val))
 
     def fit(learn: ClipSet, check: ClipSet | None, stage: str, prior: Fitted | None) -> Fitted:
+        with PeakRam() as ram:
+            result = fit_stage(learn, check, stage, prior)
+        # Gồm cả dữ liệu đã nạp; run chạy tiếp từ checkpoint chỉ tính lần chạy cuối.
+        result.info["peak_ram_mb"] = ram.mb
+        return result
+
+    def fit_stage(
+        learn: ClipSet, check: ClipSet | None, stage: str, prior: Fitted | None
+    ) -> Fitted:
         if spec.kind == "svm":
             assert check is not None
             choice = prior.svm_choice if prior else None
@@ -284,6 +311,8 @@ def execute_run(
         "data_kind": data_kind,
         "fingerprint": fingerprint,
         "config_version": config.version,
+        "config_digest": digest(config.model_dump(mode="json")),
+        "reproduce_command": command,
         "feature_version": FEATURE_VERSION,
         "manifest_sha256": sets.manifest_sha256,
         "unknown_sha256": sets.unknown_sha256,
@@ -344,6 +373,7 @@ def execute_run(
             "code_sha": sha,
         },
         fitted.weights,
+        provenance={"format": PROVENANCE_FORMAT, **{key: record[key] for key in PROVENANCE_KEYS}},
     )
     _check_bundle(bundle_dir, val, fitted.logits(val))
     record["bundle"] = {"version": manifest.bundle_version, "digest": bundle_digest(bundle_dir)}
