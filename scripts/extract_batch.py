@@ -49,6 +49,7 @@ VIDEO_SUBDIR = Path("data/VieSign10K/VieSign10K/video_raw")
 DEFAULT_OUT = Path("D:/signora-derived/keypoints")
 DEFAULT_MODEL = Path("D:/signora-smoke/models/holistic_landmarker.task")
 SEED = 20261224
+LOW_MEMORY_SECONDS = 10  # thiếu RAM lâu hơn thì kết thúc đợt để tiến trình con trả bộ nhớ
 KEY_COLUMNS = ("source_sha256", "cache_schema", "extractor_version", "asset_sha256")
 RATE_COLUMNS = (
     "pose_rate",
@@ -356,7 +357,7 @@ def run_pool(
             free = free_gb()
             lowest = min(lowest, free)
             low_since = (low_since or now) if free < min_free_gb else None
-            if low_since is not None and now - low_since > 60:
+            if low_since is not None and now - low_since > LOW_MEMORY_SECONDS:
                 low_memory = True
             stopping = now > deadline or low_memory
             if stopping and not active:

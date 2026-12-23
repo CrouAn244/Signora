@@ -201,3 +201,13 @@ def test_end_to_end_interrupt_resume_and_verify(
     assert batch.main(["verify", *common, "--partitions", "val"]) == 0
     assert json.loads(capsys.readouterr().out.splitlines()[-1])["verify"] == {"ok": 1}
     assert batch.main(["verify", *common, "--partitions", "train"]) == 1
+
+
+def test_low_memory_ends_the_slice(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(batch, "_init_worker", no_init)
+    monkeypatch.setattr(batch, "extract_one", crash_on_c3)
+    monkeypatch.setattr(batch, "free_gb", lambda: 1.0)
+    monkeypatch.setattr(batch, "LOW_MEMORY_SECONDS", 0.5)
+    report = batch.run_pool([clip("C1")], tmp_path, tmp_path, tmp_path, workers=1, min_free_gb=5)
+    assert report.low_memory
+    assert (report.rows, report.pending) == ([], 1)
