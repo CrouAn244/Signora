@@ -1,45 +1,14 @@
 """Ghim snapshot ảnh minh hoạ trong release: tạo manifest, deploy và lui bản với Docker giả."""
 
 import json
-import os
-import subprocess
-import sys
 from collections.abc import Callable
 from hashlib import sha256
 from pathlib import Path
-from typing import Any
 
 import pytest
 
 from scripts.release_manifest import ReleaseManifest, main
-from tests.api.support import make_manifest
-
-ROOT = Path(__file__).resolve().parents[2]
-SHA = "a" * 40
-IMAGE = "signora-api:v1@sha256:" + "0" * 64
-windows = pytest.mark.skipif(sys.platform != "win32", reason="cần Windows PowerShell")
-
-# Đứng ở PATH thay docker, đủ câu trả lời cho deploy.ps1. Như API thật, đọc pin.json lúc được hỏi.
-FAKE_DOCKER = f"""
-import json, os, pathlib, sys
-args = sys.argv[1:]
-with open(os.environ["FAKE_LOG"], "a", encoding="utf-8") as log:
-    log.write(json.dumps(args) + "\\n")
-if "SIGNORA_ILLUSTRATION_HOST_DIR" in os.environ:
-    sys.exit("biến của shell sẽ thắng release.env")
-if args[:2] == ["image", "inspect"]:
-    labels = {{"org.opencontainers.image.revision": "{SHA}"}}
-    image = {{"Id": "sha256:" + "0" * 64, "RepoDigests": [], "Config": {{"Labels": labels}}}}
-    print(json.dumps([image]))
-elif args[-1] in ("current", "head"):
-    print(1)
-elif args[-1] == "api" and "up" in args and os.environ.get("FAKE_BROKEN", "?") in " ".join(args):
-    sys.exit(1)
-elif "-c" in args and "exec" in args:
-    root = pathlib.Path(os.environ["FAKE_STORE"])
-    pin = json.loads((root / "pin.json").read_text())
-    print(os.environ.get("FAKE_SERVED") or pin["snapshot_version"])
-"""
+from tests.api.release_support import Machine, create, make_bundle, windows
 
 
 def png(tag: str) -> bytes:
@@ -76,23 +45,16 @@ def revoke(root: Path, *set_ids: str) -> None:
 
 @pytest.fixture
 def bundle(tmp_path: Path) -> Path:
-    folder = tmp_path / "bundle"
-    folder.mkdir()
-    (folder / "weights.npz").write_bytes(b"gia lap")
-    manifest = make_manifest(files={"weights.npz": sha256(b"gia lap").hexdigest()})
-    (folder / "bundle.json").write_text(manifest.model_dump_json(), encoding="utf-8")
-    return folder
+    return make_bundle(tmp_path / "bundle")
 
 
-def create(bundle: Path, out: Path, snapshot: Path | None, version: str = "v1.0.0") -> int:
-    arguments = ["create", "--version", version, "--image", IMAGE, "--source-sha", SHA]
-    extra = ["--illustrations", str(snapshot)] if snapshot else []
-    return main([*arguments, "--bundle", str(bundle), "--out", str(out), *extra])
+def create_with(bundle: Path, out: Path, snapshot: Path) -> int:
+    return create(bundle, out, "--illustrations", str(snapshot))
 
 
 def test_create_pins_snapshot_and_old_manifest_stays_valid(bundle: Path, tmp_path: Path) -> None:
     snapshot, out = make_snapshot(tmp_path / "anh", "snap-1", "a", "b"), tmp_path / "v1.json"
-    assert create(bundle, out, snapshot) == 0
+    assert create_with(bundle, out, snapshot) == 0
     pin = ReleaseManifest.model_validate_json(out.read_bytes()).illustrations
     assert pin is not None and pin.snapshot_version == "snap-1"
     assert pin.snapshot_sha256 == sha256((snapshot / "snapshot.json").read_bytes()).hexdigest()
@@ -125,94 +87,13 @@ def test_create_refuses_damaged_snapshot(
 ) -> None:
     snapshot, out = make_snapshot(tmp_path / "anh", "snap-1", "a", "b"), tmp_path / "v1.json"
     spoil(snapshot)
-    assert create(bundle, out, snapshot) == 1 and not out.exists()
+    assert create_with(bundle, out, snapshot) == 1 and not out.exists()
 
 
 def test_create_refuses_renamed_or_empty_snapshot(bundle: Path, tmp_path: Path) -> None:
     snapshot, out = make_snapshot(tmp_path / "anh", "snap-1", "a"), tmp_path / "v1.json"
-    assert create(bundle, out, snapshot.rename(snapshot.with_name("snap-2"))) == 1
-    assert create(bundle, out, make_snapshot(tmp_path / "anh", "snap-3")) == 1
-
-
-class Machine:
-    """Thư mục trạng thái, gốc phát hành ảnh và Docker giả của một máy."""
-
-    def __init__(self, tmp_path: Path, bundle: Path) -> None:
-        self.tmp, self.bundle = tmp_path, bundle
-        self.state, self.published = tmp_path / "trạng thái", tmp_path / "ảnh đã duyệt"
-        self.store, self.log = self.state / "illustrations", tmp_path / "docker.log"
-        self.state.mkdir()
-        self.published.mkdir()
-        (self.state / "compose.env").write_text(
-            f"X=1\nSIGNORA_ILLUSTRATION_HOST_DIR='{self.published.as_posix()}'\n", encoding="utf-8"
-        )
-        fake = tmp_path / "bin"
-        fake.mkdir()
-        (fake / "fake.py").write_text(FAKE_DOCKER, encoding="utf-8")
-        (fake / "docker.cmd").write_text(
-            f'@"{sys.executable}" -I "%~dp0fake.py" %*\n', encoding="utf-8"
-        )
-        # Như khi bị gọi gián tiếp từ PowerShell 7: module của bản 7 đứng trước, khai đủ lệnh mà 5.1
-        # không nạp được. Cmdlet vẫn chạy nhưng hàm như Get-FileHash thì mất.
-        module = tmp_path / "ps7" / "Microsoft.PowerShell.Utility"
-        module.mkdir(parents=True)
-        used = "Compare-Object ConvertFrom-Json ConvertTo-Json Get-Date Get-FileHash New-Object"
-        used += " Sort-Object Write-Host"
-        (module / f"{module.name}.psd1").write_text(
-            "@{ ModuleVersion='7.0.0.0'; GUID='1DA87E53-152B-403E-98DC-74D7B4D63D59'\n"
-            "CompatiblePSEditions=@('Core'); PowerShellVersion='3.0'; FunctionsToExport=@()\n"
-            f"CmdletsToExport=@({','.join(repr(name) for name in used.split())})\n"
-            "NestedModules='Microsoft.PowerShell.Commands.Utility.dll' }",
-            encoding="utf-8",
-        )
-        system = Path(os.environ.get("SYSTEMROOT", "")) / "System32/WindowsPowerShell/v1.0/Modules"
-        self.env = {
-            **os.environ,
-            "PSMODULEPATH": f"{module.parent}{os.pathsep}{system}",
-            "PATH": f"{fake}{os.pathsep}{os.environ['PATH']}",
-            "FAKE_LOG": str(self.log),
-            "FAKE_STORE": str(self.store),
-            # Biến còn sót trong shell không được thắng release.env.
-            "SIGNORA_ILLUSTRATION_HOST_DIR": "D:/khong-dung",
-        }
-
-    def manifest(self, version: str, snapshot: str | None) -> Path:
-        path = self.tmp / f"{version}.json"
-        folder = self.published / "snapshots" / snapshot if snapshot else None
-        assert create(self.bundle, path, folder, version) == 0
-        return path
-
-    def run(self, script: str, *arguments: str, **env: str) -> int:
-        command = ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File"]
-        done = subprocess.run(
-            [*command, str(ROOT / "scripts" / script), "-StateDir", str(self.state), *arguments],
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            timeout=120,
-            env={**self.env, **env},
-        )
-        self.output = done.stdout + done.stderr
-        return done.returncode
-
-    def deploy(self, manifest: Path, **env: str) -> int:
-        arguments = ("-Manifest", str(manifest), "-BundleDir", str(self.bundle))
-        return self.run("deploy.ps1", *arguments, **env)
-
-    def pinned(self) -> str:
-        pin: dict[str, Any] = json.loads((self.store / "pin.json").read_text(encoding="utf-8"))
-        body = (self.store / "snapshots" / pin["snapshot_version"] / "snapshot.json").read_bytes()
-        assert pin["snapshot_sha256"] == sha256(body).hexdigest()
-        return str(pin["snapshot_version"])
-
-    def revoked(self) -> list[str]:
-        content = json.loads((self.store / "revoked.json").read_text(encoding="utf-8"))
-        ids: list[str] = content["set_ids"]
-        return ids
-
-    def release_env(self, version: str) -> str:
-        return (self.state / "releases" / version / "release.env").read_text(encoding="utf-8")
+    assert create_with(bundle, out, snapshot.rename(snapshot.with_name("snap-2"))) == 1
+    assert create_with(bundle, out, make_snapshot(tmp_path / "anh", "snap-3")) == 1
 
 
 @pytest.fixture
@@ -255,7 +136,7 @@ def test_failed_deploy_returns_to_previous_snapshot(
     assert machine.deploy(machine.manifest("v1.0.0", "snap-1")) == 0, machine.output
     assert machine.deploy(machine.manifest("v2.0.0", "snap-2"), **fault) == 1, machine.output
     assert machine.pinned() == "snap-1"
-    assert (machine.state / "current.txt").read_text(encoding="utf-8") == "v1.0.0"
+    assert machine.pointers()[0] == "v1.0.0"
 
 
 @windows
@@ -299,7 +180,7 @@ def test_unreadable_revocations_stop_deploy_and_rollback(
 @windows
 def test_release_without_illustrations_keeps_configured_folder(machine: Machine) -> None:
     make_snapshot(machine.published, "snap-1", "a")
-    old = json.loads(machine.manifest("v1.0.0", None).read_text(encoding="utf-8"))
+    old = json.loads(machine.manifest("v1.0.0").read_text(encoding="utf-8"))
     del old["illustrations"]
     path = machine.tmp / "cu.json"
     path.write_text(json.dumps(old), encoding="utf-8")
