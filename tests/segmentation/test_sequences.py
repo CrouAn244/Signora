@@ -210,11 +210,120 @@ def _fake_keypoints(calls: list[str]) -> Any:
     )
 
 
+def _signed_gate(path: Path, *vocabularies: Any) -> Path:
+    """Chữ ký giả trong thư mục test, khớp hash manifest thật; không đụng cổng của repo."""
+    pairs = {}
+    for name in vocabularies:
+        manifest = load_manifest(name)
+        pairs[name] = {
+            "sha256": manifest.sha256,
+            "unknown_sha256": manifest.unknown_sha256,
+        }
+    body = {"gate": "SN-003", "approved_by": "test", "approved_at": "2026-12-25"}
+    path.write_text(json.dumps(body | {"manifests": pairs}), encoding="utf-8")
+    return path
+
+
+def test_real_data_is_refused_before_reading_anything_when_the_gate_is_closed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    def forbidden() -> Any:
+        raise AssertionError("đã đọc keypoint khi cổng chưa mở")
+
+    monkeypatch.setattr(ev, "_keypoints", forbidden)
+    closed, out = tmp_path / "GATE_OPEN.json", tmp_path / "best.json"
+    cache = ["--cache", str(tmp_path)]
+    marks = tmp_path / "mốc.csv"
+    recorded = ["--recordings", str(marks), "--videos", str(tmp_path), "--model", str(marks)]
+    app = ["--vocabulary", "app-demo"]
+    commands: list[tuple[Any, list[str]]] = [
+        (tn.main, [*cache, "--out", str(out)]),
+        (tn.main, [*cache, *app, *recorded, "--out", str(out)]),
+        (ev.main, [*cache, "--role", "val"]),
+        (ev.main, [*cache, "--role", "test", "--bundle", str(tmp_path)]),
+        (ev.main, [*cache, *app, *recorded, "--role", "val"]),
+    ]
+    for command, arguments in commands:
+        with pytest.raises(SystemExit) as stopped:
+            command(arguments, gate=closed)
+        assert stopped.value.code == 2
+        assert "SN-003" in capsys.readouterr().err
+    assert not out.exists() and not closed.exists()
+    # Cổng ký cho vocab khác không mở được vocab này.
+    other = _signed_gate(closed, "app-demo")
+    with pytest.raises(SystemExit):
+        tn.main([*cache, "--vocabulary", "evaluation-subset", "--out", str(out)], gate=other)
+    assert "không khớp" in capsys.readouterr().err
+
+
+def test_tune_refuses_self_recorded_clips_for_the_evaluation_branch(tmp_path: Path) -> None:
+    gate = _signed_gate(tmp_path / "g.json", "evaluation-subset")
+    arguments = ["--cache", str(tmp_path), "--recordings", "m.csv", "--videos", "v", "--model", "m"]
+    with pytest.raises(SystemExit, match="app-demo"):
+        tn.main([*arguments, "--out", str(tmp_path / "o.json")], gate=gate)
+
+
+def test_tune_checks_every_clip_against_the_leakage_guard(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Manifest và tệp chuỗi cùng bị sửa để trỏ vào người test: danh mục canonical phải chặn."""
+    from ml.data.guards import LeakageError
+
+    manifest = load_manifest("app-demo")
+    stolen = next(r for r in manifest.rows("test") if r.data_tier == "core_si447")
+    fake_row = dataclasses.replace(stolen, role="val", partition="val")
+    poisoned = dataclasses.replace(manifest, known=(*manifest.known, fake_row))
+    specs = generate(poisoned, "val", count=400)
+    assert any(i.video_id == stolen.video_id for s in specs for i in s.items)
+    with pytest.raises(LeakageError):
+        ev.guard_specs(specs, poisoned)
+    ev.guard_specs(generate(manifest, "val"), manifest)
+
+
+def test_test_role_needs_a_frozen_bundle_and_leaves_a_trace(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    pytest.importorskip("sklearn")
+    from ml.eval import freeze as fz
+    from ml.train.synthetic_bundle import build_synthetic_bundle
+    from signora.bundle import bundle_digest
+
+    root = tmp_path / "runs"
+    bundle, stranger = root / "app-demo" / "svm-seed0" / "bundle", tmp_path / "lạ"
+    build_synthetic_bundle(bundle, "app-demo")
+    build_synthetic_bundle(stranger, "app-demo", seed=1)
+    base = ["--synthetic", "--vocabulary", "app-demo", "--role", "test"]
+    base += ["--runs-root", str(root)]
+    log = root / "test-access.jsonl"
+
+    with pytest.raises(SystemExit):  # chưa freeze
+        ev.main([*base, "--bundle", str(bundle)])
+    assert "chưa freeze" in capsys.readouterr().err and not log.exists()
+
+    run = {"run": "app-demo/svm-seed0", "vocabulary": "app-demo"}
+    run["bundle_digest"] = bundle_digest(bundle)
+    monkeypatch.setattr(fz, "load_freeze", lambda *_: {"freeze_id": "f1", "runs": [run]})
+    for arguments in ([], ["--bundle", str(stranger)]):
+        with pytest.raises(SystemExit):
+            ev.main([*base, *arguments])
+        assert not log.exists()
+    assert ev.main([*base, "--bundle", str(bundle)]) == 0
+    report = json.loads(capsys.readouterr().out)
+    assert report["wer_synthetic"]["reference"] > 0
+    entry = json.loads(log.read_text(encoding="utf-8"))
+    assert entry["freeze_id"] == "f1" and entry["code_sha"] and entry["at"]
+    assert entry["command"] == "ml.sequences.evaluate" and entry["bundle"] == run["run"]
+    with pytest.raises(SystemExit):  # cấu hình khác cấu hình đã khoá trong bundle
+        ev.main([*base, "--bundle", str(bundle), "--config", str(tmp_path / "x.json")])
+    assert len(log.read_text(encoding="utf-8").splitlines()) == 1
+
+
 def test_tune_command_reads_only_val(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     calls: list[str] = []
     fake = _fake_keypoints(calls)
+    gate = _signed_gate(tmp_path / "GATE_OPEN.json", "app-demo")
     monkeypatch.setattr(ev, "_keypoints", lambda: fake)
     specs, digest = load_specs(sm.SEQUENCE_DIR / "app-demo.val.jsonl")
     for item in {i for s in specs for i in s.items}:
@@ -226,13 +335,14 @@ def test_tune_command_reads_only_val(
         monkeypatch.setattr(tn, name, getattr(tn, name)[1:2])
     out = tmp_path / "best.json"
     arguments = ["--cache", str(tmp_path), "--vocabulary", "app-demo", "--out", str(out)]
-    assert tn.main(arguments) == 0
+    assert tn.main(arguments, gate=gate) == 0
     report = json.loads(out.read_text(encoding="utf-8"))
-    assert (report["role"], report["manifest_sha256"], report["examples"]) == ("val", digest, 60)
+    assert (report["role"], report["examples_sha256"], report["examples"]) == ("val", digest, 60)
+    assert report["manifest_sha256"] == load_manifest("app-demo").sha256
     assert not any("/test/" in call for call in calls)
     with pytest.raises(SystemExit):
-        tn.main([*arguments, "--role", "test"])
-    assert ev.main([*arguments[:4], "--role", "val", "--config", str(out)]) == 0
+        tn.main([*arguments, "--role", "test"], gate=gate)
+    assert ev.main([*arguments[:4], "--role", "val", "--config", str(out)], gate=gate) == 0
     assert SegmentationConfig.model_validate(report["config"]).source == "validation"
     capsys.readouterr()
 
@@ -245,7 +355,7 @@ def test_test_sequences_renamed_to_val_are_rejected(
     source = (sm.SEQUENCE_DIR / "app-demo.test.jsonl").read_bytes()
     (tmp_path / "app-demo.val.jsonl").write_bytes(source)
     with pytest.raises(DataError, match="không thuộc app-demo/val"):
-        ev.load_synthetic("app-demo", "val", tmp_path, tmp_path)
+        ev.load_composed("app-demo", "val", tmp_path, tmp_path)
 
 
 def test_recordings_are_filtered_by_split_and_cached(

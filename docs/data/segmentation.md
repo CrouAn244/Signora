@@ -28,12 +28,27 @@ Mốc tham chiếu là phần clip có tốc độ tay trên 15% mức cao của
 
 ## Lệnh (NOT VERIFIED: chưa chấm hay dò trên dữ liệu thật)
 
-Chỉ chạy khi cổng SN-003 đã mở và cache có đủ clip val. Lưới gồm 144 cấu hình.
+Chỉ chạy khi cổng SN-003 đã mở (cả `tune` và `evaluate` đều kiểm chữ ký) và cache có đủ clip val. Lưới gồm 144 cấu hình. Thêm `--synthetic`, bỏ `--cache`, để chạy thử trên keypoint tổng hợp.
 
 ```powershell
-python -m ml.sequences.tune --cache D:/signora-derived/keypoints --vocabulary evaluation-subset --out D:/signora-derived/segmentation/tune-synthetic.json
+# Nhánh evaluation: chỉ chọn trên SI447-val.
+python -m ml.sequences.tune --cache D:/signora-derived/keypoints --vocabulary evaluation-subset --out configs/segmentation-evaluation.json
 
-python -m ml.sequences.tune --recordings <mốc.csv> --videos <thư mục quay> --cache D:/signora-derived/recordings-keypoints --model D:/signora-smoke/models/holistic_landmarker.task --out D:/signora-derived/segmentation/tune-recordings.json
+# Nhánh app: chọn trên chuỗi ghép app-demo, hoặc trên video tự quay.
+python -m ml.sequences.tune --cache D:/signora-derived/keypoints --vocabulary app-demo --out configs/segmentation-app-demo.json
+python -m ml.sequences.tune --vocabulary app-demo --recordings <mốc.csv> --videos <thư mục quay> --cache D:/signora-derived/recordings-keypoints --model D:/signora-smoke/models/holistic_landmarker.task --out configs/segmentation-app-demo.json
 ```
 
-`tune` không có tuỳ chọn đọc test. Chấm cuối (SN-036) dùng `python -m ml.sequences.evaluate --role test --config <tune.json> [--bundle <gói>]` sau khi đã khoá cấu hình.
+Tệp `--out` được dùng nguyên khi train và phải commit trước khi chạy `ml.train.run_all`. Mỗi nhánh một tệp, ghi vai trò, vocab, hash manifest và hash ví dụ đã dùng. Tệp sai nhánh, sai loại dữ liệu hoặc thuộc manifest cũ bị từ chối; video tự quay không khoá được cho evaluation. Bảng cả lưới ở `*.grid.json`, không commit. Mỗi tệp chỉ đổi fingerprint của nhánh mình.
+
+Chấm cuối (SN-036) chạy sau `ml.eval.freeze`; `tune` không có tuỳ chọn đọc test:
+
+```powershell
+python -m ml.sequences.evaluate --cache D:/signora-derived/keypoints --vocabulary evaluation-subset --role test --bundle D:/signora-derived/runs/evaluation-subset/<run>/bundle
+```
+
+Bundle phải nằm trong danh sách đã freeze và cấu hình phân đoạn lấy từ bundle, không nhận `--config`. Mỗi lần chấm test ghi một dòng vào `test-access.jsonl`.
+
+## Hạn chế đã biết
+
+Với ngưỡng mặc định, bộ phân đoạn cắt đôi một số clip một từ có đoạn giữ tay dài hơn 500 ms ở giữa: 34/782 clip (4,3%) trên mẫu một phần ba SI447-train, và 1 clip không ra đoạn nào. Ngưỡng chưa được dò để sửa việc này. Tab "Một từ" không qua bộ phân đoạn nên không bị ảnh hưởng.

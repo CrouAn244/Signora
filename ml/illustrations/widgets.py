@@ -2,9 +2,9 @@
 
 from pathlib import Path
 
-from PySide6.QtCore import QSignalBlocker, QSize, Qt, QTimer, QUrl
+from PySide6.QtCore import QObject, QSignalBlocker, QSize, Qt, QTimer, QUrl, Signal
 from PySide6.QtGui import QMouseEvent, QPixmap, QResizeEvent
-from PySide6.QtMultimedia import QAudioOutput, QMediaPlayer, QVideoFrame
+from PySide6.QtMultimedia import QAudioOutput, QMediaPlayer, QVideoSink
 from PySide6.QtMultimediaWidgets import QVideoWidget
 from PySide6.QtWidgets import (
     QDialog,
@@ -19,6 +19,7 @@ from PySide6.QtWidgets import (
 
 SPEED = 0.5
 SEEK_TRIES = 6
+RETRY_MS = 300
 
 
 class Picture(QWidget):
@@ -79,19 +80,113 @@ class Picture(QWidget):
             )
 
 
+class FrameSeeker(QObject):
+    """Tua và đọc mốc theo khung hình đang hiện, gốc 0 là khung hình đầu tiên của clip.
+
+    Gốc này trùng extract_video. Thời gian của Qt tính theo cả tệp nên clip có tiếng thường lệch vài
+    chục ms: hình đầu bắt đầu ở 23 ms chẳng hạn. Vì vậy phải thấy hình đầu rồi mới tua.
+    """
+
+    shown = Signal(int)  # mốc của khung vừa hiện
+
+    def __init__(self, player: QMediaPlayer, sink: QVideoSink) -> None:
+        super().__init__(player)
+        self._player, self._sink = player, sink
+        self._base_ms: int | None = None
+        self._wanted_ms: int | None = None
+        self._tries = 0
+        self._play_first = self._seek_first = False  # việc chờ tới khi thấy hình đầu
+        self.step_ms = 40
+        self._retry = QTimer(self)
+        self._retry.setSingleShot(True)
+        self._retry.setInterval(RETRY_MS)
+        self._retry.timeout.connect(self._check)
+        sink.videoFrameChanged.connect(lambda _: self._on_frame())
+
+    @property
+    def position_ms(self) -> int | None:
+        """None khi chưa có hình nào của clip này. Hỏi thẳng sink vì tín hiệu tới trễ hơn."""
+        start = self._start_ms()
+        if start is None:
+            return None
+        if self._base_ms is None:  # chưa tua hay phát lần nào nên đây đúng là hình đầu
+            self._base_ms = start
+        return start - self._base_ms
+
+    def open(self, url: QUrl) -> None:
+        self._base_ms = self._wanted_ms = None
+        self._play_first = self._seek_first = False
+        self._player.setSource(url)
+        self._player.pause()  # hiện khung hình đầu
+
+    def show_at(self, ms: int) -> None:
+        """Dừng ở khung hình bắt đầu tại ms; clip chưa nạp xong thì tua sau khi nạp."""
+        self._wanted_ms, self._tries = ms, SEEK_TRIES
+        self._seek()
+
+    def scrub(self, ms: int) -> None:
+        self._wanted_ms = None
+        if self.position_ms is not None and self._base_ms is not None:
+            self._player.setPosition(ms + self._base_ms)
+
+    def toggle(self) -> None:
+        self._wanted_ms = None
+        if self.position_ms is None:
+            self._play_first = not self._play_first  # phát khi đã thấy hình đầu
+            return
+        if self._player.playbackState() == QMediaPlayer.PlaybackState.PlayingState:
+            self._player.pause()
+        else:
+            self._player.play()
+
+    def _start_ms(self) -> int | None:
+        frame = self._sink.videoFrame()
+        if not frame.isValid():
+            return None
+        start_us = frame.startTime()
+        return round(start_us / 1000) if start_us >= 0 else int(self._player.position())
+
+    def _seek(self) -> None:
+        self._player.pause()
+        if self._wanted_ms is None:
+            return
+        if self.position_ms is None or self._base_ms is None:
+            self._seek_first = True
+            return
+        # Nhắm vào giữa khung hình để sai số làm tròn không trả về khung trước.
+        target = max(0, self._wanted_ms) + self._base_ms + self.step_ms // 2
+        self._player.setPosition(min(target, max(0, self._player.duration() - 1)))
+        self._retry.start()
+
+    def _check(self) -> None:
+        """Qt có lúc bỏ rơi lệnh tua gửi ngay sau khi nạp clip: tua lại tới khi hình hiện đúng."""
+        shown = self.position_ms
+        if self._wanted_ms is None or self._tries == 0 or shown is None:
+            return
+        if abs(shown - self._wanted_ms) >= self.step_ms:
+            self._tries -= 1
+            self._seek()
+
+    def _on_frame(self) -> None:
+        shown, frame = self.position_ms, self._sink.videoFrame()
+        if shown is None:
+            return
+        if frame.endTime() > frame.startTime() >= 0:
+            self.step_ms = max(1, round((frame.endTime() - frame.startTime()) / 1000))
+        self.shown.emit(shown)
+        if self._seek_first:
+            self._seek_first = False
+            self._seek()
+        elif self._play_first:
+            self._play_first = False
+            self._player.play()
+
+
 class ClipPlayer(QWidget):
-    """Phát clip nguồn ở 0,5x, tua từng khung hình; position_ms là mốc của khung đang hiện."""
+    """Phát clip nguồn ở 0,5x, tua từng khung hình."""
 
     def __init__(self) -> None:
         super().__init__()
-        self._step_ms = 40
-        self._target_ms: int | None = None  # chờ clip nạp xong mới tua
-        self._wanted_ms: int | None = None  # khung đang tua tới
-        self._tries = 0
-        self._retry = QTimer(self)
-        self._retry.setSingleShot(True)
-        self._retry.setInterval(300)
-        self._retry.timeout.connect(self._check_seek)
         self.video = QVideoWidget()
         self.video.setMinimumSize(QSize(240, 160))
         self.player = QMediaPlayer(self)
@@ -100,16 +195,18 @@ class ClipPlayer(QWidget):
         self.player.setAudioOutput(audio)
         self.player.setVideoOutput(self.video)
         self.player.setPlaybackRate(SPEED)
+        self.seeker = FrameSeeker(self.player, self.video.videoSink())
+        self.seeker.shown.connect(self._on_shown)
         self.slider = QSlider(Qt.Orientation.Horizontal)
-        self.slider.sliderMoved.connect(self._on_slider)
+        self.slider.sliderMoved.connect(self.seeker.scrub)
         self.time = QLabel("0 ms")
         self.time.setMinimumWidth(70)
         self.play = QPushButton("Phát 0,5x")
         back, forward = QPushButton("Lùi 1 hình"), QPushButton("Tiến 1 hình")
         for button, action in (
-            (self.play, self.toggle),
-            (back, lambda: self.show_at(self.position_ms - self._step_ms)),
-            (forward, lambda: self.show_at(self.position_ms + self._step_ms)),
+            (self.play, self.seeker.toggle),
+            (back, lambda: self._step(-1)),
+            (forward, lambda: self._step(1)),
         ):
             button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
             button.clicked.connect(lambda _=False, run=action: run())
@@ -122,81 +219,37 @@ class ClipPlayer(QWidget):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.addWidget(self.video, 1)
         layout.addLayout(row)
-        self.video.videoSink().videoFrameChanged.connect(self._on_frame)
         self.player.durationChanged.connect(lambda ms: self.slider.setRange(0, int(ms)))
-        self.player.mediaStatusChanged.connect(self._on_status)
         self.player.playbackStateChanged.connect(self._on_state)
         self.player.errorOccurred.connect(lambda _, text: self.time.setText(f"Lỗi: {text}"))
 
     @property
-    def position_ms(self) -> int:
-        start_us = self.video.videoSink().videoFrame().startTime()
-        return round(start_us / 1000) if start_us >= 0 else int(self.player.position())
+    def position_ms(self) -> int | None:
+        return self.seeker.position_ms
 
     def open(self, path: Path, at_ms: int = 0) -> None:
         url = QUrl.fromLocalFile(str(path))
-        if self.player.source() == url and self._target_ms is None:
-            self.show_at(at_ms)
-            return
-        self._target_ms = at_ms  # clip chưa nạp xong thì tua sau, trong _on_status
-        if self.player.source() == url:
-            return
-        self.player.setSource(url)
-        self.player.pause()
+        if self.player.source() != url:
+            self.seeker.open(url)
+            self.player.setPlaybackRate(SPEED)
+        self.seeker.show_at(at_ms)
 
     def close_clip(self) -> None:
-        self._target_ms = self._wanted_ms = None
         self.player.stop()
-        self.player.setSource(QUrl())
+        self.seeker.open(QUrl())
 
     def show_at(self, ms: int) -> None:
-        self._wanted_ms = ms
-        self._tries = SEEK_TRIES
-        self._seek(ms)
+        self.seeker.show_at(ms)
 
-    def _seek(self, ms: int) -> None:
-        self.player.pause()
-        # Nhắm vào giữa khung hình để sai số làm tròn không trả về khung trước.
-        last = max(0, self.player.duration() - 1)
-        self.player.setPosition(min(max(0, ms + self._step_ms // 2), last))
-        self._retry.start()
+    def _step(self, frames: int) -> None:
+        if self.position_ms is not None:
+            self.show_at(self.position_ms + frames * self.seeker.step_ms)
 
-    def _check_seek(self) -> None:
-        """Lệnh tua ngay sau khi nạp clip có lúc bị Qt bỏ rơi ở hình đầu: tua lại tới khi trúng."""
-        if self._wanted_ms is None or self._tries == 0:
-            return
-        if abs(self.position_ms - self._wanted_ms) > self._step_ms:
-            self._tries -= 1
-            self._seek(self._wanted_ms)
-
-    def toggle(self) -> None:
-        playing = self.player.playbackState() == QMediaPlayer.PlaybackState.PlayingState
-        self._wanted_ms = None
-        if playing:
-            self.player.pause()
-        else:
-            self.player.play()
-
-    def _on_slider(self, ms: int) -> None:
-        self._wanted_ms = None
-        self.player.setPosition(ms)
-
-    def _on_frame(self, frame: QVideoFrame) -> None:
-        if not frame.isValid():
-            return
-        if frame.endTime() > frame.startTime() >= 0:
-            self._step_ms = max(1, round((frame.endTime() - frame.startTime()) / 1000))
-        self.time.setText(f"{self.position_ms} ms")
+    def _on_shown(self, ms: int) -> None:
+        self.time.setText(f"{ms} ms")
         if not self.slider.isSliderDown():
             with QSignalBlocker(self.slider):
-                self.slider.setValue(self.position_ms)
-
-    def _on_status(self, status: QMediaPlayer.MediaStatus) -> None:
-        ready = (QMediaPlayer.MediaStatus.LoadedMedia, QMediaPlayer.MediaStatus.BufferedMedia)
-        if self._target_ms is not None and status in ready:
-            target, self._target_ms = self._target_ms, None
-            self.player.setPlaybackRate(SPEED)
-            self.show_at(target)
+                self.slider.setValue(ms)
 
     def _on_state(self, state: QMediaPlayer.PlaybackState) -> None:
         playing = state == QMediaPlayer.PlaybackState.PlayingState

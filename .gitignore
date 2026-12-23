@@ -50,6 +50,10 @@ dist/
 *.task
 *.tflite
 
+# Khoá phân đoạn: chỉ commit segmentation-<nhánh>.json, không commit bảng lưới và bản chạy thử
+/configs/segmentation-*.grid.json
+/configs/segmentation-*.synthetic.json
+
 # Artifact MLflow, DVC, log
 mlruns/
 mlartifacts/

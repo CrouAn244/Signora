@@ -1,11 +1,13 @@
 """Nạp ví dụ và chấm phân đoạn (và WER khi có bundle).
 
-Chuỗi tổng hợp:
+Chuỗi ghép từ clip VieSign:
   python -m ml.sequences.evaluate --cache <keypoints> --vocabulary app-demo --role val
 Video tự quay (chỉ ranh giới):
   python -m ml.sequences.evaluate --recordings <mốc.csv> --videos <thư mục> --cache <thư mục>
       --model <holistic_landmarker.task> --role val
-Role test chỉ chạy ở lần chấm cuối (SN-036), sau khi đã khoá cấu hình.
+Thêm --synthetic (bỏ --cache) để chạy thử trên keypoint tổng hợp. Dữ liệu thật cần cổng SN-003.
+Role test chỉ chạy sau freeze: --bundle phải là một bundle đã khoá, cấu hình lấy từ bundle đó, mỗi
+lần chạy ghi một dòng vào test-access.jsonl như ml.eval.score_test.
 """
 
 import argparse
@@ -14,14 +16,17 @@ import importlib
 import json
 import os
 from collections.abc import Sequence
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, get_args
 
-from ml.data.manifests import load_manifest
+from ml.data.guards import guard_selection, learning_data
+from ml.data.manifests import Manifest, load_manifest
 from ml.data.viesign import DataError, default_catalog
+from ml.eval import freeze
 from ml.sequences.annotations import read_annotations
 from ml.sequences.compose import Example, Word, compose
-from ml.sequences.manifest import SEQUENCE_DIR, Item, check_specs, load_specs
+from ml.sequences.manifest import SEQUENCE_DIR, Item, SequenceSpec, check_specs, load_specs
 from ml.sequences.metrics import (
     TOLERANCE_MS,
     SegmentationCounts,
@@ -29,6 +34,13 @@ from ml.sequences.metrics import (
     segmentation_counts,
     word_errors,
 )
+from ml.sequences.synthetic import synthetic_examples
+from ml.train.clips import DataSource, ManifestSource, SyntheticSource
+from ml.train.gate import GATE_FILE, GateError, require_gate
+from ml.train.run_all import DEFAULT_ROOT, SYNTHETIC_ROOT
+from ml.train.runs import code_sha
+from ml.train.segmentation import SegmentationError, read_choice
+from signora.bundle import bundle_digest, load_bundle
 from signora.contracts.bundle import SegmentationConfig, Vocabulary
 from signora.contracts.interfaces import Recognizer, Segment
 from signora.contracts.results import SegmentStatus
@@ -80,12 +92,27 @@ def _keypoints() -> Any:
     return importlib.import_module("signora.keypoints")
 
 
-def load_synthetic(
-    vocabulary: Vocabulary, role: str, cache: Path, directory: Path = SEQUENCE_DIR
+def guard_specs(specs: Sequence[SequenceSpec], manifest: Manifest) -> None:
+    """Clip trong chuỗi dùng để chọn tham số phải qua cùng chốt chặn với chọn checkpoint."""
+    used = {item.video_id for spec in specs for item in spec.items}
+    rows = [row for row in manifest.rows("val") if row.video_id in used]
+    guard_selection(rows, manifest, learning_data(manifest).train)
+
+
+def load_composed(
+    vocabulary: Vocabulary,
+    role: str,
+    cache: Path,
+    directory: Path = SEQUENCE_DIR,
+    *,
+    selection: bool = False,
 ) -> tuple[list[Example], str]:
-    """cache là --out của scripts/extract_batch.py."""
+    """cache là --out của scripts/extract_batch.py. selection: dùng để chọn tham số."""
     specs, digest = load_specs(directory / f"{vocabulary}.{role}.jsonl")
-    check_specs(specs, load_manifest(vocabulary), role)
+    manifest = load_manifest(vocabulary)
+    check_specs(specs, manifest, role)
+    if selection:
+        guard_specs(specs, manifest)
     catalog, keypoints = default_catalog(), _keypoints()
     root = cache / keypoints.CACHE_SCHEMA
 
@@ -124,52 +151,113 @@ def load_recordings(
 
 
 def add_source_arguments(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument("--cache", type=Path, required=True, help="cache keypoint, ngoài Git")
+    parser.add_argument("--cache", type=Path, help="cache keypoint, ngoài Git")
+    parser.add_argument("--synthetic", action="store_true", help="keypoint tổng hợp, để chạy thử")
     parser.add_argument("--vocabulary", choices=get_args(Vocabulary), default="evaluation-subset")
     parser.add_argument("--recordings", type=Path, help="CSV mốc nghỉ của video tự quay")
     parser.add_argument("--videos", type=Path, help="thư mục video tự quay")
     parser.add_argument("--model", type=Path, help="holistic_landmarker.task")
 
 
-def load_examples(args: argparse.Namespace, role: str) -> tuple[list[Example], dict[str, str]]:
+def open_source(
+    parser: argparse.ArgumentParser, args: argparse.Namespace, gate: Path
+) -> DataSource:
+    """Nguồn dữ liệu đã qua cổng SN-003; dữ liệu thật thiếu chữ ký thì dừng, chưa đọc gì."""
+    if args.synthetic:
+        if args.recordings:
+            parser.error("--synthetic không đi cùng --recordings")
+        return SyntheticSource()
+    if args.cache is None:
+        parser.error("cần --cache, hoặc --synthetic để chạy thử")
+    source = ManifestSource(args.cache)
+    try:
+        require_gate(source, [args.vocabulary], gate)
+    except GateError as error:
+        parser.exit(2, f"{error}\n")
+    return source
+
+
+def load_examples(
+    args: argparse.Namespace, source: DataSource, role: str, *, selection: bool = False
+) -> tuple[list[Example], dict[str, Any]]:
+    """Ví dụ và nguồn gốc của chúng, cùng tên trường với SegmentationChoice."""
     if args.recordings:
         if not (args.videos and args.model):
             raise SystemExit("--recordings cần --videos và --model")
         examples, digest = load_recordings(
             args.recordings, role, args.videos, args.cache, args.model
         )
-        source = "self_recorded"
+    elif isinstance(source, SyntheticSource):
+        examples, digest = synthetic_examples(source, args.vocabulary, role)
     else:
-        examples, digest = load_synthetic(args.vocabulary, role, args.cache)
-        source = f"synthetic/{args.vocabulary}"
+        examples, digest = load_composed(args.vocabulary, role, args.cache, selection=selection)
     if not examples:
         raise SystemExit(f"không có ví dụ nào ở role {role}")
-    return examples, {"source": source, "role": role, "manifest_sha256": digest}
+    return examples, {
+        "vocabulary": args.vocabulary,
+        "data_kind": source.kind,
+        "examples_source": "self_recorded" if args.recordings else "composed",
+        "role": role,
+        "manifest_sha256": source.hashes(args.vocabulary)[0],
+        "examples_sha256": digest,
+        "examples": len(examples),
+    }
 
 
-def main(argv: Sequence[str] | None = None) -> int:
+def open_test(args: argparse.Namespace, source: DataSource, root: Path) -> None:
+    """Chỉ cho đọc test khi bundle đã freeze; ghi lần đọc trước khi mở dữ liệu."""
+    if args.config or not args.bundle:
+        raise freeze.FreezeError("role test cần --bundle đã freeze và không nhận --config")
+    frozen = freeze.load_freeze(root, source)
+    digest = bundle_digest(args.bundle)
+    runs = [run for run in frozen["runs"] if run["bundle_digest"] == digest]
+    if not runs:
+        raise freeze.FreezeError(f"{args.bundle} không nằm trong danh sách đã freeze")
+    entry = {
+        "at": datetime.now(UTC).isoformat(timespec="seconds"),
+        "freeze_id": frozen["freeze_id"],
+        "code_sha": code_sha(),
+        "command": "ml.sequences.evaluate",
+        "bundle": runs[0]["run"],
+        "examples": "self_recorded" if args.recordings else "composed",
+    }
+    with (root / "test-access.jsonl").open("a", encoding="utf-8") as log:
+        log.write(json.dumps(entry, ensure_ascii=False) + "\n")
+
+
+def main(argv: Sequence[str] | None = None, gate: Path = GATE_FILE) -> int:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
     add_source_arguments(parser)
     parser.add_argument("--role", choices=("val", "test"), required=True)
     parser.add_argument("--config", type=Path, help="JSON từ ml.sequences.tune; bỏ trống: mặc định")
-    parser.add_argument("--bundle", type=Path, help="gói suy luận để tính WER chuỗi tổng hợp")
+    parser.add_argument("--bundle", type=Path, help="gói suy luận: cấu hình, và WER chuỗi ghép")
+    parser.add_argument("--runs-root", type=Path, help="thư mục đã freeze, chỉ dùng cho role test")
     args = parser.parse_args(argv)
+    source = open_source(parser, args, gate)
 
-    recognizer: Recognizer | None = None
+    recognizer = None
     config = SegmentationConfig()
     if args.bundle:
-        recognizer = importlib.import_module("signora.bundle").load_bundle(args.bundle)
-        assert recognizer is not None
+        recognizer = load_bundle(args.bundle)
         config = recognizer.manifest.segmentation
         if recognizer.manifest.vocabulary != args.vocabulary:
             raise SystemExit("bundle khác vocabulary của chuỗi")
-    if args.config:
-        text = args.config.read_text(encoding="utf-8")
-        config = SegmentationConfig.model_validate(json.loads(text)["config"])
-    examples, source = load_examples(args, args.role)
-    report = source | {"config": config.model_dump()} | evaluate(examples, config, recognizer)
+    try:
+        if args.role == "test":
+            root = args.runs_root or (SYNTHETIC_ROOT if args.synthetic else DEFAULT_ROOT)
+            open_test(args, source, root)
+        elif args.config:
+            config = read_choice(args.config, args.vocabulary, source.kind).config
+    except freeze.FreezeError as error:
+        parser.exit(2, f"{error}\n")
+    except SegmentationError as error:
+        raise SystemExit(str(error)) from error
+    examples, info = load_examples(args, source, args.role)
+    if args.recordings:  # không có nhãn ký hiệu nên chỉ chấm ranh giới
+        recognizer = None
+    report = info | {"config": config.model_dump()} | evaluate(examples, config, recognizer)
     print(json.dumps(report, ensure_ascii=False, indent=2))
     return 0
 

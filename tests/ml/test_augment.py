@@ -18,6 +18,10 @@ OFF = AugmentConfig(
     time_warp=0,
     hand_drop_probability=0,
     hand_drop_length=0,
+    rest_probability=0,
+    rest_max_s=0,
+    low_fps_probability=0,
+    min_fps=10,
 )
 
 
@@ -76,6 +80,51 @@ def test_retiming_interpolates_only_between_visible_samples() -> None:
         values = points[i, mask[i, :, 50], 50, 1]
         assert len(values)
         assert values.min() >= low[i] - 1e-5 and values.max() <= high[i] + 1e-5
+
+
+def test_rest_adds_time_at_both_ends_and_keeps_the_sign_inside() -> None:
+    config = OFF.model_copy(update={"rest_probability": 1.0, "rest_max_s": 1.0})
+    c = clips()
+    points, mask, dt = run(config)
+    frames = points.shape[1]
+    added = (dt - c.dt_s) * (frames - 1)
+    assert (added > 0).all() and (added <= 2.0 + 1e-5).all() and added.max() > 0.8
+    right = points[:, :, 46, :2]
+    parked = np.abs(right[:, 0] - right[:, 1]).max(axis=1) < 1e-4  # mẫu đầu đã đứng yên
+    assert parked.mean() > 0.7
+    original = c.points[:, :, 46, :2]
+    # Nửa số clip giữ nguyên thế tay đầu, nửa kia hạ tay về trước bụng.
+    same = np.abs(right[:, 0] - original[:, 0]).max(axis=1) < 1e-4
+    low = (right[:, 0, 1] >= 1.0) & (right[:, 0, 1] <= 1.5) & (right[:, 0, 0] < 0)
+    assert 0.2 < same.mean() < 0.8 and (same | low)[parked].all()
+    assert mask[:, 0, 46].all() and mask[:, -1, 46].all()
+    # Hai vai không đổi, và mọi vị trí của ký hiệu gốc vẫn đi qua.
+    assert np.allclose(points[:, :, 11], c.points[:, :1, 11], atol=0.3)
+    for i in range(len(points)):
+        reach = np.abs(right[i][:, None] - original[i][None, ::8]).sum(axis=2).min(axis=0)
+        assert np.median(reach) < 0.25
+
+
+def test_rest_never_shows_a_hidden_hand() -> None:
+    config = OFF.model_copy(update={"rest_probability": 1.0, "rest_max_s": 1.0})
+    c = clips()
+    absent = ~c.mask[:, :, 25:46].any(axis=(1, 2))
+    points, mask, _ = run(config)
+    assert absent.any() and not mask[absent][:, :, 25:46].any()
+    assert (points[~mask] == 0).all()
+
+
+def test_low_fps_is_piecewise_linear_and_bounded() -> None:
+    config = OFF.model_copy(update={"low_fps_probability": 1.0, "min_fps": 10})
+    c = clips()
+    points, _, dt = run(config)
+    assert np.allclose(dt, c.dt_s)
+    bend = np.abs(np.diff(points[:, :, 11, 0], n=2, axis=1)) > 1e-6
+    step = np.array([np.diff(np.flatnonzero(row)).min() for row in bend])
+    assert (step * c.dt_s <= 1 / 10 + 1e-6).all()
+    assert step.max() >= 2 and step.min() == 1
+    for i, k in enumerate(step):  # các frame giả lập giữ đúng giá trị gốc
+        assert np.allclose(points[i, :63:k, 11], c.points[i, :63:k, 11], atol=1e-5)
 
 
 def test_same_generator_state_gives_same_batch() -> None:

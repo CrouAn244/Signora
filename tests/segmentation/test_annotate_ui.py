@@ -16,11 +16,13 @@ from PySide6.QtCore import Qt  # noqa: E402
 from PySide6.QtTest import QTest  # noqa: E402
 from PySide6.QtWidgets import QApplication, QMessageBox, QTableWidgetItem  # noqa: E402
 
-from ml.sequences.annotations import Mark, read_annotations  # noqa: E402
+from ml.sequences.annotations import Annotation, ClipInfo, Mark, read_annotations, save_annotation  # noqa: E402
 from scripts.annotate_pauses import AnnotateWindow, clock  # noqa: E402
+from tests.segmentation.delayed_mp4 import delay_video  # noqa: E402
 
 pytestmark = pytest.mark.gui
 FPS, FRAMES, BITS = 25, 75, 7
+LATE_MS = 30
 
 
 @pytest.fixture(scope="module")
@@ -39,6 +41,8 @@ def videos(tmp_path_factory: pytest.TempPathFactory) -> Path:
             writer.write(image)
         writer.release()
         plain.replace(folder / name)
+    late = delay_video((folder / "clip a.mp4").read_bytes(), LATE_MS)
+    (folder / "clip c.mp4").write_bytes(late)
     return folder
 
 
@@ -82,7 +86,7 @@ def _shown(view: AnnotateWindow) -> int:
 
 def _open(view: AnnotateWindow, row: int = 0) -> None:
     view.clips.setCurrentRow(row)
-    _wait(lambda: view.player.duration() > 0 and view.video.videoSink().videoFrame().isValid())
+    _wait(lambda: view.player.duration() > 0 and view.position_ms is not None)
 
 
 def _seek(view: AnnotateWindow, number: int) -> None:
@@ -134,6 +138,47 @@ def test_marking_while_playing_and_stepping(window: AnnotateWindow) -> None:
     QTest.keyClick(window, Qt.Key.Key_Left)
     _wait(lambda: _shown(window) == 30)
     assert window.position_ms == 1200
+
+
+def test_seek_before_clip_is_loaded_is_not_lost(window: AnnotateWindow, tmp_path: Path) -> None:
+    for name in ("clip a.mp4", "clip b.mp4"):
+        info = ClipInfo(name, "p1", "s1", "test", "an")
+        save_annotation(tmp_path / "mốc.csv", Annotation(info, [Mark(1600, 2400)]))
+    window.clips.setCurrentRow(0)
+    window.table.cellClicked.emit(0, 0)  # bấm mốc khi clip còn đang nạp
+    assert window.player.duration() == 0
+    _wait(lambda: _shown(window) == 40)
+    assert window.position_ms == 1600
+    # Đổi clip ngay thì lệnh tua của clip trước không áp vào clip sau.
+    window.clips.setCurrentRow(1)
+    window.table.cellClicked.emit(0, 1)
+    window.clips.setCurrentRow(0)
+    _wait(lambda: window.player.duration() > 0)
+    QTest.qWait(700)
+    assert _shown(window) == 0
+
+
+def test_mark_counts_from_the_first_picture(window: AnnotateWindow) -> None:
+    """Hình đầu của clip có tiếng thường không ở 0 ms; mốc phải theo gốc của extract_video."""
+    window.clips.setCurrentRow(2)
+    window.mark_start()
+    assert window._marker.pending_ms is None  # clip chưa hiện hình thì không ghi mốc
+    _wait(lambda: window.video.videoSink().videoFrame().isValid())
+    assert window.video.videoSink().videoFrame().startTime() == LATE_MS * 1000
+    assert window.position_ms == 0
+    window.seeker.show_at(1000)
+    _wait(lambda: _shown(window) == 25)
+    window.mark_start()
+    assert window._marker.pending_ms == 1000
+
+
+def test_play_pressed_while_loading_starts_after_first_picture(window: AnnotateWindow) -> None:
+    window.clips.setCurrentRow(2)
+    window.toggle()
+    _wait(lambda: _shown(window) > 5)
+    window.toggle()
+    number = _shown(window)
+    assert window.position_ms == number * 40
 
 
 def test_typing_in_fields_does_not_mark(window: AnnotateWindow) -> None:

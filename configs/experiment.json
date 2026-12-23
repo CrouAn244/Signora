@@ -1,5 +1,5 @@
 {
-  "version": "exp-1",
+  "version": "exp-2",
   "seeds": [0, 1, 2],
   "app_seed": 0,
   "feature": {"use_z": false, "max_gap_ms": 400},
@@ -34,6 +34,10 @@
     "time_crop": 0.1,
     "time_warp": 0.2,
     "hand_drop_probability": 0.2,
-    "hand_drop_length": 0.25
+    "hand_drop_length": 0.25,
+    "rest_probability": 0.3,
+    "rest_max_s": 1.0,
+    "low_fps_probability": 0.3,
+    "min_fps": 10
   }
 }

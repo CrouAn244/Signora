@@ -2,18 +2,21 @@
 
 Chạy sau khi cổng SN-003 mở và có cache val (xem docs/data/segmentation.md):
   python -m ml.sequences.tune --cache <keypoints> --vocabulary evaluation-subset --out <tệp.json>
-Video tự quay: thêm --recordings, --videos, --model như ml.sequences.evaluate.
+Tệp --out dùng nguyên làm configs/segmentation-<nhánh>.json (ml.train.segmentation); bảng cả lưới ở
+<tệp>.grid.json. Video tự quay chỉ dùng cho app-demo: thêm --recordings, --videos, --model.
 """
 
 import argparse
-import json
 from collections.abc import Iterator, Sequence
 from itertools import product
 from pathlib import Path
 from typing import Any
 
 from ml.sequences.compose import Example
-from ml.sequences.evaluate import add_source_arguments, evaluate, load_examples
+from ml.sequences.evaluate import add_source_arguments, evaluate, load_examples, open_source
+from ml.train.gate import GATE_FILE
+from ml.train.runs import code_sha, write_json
+from ml.train.segmentation import SegmentationChoice, role_of
 from signora.contracts.bundle import SegmentationConfig
 
 START_SPEED = (0.4, 0.6, 0.8, 1.0)
@@ -53,7 +56,7 @@ def tune(examples: Sequence[Example]) -> list[dict[str, Any]]:
     return sorted(results, key=rank)
 
 
-def main(argv: Sequence[str] | None = None) -> int:
+def main(argv: Sequence[str] | None = None, gate: Path = GATE_FILE) -> int:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
@@ -61,13 +64,22 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args(argv)
     out = args.out.resolve()
-    examples, source = load_examples(args, "val")
+    source = open_source(parser, args, gate)
+    if args.recordings and args.vocabulary != "app-demo":
+        raise SystemExit("video tự quay chỉ được chọn ngưỡng cho --vocabulary app-demo")
+    examples, info = load_examples(args, source, "val", selection=True)
     results = tune(examples)
-    best = results[0]
-    report = source | {"examples": len(examples)} | best | {"grid": results}
+    choice = SegmentationChoice(
+        model_role=role_of(args.vocabulary),
+        code_sha=code_sha(),
+        config=SegmentationConfig.model_validate(results[0]["config"]),
+        scores=results[0]["segmentation"],
+        **info,
+    )
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print(json.dumps({"examples": len(examples)} | best, ensure_ascii=False, indent=2))
+    write_json(out.with_suffix(".grid.json"), results)
+    write_json(out, choice.model_dump(mode="json"))
+    print(choice.model_dump_json(indent=2))
     return 0
 
 
