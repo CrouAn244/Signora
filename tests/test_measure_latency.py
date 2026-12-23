@@ -1,6 +1,9 @@
 """Script đo độ trễ: phép tách khâu trên mốc biết trước, và một lượt ngắn qua app/API thật."""
 
 import json
+import sys
+import threading
+import time
 from collections import Counter
 from collections.abc import Iterator
 from dataclasses import replace
@@ -12,7 +15,7 @@ import pytest
 from scripts import measure_latency as latency
 from scripts.measure_latency import REST_STAGES, WS_STAGES, Plan, Probe, Turn
 from signora.contracts.results import Candidate, SegmentResult, SegmentStatus, Timing
-from tests.api.support import make_manifest
+from tests.api.support import make_manifest, wait_until
 
 
 def result(end_ms: int, wait_ms: float, *, invalid: bool = False) -> SegmentResult:
@@ -117,6 +120,62 @@ def test_official_run_refuses_anything_synthetic_or_untraceable() -> None:
     assert "BUNDLE TỔNG HỢP" in latency.labels(Plan(Path("b"), camera=0, official=True), fake)[0]
 
 
+FAKE_DOCKER = """
+import sys, time
+if sys.argv[2] == "ps":
+    print("abc123" if f"publish={sys.argv[1]}" in sys.argv else "")
+else:
+    assert sys.argv[-1] == "abc123"
+    for used in ("0B", "512MiB", "1.5GiB", "700.4MiB"):
+        print(f"\\x1b[H{used} / 2GiB\\x1b[K\\n\\x1b[J", flush=True)
+    time.sleep(60)
+"""
+
+
+def fake_docker(folder: Path, port: str) -> tuple[str, ...]:
+    """Docker chỉ có một container, mở cổng port."""
+    script = folder / "docker.py"
+    script.write_text(FAKE_DOCKER, encoding="utf-8")
+    return sys.executable, str(script), port
+
+
+@pytest.mark.parametrize(
+    ("line", "expected"),
+    [
+        ("318MiB / 512MiB", 318),
+        ("\x1b[J\x1b[H1.5GiB / 2GiB\x1b[K", 1536),
+        ("512KiB / 2GiB", 0.5),
+        ("0B / 0B", None),
+        ("-- / --", None),
+        ("\x1b[K", None),
+    ],
+)
+def test_docker_memory_units(line: str, expected: float | None) -> None:
+    assert latency.parse_memory_usage(line) == expected
+
+
+def test_container_memory_follows_the_published_port(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(latency, "DOCKER", fake_docker(tmp_path, "8000"))
+    before = threading.active_count()
+    started = time.monotonic()
+    with latency.container_memory("http://127.0.0.1:8000") as samples:
+        wait_until(lambda: len(samples) == 3, 20)
+    assert samples == pytest.approx([512, 1536, 700.4])
+    assert time.monotonic() - started < 40, "phải dừng docker stats, không chờ nó tự hết"
+    assert threading.active_count() == before
+    for other in ("http://127.0.0.1:8001", "http://192.0.2.1:8000"):
+        with latency.container_memory(other) as samples:
+            assert samples == []
+
+
+def test_missing_docker_does_not_stop_the_measurement(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(latency, "DOCKER", ("khong-co-docker",))
+    with latency.container_memory("http://127.0.0.1:8000") as samples:
+        assert samples == []
+
+
 def test_scripted_sign_is_cut_once_per_cycle_by_the_real_segmenter() -> None:
     import numpy as np
 
@@ -197,7 +256,9 @@ def test_output_is_labelled_and_has_no_content(output: dict[str, Any], tmp_path:
 
 
 @pytest.mark.gui
-def test_video_against_a_running_api(bundle: Path, tmp_path: Path) -> None:
+def test_video_against_a_running_api(
+    bundle: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """Đường đo chính thức: keypoint lấy từ bộ trích, API đã chạy sẵn, đúng bundle đã khai."""
     from ml.train.synthetic_bundle import build_synthetic_bundle
     from signora.bundle import load_bundle
@@ -226,6 +287,7 @@ def test_video_against_a_running_api(bundle: Path, tmp_path: Path) -> None:
     other = tmp_path / "other"
     build_synthetic_bundle(other, seed=1)
     with latency.local_api(bundle, load_bundle(bundle).manifest) as (url, _):
+        monkeypatch.setattr(latency, "DOCKER", fake_docker(tmp_path, url.rpartition(":")[2]))
         plan = Plan(bundle, count=2, warmup=1, max_minutes=1, video=video, api_url=url)
         output = latency.measure(plan, backend)
         with pytest.raises(latency.RunError, match="bundle khác"):
@@ -233,7 +295,9 @@ def test_video_against_a_running_api(bundle: Path, tmp_path: Path) -> None:
     assert output["ws"]["complete"] and output["rest"]["complete"]
     assert output["data_kind"] == "video" and output["api"]["mode"] == "external"
     assert "rest_detect" not in output["ws"]["stages"]
-    assert output["memory"]["api_peak_mb"] is None
+    memory = output["memory"]
+    assert (memory["api_peak_mb"], memory["api_source"]) == (1536, "docker_stats")
+    assert "API 1536 MB (docker stats, 3 lần đọc)" in latency.render_markdown(output)
     assert output["frames"]["with_person"] == output["frames"]["extracted"]
     text = json.dumps(output, ensure_ascii=False) + latency.render_markdown(output)
     assert "riêng tư" not in text and "HÌNH TỔNG HỢP" not in text

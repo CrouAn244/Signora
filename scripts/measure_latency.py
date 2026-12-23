@@ -14,6 +14,7 @@ import json
 import multiprocessing
 import os
 import platform
+import re
 import socket
 import subprocess
 import sys
@@ -22,13 +23,14 @@ import threading
 import time
 from collections import Counter
 from collections.abc import Callable, Iterator, Sequence
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 from unittest.mock import patch
+from urllib.parse import urlsplit
 
 import numpy as np
 
@@ -50,6 +52,7 @@ REST_MARGIN_MS = 500  # nghỉ dài hơn min_pause_ms chừng này để mỗi k
 WORD_TURN_S = 1.2  # thời gian ghi mỗi lượt ở tab Một từ
 MAX_ERRORS = 10  # nhiều lỗi hơn thì dừng, không đo tiếp trên API hỏng
 SENTENCE = 6  # xoá chuỗi thẻ sau chừng này từ, như khi người dùng xong một câu
+DOCKER: tuple[str, ...] = ("docker",)  # test thay bằng bản giả
 CODE_PATHS = ("src", "ml", "configs", "apps", "services", "scripts")
 
 # Các khâu nối tiếp nhau; cộng lại đúng bằng total.
@@ -614,6 +617,56 @@ def peak_memory_mb(pid: int) -> int | None:
         kernel.CloseHandle(handle)
 
 
+def parse_memory_usage(line: str) -> float | None:
+    """'318.5MiB / 2GiB' của docker stats, có thể lẫn mã điều khiển màn hình -> MB như nơi khác."""
+    found = re.search(r"([\d.]+)([KMGT]?)i?B / ", line)
+    if found is None or not float(found[1]):
+        return None  # docker báo 0B trước khi có số đầu tiên
+    return float(found[1]) * 1024.0 ** (" KMGT".index(found[2] or " ") - 2)
+
+
+@contextmanager
+def container_memory(api_url: str) -> Iterator[list[float]]:
+    """RAM (MB) mà docker stats báo khoảng mỗi giây cho container mở cổng của api_url trên máy này.
+
+    Danh sách rỗng khi API không chạy trong Docker của máy hoặc Docker không trả lời."""
+    url = urlsplit(api_url)
+    samples: list[float] = []
+    ids: list[str] = []
+    if url.hostname in ("127.0.0.1", "localhost", "::1"):
+        command = [*DOCKER, "ps", "--filter", f"publish={url.port or 80}", "--format", "{{.ID}}"]
+        with suppress(OSError, subprocess.TimeoutExpired):
+            ids = subprocess.run(command, capture_output=True, text=True, timeout=15).stdout.split()
+    if len(ids) != 1:
+        yield samples
+        return
+    # Một tiến trình chạy suốt lượt đo, đỡ tốn CPU hơn gọi lại --no-stream mỗi giây.
+    process = subprocess.Popen(
+        [*DOCKER, "stats", "--format", "{{.MemUsage}}", ids[0]],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.DEVNULL,
+        text=True,
+        encoding="utf-8",
+    )
+    assert process.stdout is not None
+    lines = process.stdout
+
+    def follow() -> None:
+        for line in lines:
+            if (value := parse_memory_usage(line)) is not None:
+                samples.append(value)
+
+    reader = threading.Thread(target=follow, daemon=True)
+    reader.start()
+    try:
+        yield samples
+    finally:
+        process.terminate()
+        process.wait(10)
+        reader.join(10)
+        lines.close()
+
+
 def machine_info() -> dict[str, Any]:
     cpu = platform.processor()
     if sys.platform == "win32":
@@ -709,7 +762,7 @@ def labels(plan: Plan, manifest: BundleManifest) -> list[str]:
     return result
 
 
-def not_measured(plan: Plan) -> list[str]:
+def not_measured(plan: Plan, api_samples: int = 0) -> list[str]:
     result = [
         "Từ lúc ánh sáng vào camera tới lúc app nhận frame (phơi sáng, driver, USB).",
         "Từ lúc Qt vẽ xong tới lúc màn hình đổi điểm ảnh (compositor, tần số quét).",
@@ -720,8 +773,10 @@ def not_measured(plan: Plan) -> list[str]:
         result.append("Decode của camera: read() gồm cả thời gian chờ frame kế, không tách được.")
     if plan.data_kind != "synthetic":
         result.append("Tay dừng thật tới lúc segmenter thấy yên: cần mốc gán tay (SN-032).")
-    if plan.api_url is not None:
-        result.append("RAM của API ngoài: xem docker stats trong lúc đo.")
+    if plan.api_url is not None and api_samples:
+        result.append("Đỉnh RAM ngắn hơn một giây của API: docker stats chỉ báo mỗi giây một số.")
+    elif plan.api_url is not None:
+        result.append("RAM của API ngoài: không thấy container mở cổng này trong Docker của máy.")
     return result
 
 
@@ -807,13 +862,22 @@ def measure(plan: Plan, inner: "KeypointBackend | None" = None) -> dict[str, Any
                 peaks = {
                     "app_peak_mb": peak_memory_mb(os.getpid()),
                     "api_peak_mb": peak_memory_mb(api_pid) if api_pid else None,
+                    "api_source": "process" if api_pid else None,
+                    "api_samples": 0,
                 }
             finally:
                 window.close()
             return {"ws": ws, "rest": rest, "memory": peaks, "platform": app.platformName()}
 
         if plan.api_url is not None:
-            measured = drive(plan.api_url, None)
+            with container_memory(plan.api_url) as samples:
+                measured = drive(plan.api_url, None)
+            if samples:
+                measured["memory"] |= {
+                    "api_peak_mb": round(max(samples)),
+                    "api_source": "docker_stats",
+                    "api_samples": len(samples),
+                }
         else:
             with local_api(plan.bundle, manifest) as (url, pid):
                 measured = drive(url, pid)
@@ -849,7 +913,7 @@ def measure(plan: Plan, inner: "KeypointBackend | None" = None) -> dict[str, Any
         "ws": measured["ws"],
         "rest": measured["rest"],
         "memory": measured["memory"] | {"machine_min_available_mb": min(available, default=None)},
-        "not_measured": not_measured(plan),
+        "not_measured": not_measured(plan, measured["memory"]["api_samples"]),
     }
 
 
@@ -885,6 +949,7 @@ def render_markdown(output: dict[str, Any]) -> str:
     def mb(value: int | None) -> str:
         return "chưa đo" if value is None else f"{value} MB"
 
+    docker = f" (docker stats, {memory['api_samples']} lần đọc)" if memory["api_samples"] else ""
     kind = "chính thức" if output["run_kind"] == "official" else "CHẠY THỬ"
     lines = [f"# Độ trễ nhận diện ({kind})", ""]
     lines += [line for text in output["labels"] for line in (f"**{text}**", "")]
@@ -897,8 +962,8 @@ def render_markdown(output: dict[str, Any]) -> str:
         "làm nóng mỗi đường",
         f"- Máy: {machine['cpu']}, {machine['logical_cpus']} luồng, RAM {mb(machine['ram_mb'])}, "
         f"{machine['os']}, Qt {machine['qt_platform']}",
-        f"- RAM đỉnh: app {mb(memory['app_peak_mb'])}, API {mb(memory['api_peak_mb'])}; RAM trống "
-        f"thấp nhất của máy {mb(memory['machine_min_available_mb'])}",
+        f"- RAM đỉnh: app {mb(memory['app_peak_mb'])}, API {mb(memory['api_peak_mb'])}{docker}; "
+        f"RAM trống thấp nhất của máy {mb(memory['machine_min_available_mb'])}",
         f"- Frame: đọc {frames['captured']}, trích {frames['extracted']}, MediaPipe thấy người ở "
         f"{frames['with_person']}",
         "",
