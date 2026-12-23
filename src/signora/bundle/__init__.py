@@ -1,1 +1,11 @@
-"""Inference bundle reading, writing and compatibility checks (owner A)."""
+"""Gói suy luận: đọc, ghi, kiểm toàn vẹn và chạy nhận diện."""
+
+from signora.bundle.store import (
+    BundleError,
+    BundleRecognizer,
+    bundle_digest,
+    load_bundle,
+    write_bundle,
+)
+
+__all__ = ["BundleError", "BundleRecognizer", "bundle_digest", "load_bundle", "write_bundle"]
