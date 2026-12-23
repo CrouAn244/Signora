@@ -2,7 +2,7 @@
 
 python -m scripts.annotate_pauses --videos <thư mục video> --csv <tệp mốc.csv>
 
-Mốc là thời gian trình chiếu của khung hình đang hiện (ms), không phải giờ lúc bấm phím.
+Mốc là thời gian của khung hình đang hiện (ms), gốc 0 ở khung hình đầu như khi trích keypoint.
 """
 
 import argparse
@@ -12,7 +12,7 @@ from pathlib import Path
 
 from PySide6.QtCore import QSignalBlocker, Qt, QUrl
 from PySide6.QtGui import QCloseEvent, QKeySequence, QShortcut
-from PySide6.QtMultimedia import QAudioOutput, QMediaPlayer, QVideoFrame
+from PySide6.QtMultimedia import QAudioOutput, QMediaPlayer
 from PySide6.QtMultimediaWidgets import QVideoWidget
 from PySide6.QtWidgets import (
     QApplication,
@@ -32,6 +32,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from ml.illustrations.widgets import FrameSeeker
 from ml.sequences.annotations import (
     SPLITS,
     Annotation,
@@ -58,7 +59,6 @@ class AnnotateWindow(QMainWindow):
         self._marker = Marker(Annotation(ClipInfo("-", "-", "-", SPLITS[0], "-")))
         self._dirty = False
         self._loaded_as = ""  # người gán của bản đang mở
-        self._step_ms = 33
         self.setWindowTitle("Signora: gán mốc nghỉ")
         self.resize(1200, 760)
 
@@ -69,7 +69,8 @@ class AnnotateWindow(QMainWindow):
         self._audio.setMuted(True)
         self.player.setAudioOutput(self._audio)
         self.player.setVideoOutput(self.video)
-        self.video.videoSink().videoFrameChanged.connect(self._on_frame)
+        self.seeker = FrameSeeker(self.player, self.video.videoSink())
+        self.seeker.shown.connect(self._on_shown)
         self.player.durationChanged.connect(lambda ms: self.slider.setRange(0, int(ms)))
         self.player.playbackStateChanged.connect(self._on_state)
         self.player.errorOccurred.connect(lambda _, text: self._say(f"Không phát được: {text}"))
@@ -94,7 +95,7 @@ class AnnotateWindow(QMainWindow):
         form.addRow("Split", self.split)
         form.addRow("Người gán", self.annotator)
 
-        self.slider.sliderMoved.connect(self.player.setPosition)
+        self.slider.sliderMoved.connect(self.seeker.scrub)
         self.time = QLabel(clock(0))
         self.pending = QLabel("")
         self.status = QLabel("Chọn một clip ở danh sách bên trái.")
@@ -124,8 +125,8 @@ class AnnotateWindow(QMainWindow):
             ("E", self.mark_end),
             ("Delete", self.delete_mark),
             ("Ctrl+S", self.save),
-            ("Left", lambda: self.step(-self._step_ms)),
-            ("Right", lambda: self.step(self._step_ms)),
+            ("Left", lambda: self.step(-self.seeker.step_ms)),
+            ("Right", lambda: self.step(self.seeker.step_ms)),
             ("Shift+Left", lambda: self.step(-SKIP_MS)),
             ("Shift+Right", lambda: self.step(SKIP_MS)),
         ):
@@ -156,41 +157,30 @@ class AnnotateWindow(QMainWindow):
     # --- phát ------------------------------------------------------------------------------
 
     @property
-    def position_ms(self) -> int:
-        """Mốc trình chiếu của khung hình đang hiện. Hỏi thẳng sink vì tín hiệu tới trễ hơn."""
-        start_us: int = self.video.videoSink().videoFrame().startTime()
-        return round(start_us / 1000) if start_us >= 0 else int(self.player.position())
+    def position_ms(self) -> int | None:
+        return self.seeker.position_ms
 
-    def _on_frame(self, frame: QVideoFrame) -> None:
-        if not frame.isValid():
-            return
-        start_us = frame.startTime()
-        if frame.endTime() > start_us >= 0:
-            self._step_ms = max(1, round((frame.endTime() - start_us) / 1000))
+    def _shown_ms(self) -> int:
         shown = self.position_ms
-        self.time.setText(clock(shown))
+        if shown is None:
+            raise AnnotationError("clip chưa hiện hình, chờ một chút rồi bấm lại")
+        return shown
+
+    def _on_shown(self, ms: int) -> None:
+        self.time.setText(clock(ms))
         if not self.slider.isSliderDown():
-            self.slider.setValue(shown)
+            self.slider.setValue(ms)
 
     def _on_state(self, state: QMediaPlayer.PlaybackState) -> None:
         playing = state == QMediaPlayer.PlaybackState.PlayingState
         self.play.setText("Dừng (Space)" if playing else "Phát (Space)")
 
     def toggle(self) -> None:
-        if self.player.playbackState() == QMediaPlayer.PlaybackState.PlayingState:
-            self.player.pause()
-        else:
-            self.player.play()
+        self.seeker.toggle()
 
     def step(self, delta_ms: int) -> None:
-        self._show(self.position_ms + delta_ms)
-
-    def _show(self, frame_ms: int) -> None:
-        """Dừng ở khung hình bắt đầu tại frame_ms."""
-        self.player.pause()
-        # Nhắm vào giữa khung hình để sai số làm tròn không trả về khung trước.
-        target = frame_ms + self._step_ms // 2
-        self.player.setPosition(min(max(0, target), max(0, self.player.duration() - 1)))
+        if self.position_ms is not None:
+            self.seeker.show_at(self.position_ms + delta_ms)
 
     # --- clip ------------------------------------------------------------------------------
 
@@ -216,8 +206,7 @@ class AnnotateWindow(QMainWindow):
         placeholder = ClipInfo(name, "-", "-", SPLITS[0], "-")
         self._marker = Marker(Annotation(placeholder, list(saved.marks) if saved else []))
         self._dirty = False
-        self.player.setSource(QUrl.fromLocalFile(str(self._videos / name)))
-        self.player.pause()  # hiện khung hình đầu
+        self.seeker.open(QUrl.fromLocalFile(str(self._videos / name)))
         self._refresh()
         self._say(f"{name}: {len(self._marker.annotation.marks)} mốc đã lưu")
         self.video.setFocus()
@@ -265,11 +254,11 @@ class AnnotateWindow(QMainWindow):
     # --- mốc -------------------------------------------------------------------------------
 
     def mark_start(self) -> None:
-        if self._attempt(lambda: self._marker.start(self.position_ms)):
+        if self._attempt(lambda: self._marker.start(self._shown_ms())):
             self._refresh()
 
     def mark_end(self) -> None:
-        if self._attempt(lambda: self._marker.end(self.position_ms)):
+        if self._attempt(lambda: self._marker.end(self._shown_ms())):
             self._touch()
             self._refresh()
 
@@ -293,7 +282,7 @@ class AnnotateWindow(QMainWindow):
 
     def _on_cell_clicked(self, row: int, column: int) -> None:
         mark = self._marker.annotation.marks[row]
-        self._show((mark.start_ms, mark.end_ms)[column])
+        self.seeker.show_at((mark.start_ms, mark.end_ms)[column])
 
     def save(self) -> bool:
         if not self._clip_id:

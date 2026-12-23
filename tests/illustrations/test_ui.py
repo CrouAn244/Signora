@@ -1,8 +1,10 @@
 """Chạy hai cửa sổ thật với clip, khung và ảnh tổng hợp."""
 
+import hashlib
 import os
 import time
 from collections.abc import Callable, Iterator
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -32,9 +34,11 @@ from tests.illustrations.synthetic import (
     BASIS,
     THREE_HOLDS,
     Library,
+    person,
     picture,
     write_basis,
 )
+from tests.segmentation.delayed_mp4 import delay_video
 
 pytestmark = pytest.mark.gui
 WORDS = ("xin_chào", "tạm_biệt")
@@ -126,6 +130,34 @@ def test_frames_moving_a_step_uses_the_displayed_picture(
     made = shop.store.current()[0]
     assert (made.set_version, made.steps[0].frame_index) == ("v2", target)
     assert frames.approve.isEnabled()
+
+
+def test_frames_records_the_picture_on_screen_when_video_starts_late(
+    app: QApplication, tmp_path: Path
+) -> None:
+    """Clip thật có tiếng: hình đầu không ở 0 ms theo giờ của Qt."""
+    library = Library(tmp_path / "kho")
+    clip = library.add("A0000", WORDS[0], cached=False)
+    video = library.videos / clip.relative_path
+    late = delay_video(video.read_bytes()[: -len("A0000")], 30)
+    video.write_bytes(late)
+    clip = replace(clip, sha256=hashlib.sha256(late).hexdigest())
+    library.catalog["A0000"] = clip
+    library.write_cache(clip, person(THREE_HOLDS))
+    shop = library.workshop(WORDS)
+    assert shop.build(0)[0] == "ok"
+    window = FramesWindow(shop)
+    window.show()
+    _select(window, "xin chào")
+    assert window.item is not None
+    window.player.show_at(20 * 40)
+    _wait(lambda: window.player.position_ms == 20 * 40)
+    image = window.player.video.videoSink().videoFrame().toImage()
+    bar = image.width() // 7
+    row = [image.pixelColor(i * bar + bar // 2, 120).lightness() > 128 for i in range(7)]
+    assert sum(1 << i for i, light in enumerate(row) if light) == 20
+    assert window._shown_frame() == 20
+    window.close()
 
 
 def test_frames_other_clip_and_missing_word(frames: FramesWindow, shop: Workshop) -> None:

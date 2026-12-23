@@ -1,4 +1,7 @@
+import contextlib
 import json
+import socket
+import threading
 import time
 from typing import Any
 
@@ -427,15 +430,29 @@ def test_recognizer_failure_closes_session_only(slow: bool) -> None:
 
 
 def test_client_that_never_reads_is_dropped() -> None:
+    # Đệm nhỏ ở cả hai đầu: Linux tự nới đệm TCP tới hàng chục MB nên server mãi không nghẽn.
     app = make_app(ws_send_timeout_s=0.2)
-    with serve(app) as address:
-        client = StreamClient(address, max_queue=1)
-        client.ws.socket.settimeout(5)
-        with pytest.raises((ConnectionClosed, OSError)):
-            for i in range(200_000):
-                client.start(f"s-{i}")
-                client.cancel(f"s-{i}")
-        assert_idle(app)
-        client.ws.socket.close()
+    with serve(app, send_buffer=8192) as address:
+        host, port = address.split(":")
+        raw = socket.socket()
+        raw.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 8192)
+        raw.connect((host, int(port)))
+        client = StreamClient(address, max_queue=1, sock=raw)
+
+        def flood() -> None:
+            with contextlib.suppress(ConnectionClosed, OSError):
+                for i in range(200_000):
+                    client.start(f"s-{i}")
+                    client.cancel(f"s-{i}")
+
+        sender = threading.Thread(target=flood, daemon=True)
+        sender.start()
+        try:
+            assert_idle(app)  # client vẫn mở kết nối: chính server phải bỏ nó
+        finally:
+            with contextlib.suppress(OSError):
+                raw.shutdown(socket.SHUT_RDWR)
+            sender.join(10)
+            raw.close()
     assert metric(app, "signora_ws_sessions_closed_total", reason="cancel") > 100
     assert metric(app, "signora_errors_total", transport="ws", code="protocol") == 0
