@@ -114,12 +114,25 @@ Lệnh tải phiên bản đó, kiểm digest và vai trò, đặt alias, tải 
 
 ## 8. Thời gian dự kiến
 
-Đo 24/12/2026 bằng `python -m ml.train.benchmark` trên dữ liệu tổng hợp cỡ hai vocab, RTX 5060 Laptop 8 GB, 3 epoch mỗi mạng. Đây là đo tốc độ, không phải chất lượng.
+Đo 24/12/2026 bằng `python -m ml.train.benchmark` trên dữ liệu tổng hợp cỡ ba vocab, RTX 5060 Laptop 8 GB, 3 epoch mỗi mạng (đã bỏ lượt khởi động CUDA). Đây là đo tốc độ, không phải chất lượng.
 
-| Vocab | SVM (20 cấu hình) | GRU | TCN | ST-GCN nhỏ |
-|---|---|---|---|---|
-| evaluation-subset | 2 s | 6,4 s/epoch (gồm khởi động CUDA) | 0,9 s/epoch | 2,7 s/epoch |
-| evaluation-447 | 98 s | 2,2 s/epoch | 2,2 s/epoch | 7,4 s/epoch |
-| VRAM đỉnh (447) | CPU | 444 MB | 264 MB | 3.241 MB |
+| Vocab | Đọc cache | SVM (20 cấu hình) | GRU | TCN | ST-GCN nhỏ |
+|---|---|---|---|---|---|
+| evaluation-subset | 56 s | 2 s | 0,79 s/epoch | 0,87 s/epoch | 3,30 s/epoch |
+| evaluation-447 | 116 s | 100 s | 2,23 s/epoch | 2,47 s/epoch | 7,61 s/epoch |
+| app-demo, lượt chọn / lượt cuối | 53 s | 2 s | 0,75 / 0,77 s/epoch | 0,88 / 0,92 s/epoch | 2,44 / 2,45 s/epoch |
+| VRAM đỉnh (447) | | CPU | 444 MB | 264 MB | 3.241 MB |
 
-Trần cả ma trận evaluation (2 SVM, 18 run mạng, đủ 200 epoch) khoảng 3,7 giờ; dừng sớm sẽ rút ngắn. Chưa gồm đọc cache và app-demo.
+Trần cả lịch, mọi mạng chạy đủ 200 epoch:
+
+| Phần | Phút |
+|---|---|
+| Đọc và chuẩn hoá cache ba vocab | 4 |
+| Ma trận evaluation: 2 SVM, 18 run mạng | 174 |
+| app-demo: hai lượt fit của kiến trúc chậm nhất (ST-GCN) | 16 |
+| Dự phòng chạy lại từ đầu run dài nhất (ST-GCN 447) | 25 |
+| **Tổng** | **219 (khoảng 3,7 giờ)** |
+
+- Dừng sớm sẽ rút ngắn. Tự thử lại đi tiếp từ checkpoint của epoch gần nhất nên thường rẻ hơn mức dự phòng một run.
+- Đọc cache đo 27 ms/clip trên tệp tổng hợp 0,76 MB vừa ghi, còn nằm trong RAM; đọc lần đầu từ ổ đĩa có thể chậm hơn.
+- RAM đỉnh của tiến trình đo là 2,8 GB. Chưa gồm chấm validation bằng CPU, ghi MLflow, chấm test, và chưa đo trên dữ liệu thật (**NOT VERIFIED**).
