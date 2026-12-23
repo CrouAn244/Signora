@@ -12,6 +12,7 @@ import argparse
 import ctypes
 import gc
 import json
+import subprocess
 import sys
 import traceback
 from collections.abc import Sequence
@@ -25,6 +26,7 @@ from ml.train.clips import DataSource, LearningSets, ManifestSource, SyntheticSo
 from ml.train.config import (
     DEFAULT_CONFIG,
     NETWORK_KINDS,
+    REPO,
     ExperimentConfig,
     RunSpec,
     load_config,
@@ -39,6 +41,7 @@ from signora.contracts.bundle import Vocabulary
 DEFAULT_ROOT = Path("D:/signora-derived/runs")
 SYNTHETIC_ROOT = Path("D:/signora-derived/runs-synthetic")
 CACHE_ROOT = Path("D:/signora-derived/keypoints")
+REPRODUCE_ROOT = "D:/signora-derived/runs-reproduce"  # tách khỏi kết quả đã freeze
 FREEZE_FILE = "freeze.json"
 FAILED_FILE = "failed.json"
 SELECTION_VOCABULARY: Vocabulary = "evaluation-subset"
@@ -77,6 +80,32 @@ def planned(root: Path, config: ExperimentConfig, vocabulary: Vocabulary) -> lis
         return matrix(config, vocabulary)
     kind, _ = select_app_kind(root, config)
     return [RunSpec(vocabulary, kind, 0 if kind == "svm" else config.app_seed)]
+
+
+def reproduce_command(vocabulary: Vocabulary, data_kind: str, options: Sequence[str] = ()) -> str:
+    """Lệnh chạy lại cả vocab ở code_sha của run. app-demo cần evaluation-subset để chọn kiến trúc.
+
+    Thư mục kết quả luôn là thư mục riêng, vì thư mục gốc có thể đã freeze.
+    """
+    vocabularies = [vocabulary] if vocabulary != "app-demo" else [SELECTION_VOCABULARY, vocabulary]
+    root = REPRODUCE_ROOT + ("" if data_kind == "viesign" else f"-{data_kind}")
+    command = ["python", "-m", "ml.train.run_all", "--stage", "validation", "--vocab"]
+    command += [*vocabularies, "--runs-root", root, "--no-mlflow", *options]
+    return subprocess.list2cmdline(command)
+
+
+def _options(args: argparse.Namespace) -> list[str]:
+    """Tuỳ chọn khác mặc định có ảnh hưởng tới kết quả, để ghi vào lệnh tái lập."""
+    options = ["--device", args.device]
+    if args.synthetic:
+        options.append("--synthetic")
+    elif args.cache_root != CACHE_ROOT:
+        options += ["--cache-root", args.cache_root.as_posix()]
+    config = args.config.resolve()
+    if config != DEFAULT_CONFIG:
+        inside = config.is_relative_to(REPO)
+        options += ["--config", (config.relative_to(REPO) if inside else config).as_posix()]
+    return options
 
 
 def _pending(
@@ -162,10 +191,11 @@ def run_all(
     tracker: RunLogger | None,
     gate: Path = GATE_FILE,
     redo_app: bool = False,
+    options: Sequence[str] = (),
 ) -> dict[str, str]:
     """Trả trạng thái từng run: done | failed; vocab không chạy được thì chỉ có tên vocab.
 
-    Một run hoặc một vocab lỗi không chặn phần còn lại.
+    Một run hoặc một vocab lỗi không chặn phần còn lại. options: tuỳ chọn ghi vào lệnh tái lập.
     """
     require_gate(source, vocabularies, gate)
     check_segmentation(source, vocabularies)
@@ -198,8 +228,11 @@ def run_all(
             _fail(root / vocabulary / FAILED_FILE, vocabulary, error)
             status[vocabulary] = "failed"
             continue
+        command = reproduce_command(vocabulary, source.kind, options)
         for spec in pending:
-            status[spec.name] = _run_one(spec, sets, config, source, root, sha, device, tracker)
+            status[spec.name] = _run_one(
+                spec, sets, config, source, root, sha, device, tracker, command
+            )
         del sets
         gc.collect()
     return status
@@ -232,6 +265,7 @@ def _run_one(
     sha: str,
     device: str,
     tracker: RunLogger | None,
+    command: str,
 ) -> str:
     failed = root / spec.name / FAILED_FILE
     evidence = select_app_kind(root, config)[1] if spec.vocabulary == "app-demo" else None
@@ -247,6 +281,7 @@ def _run_one(
                 device=device,
                 tracker=tracker,
                 selected_from=evidence,
+                command=command,
             )
             break
         except Exception as error:
@@ -346,6 +381,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         device=args.device,
         tracker=tracker,
         redo_app=args.redo_app_demo,
+        options=_options(args),
     )
     done = sum(value == "done" for value in status.values())
     print(f"xong {done}/{len(status)} run trong {root}")

@@ -92,7 +92,7 @@ warn_unused_ignores = false
 module = [
   "cv2.*", "mediapipe.*", "PySide6.*", "shiboken6.*", "pytestqt.*", "sklearn.*", "joblib.*",
   "scipy.*", "torch.*", "mlflow.*", "transformers.*", "rank_bm25.*", "pgvector.*",
-  "uvicorn.*", "PyInstaller.*", "docx.*", "openpyxl.*",
+  "uvicorn.*", "PyInstaller.*", "docx.*", "openpyxl.*", "PIL.*",
 ]
 ignore_missing_imports = true
 follow_imports = "skip"

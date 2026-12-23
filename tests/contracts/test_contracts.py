@@ -7,6 +7,7 @@ import numpy as np
 import pytest
 from pydantic import ValidationError
 
+from scripts.contract_schemas import CONTRACTS, FOLDER, build, render
 from signora.contracts.bundle import BundleManifest, Label, SegmentationConfig, Threshold
 from signora.contracts.codec import (
     NUM_POINTS,
@@ -72,6 +73,28 @@ def test_mask_bit_order(index: int, raw: bytes) -> None:
 def test_bad_mask_rejected(text: str) -> None:
     with pytest.raises(CodecError):
         decode_mask(text)
+
+
+POINTS = base64.b64encode(b"\0" * (NUM_POINTS * 12)).decode()
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        base64.b64encode(b"\0" * (NUM_POINTS * 12 - 1)).decode(),  # thiếu 1 byte, chuỗi vẫn đủ dài
+        base64.b64encode(b"\0" * (NUM_POINTS * 12 + 1)).decode(),
+        base64.b64encode(b"\0" * (NUM_POINTS * 12 - 12)).decode(),  # thiếu trọn một điểm
+        POINTS[:-1],
+        POINTS + "=",
+        "=" + POINTS[1:],
+        POINTS[:-2] + "=A",
+        POINTS[:-1] + "\n",
+    ],
+)
+def test_bad_points_padding_or_size_rejected(text: str) -> None:
+    assert not decode_points(POINTS).any()
+    with pytest.raises(CodecError, match="points_b64"):
+        decode_points(text)
 
 
 @pytest.mark.parametrize("value", [float("nan"), float("inf")])
@@ -185,6 +208,22 @@ def test_client_message_discriminated_and_strict() -> None:
         CLIENT_MESSAGE.validate_python({"type": "end", "session_id": "s1", "thừa": 1})
     with pytest.raises(ValidationError):
         CLIENT_MESSAGE.validate_python({"type": "lạ"})
+
+
+def test_schema_files_match_contracts() -> None:
+    """Đỏ thì chạy lại python scripts/contract_schemas.py và xem client có bị ảnh hưởng không."""
+    saved = {path.name: path.read_text(encoding="utf-8") for path in FOLDER.glob("*.json")}
+    assert saved == {f"{name}.schema.json": render(name) for name in CONTRACTS}
+
+
+def test_schema_requires_message_type_like_the_server() -> None:
+    definitions = build("stream")["$defs"]
+    assert set(definitions["End"]["required"]) == {"type", "session_id"}
+    with pytest.raises(ValidationError):
+        CLIENT_MESSAGE.validate_python({"session_id": "s1"})
+    for name in ("ClientMessage", "ServerMessage"):
+        for option in definitions[name]["oneOf"]:
+            assert "type" in definitions[option["$ref"].rsplit("/", 1)[1]]["required"]
 
 
 def test_candidates_always_need_confirmation() -> None:

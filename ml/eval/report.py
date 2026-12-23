@@ -12,6 +12,10 @@ TITLES = {
     "evaluation-subset": "Bảng 1. Tập con ứng dụng (SI447, evaluation-subset)",
     "evaluation-447": "Bảng 2. SI447 đầy đủ (evaluation-447)",
 }
+SEQUENCES = {
+    "evaluation-subset": "Tập con ứng dụng (evaluation-subset)",
+    "app-demo": "app_demo (không so với evaluation)",
+}
 TIERS = {"core_si447": "Lõi", "supplemental_low_data": "Bổ sung (ít dữ liệu)"}
 
 
@@ -57,6 +61,7 @@ def _evaluation(vocabulary: str, runs: Sequence[dict[str, Any]]) -> list[str]:
             "Clip hỏng",
             "Train (s)",
             "VRAM đỉnh (MB)",
+            "RAM đỉnh (MB)",
         ],
         (
             [
@@ -68,12 +73,15 @@ def _evaluation(vocabulary: str, runs: Sequence[dict[str, Any]]) -> list[str]:
                 items[0]["metrics"]["invalid"],
                 _spread([run["fit"]["seconds"] for run in items], 0),
                 _spread([run["fit"]["peak_vram_mb"] for run in items], 0),
+                _spread([run["fit"].get("peak_ram_mb") for run in items], 0),
             ]
             for kind, items in _by_kind(runs)
         ),
     )
     return [
         *lines,
+        "",
+        "RAM là phần cả tiến trình train đang giữ, gồm dữ liệu đã nạp.",
         "",
         "Từ chối ngoài vocab tại ngưỡng đã khoá trên validation:",
         "",
@@ -118,8 +126,8 @@ def _rejection(runs: Sequence[dict[str, Any]]) -> list[str]:
     return [
         *lines,
         "",
-        f"Mẫu số: {first['known_clips']} clip trong vocab, {first['unknown_clips']} clip ngoài "
-        "vocab. Điểm cao nghĩa là thuộc vocab.",
+        f"Mẫu số: {first['known_clips']} clip trong vocab; {first['unknown_clips']} clip của "
+        f"{first['unknown_signers']} người ngoài vocab. Điểm cao nghĩa là thuộc vocab.",
         "",
     ]
 
@@ -154,6 +162,90 @@ def _app(runs: Sequence[dict[str, Any]]) -> list[str]:
     return [*lines, *_rejection(runs), *_signers(runs)]
 
 
+def _boundaries(rows: Sequence[tuple[str, dict[str, Any]]]) -> list[str]:
+    names = ("boundary_f1", "boundary_precision", "boundary_recall", "false_emissions_per_minute")
+    counts = ("false_emissions", "over", "under", "missed", "predicted", "truth")
+    header = ["Bộ", "F1", "Precision", "Recall", "Đoạn sai/phút", "Đoạn sai", "Cắt thừa"]
+    header += ["Gộp thiếu", "Bỏ sót", "Đoạn đoán", "Đoạn thật"]
+    return _table(
+        header,
+        (
+            [name, *(_spread([score[key]]) for key in names), *(score[key] for key in counts)]
+            for name, score in rows
+        ),
+    )
+
+
+def _sequences(output: dict[str, Any]) -> list[str]:
+    """WER và ranh giới trên chuỗi ghép. Run đã khoá mà chưa chấm được nêu tên."""
+    lines = ["## WER và ranh giới trên chuỗi tổng hợp", ""]
+    lines += [
+        "Chuỗi ghép từ clip một từ, không đại diện cho ký hiệu liên tục tự nhiên. "
+        "Thẻ chưa chắc tính là sai.",
+        "",
+    ]
+    for vocabulary, title in SEQUENCES.items():
+        lines += [f"### {title}", ""]
+        frozen = [run["run"] for run in output["runs"] if run["vocabulary"] == vocabulary]
+        done = [
+            item
+            for item in output["sequences"]
+            if item["vocabulary"] == vocabulary and item["examples_source"] == "composed"
+        ]
+        waiting = [name for name in frozen if name not in {item["run"] for item in done}]
+        if not frozen:
+            lines += ["NOT VERIFIED: chưa có run.", ""]
+            continue
+        if waiting:
+            lines += [f"NOT VERIFIED, chưa chấm: {', '.join(waiting)}.", ""]
+        if not done:
+            continue
+        lines += _table(
+            ["Phương pháp", "Seed", "WER", "Thay (S)", "Chèn (I)", "Xoá (D)"],
+            (
+                [
+                    NAMES[kind],
+                    _seeds(kind, items),
+                    _spread([item["wer_synthetic"]["wer"] for item in items]),
+                    *(
+                        _spread([item["wer_synthetic"][name] for item in items], 1)
+                        for name in ("substitutions", "insertions", "deletions")
+                    ),
+                ]
+                for kind, items in _by_kind(done)
+            ),
+        )
+        first = done[0]
+        lines += ["", "Ranh giới (mọi run của một vocab dùng chung cấu hình phân đoạn):", ""]
+        lines += [*_boundaries([("chuỗi ghép", first["segmentation"])]), ""]
+        lines += [
+            f"Mẫu số: {first['examples']} chuỗi, {first['wer_synthetic']['reference']} từ. Dung "
+            f"sai {first['tolerance_ms']} ms. Cấu hình phân đoạn: {first['config']['source']}. "
+            f"Tệp chuỗi: `{first['examples_sha256']}`.",
+            "",
+        ]
+    return [*lines, *_recordings(output)]
+
+
+def _recordings(output: dict[str, Any]) -> list[str]:
+    lines = ["## Ranh giới nghỉ trên video tự quay", ""]
+    locked = output["recordings"]
+    done = [item for item in output["sequences"] if item["examples_source"] == "self_recorded"]
+    if not locked["present"]:
+        return [*lines, f"NOT VERIFIED: {locked['note']}", ""]
+    if not done:
+        return [*lines, "NOT VERIFIED: đã khoá tệp mốc nhưng chưa chấm.", ""]
+    return [
+        *lines,
+        *_boundaries([(f"`{item['run']}`", item["segmentation"]) for item in done]),
+        "",
+        f"Mẫu số: {locked['clips']} clip của {locked['people']} người, {locked['signs']} động "
+        f"tác. Dung sai {done[0]['tolerance_ms']} ms. Không có nhãn ký hiệu nên không có WER. "
+        f"Tệp mốc: `{locked['marks_sha256']}`.",
+        "",
+    ]
+
+
 def render_markdown(output: dict[str, Any]) -> str:
     lines = ["# Kết quả test nhận diện", ""]
     if output["data_kind"] != "viesign":
@@ -167,6 +259,7 @@ def render_markdown(output: dict[str, Any]) -> str:
             for name, (known, unknown) in output["manifests"].items()
         ),
     ]
+    lines.append(f"- Run đã khoá: {len(output['runs'])}/{len(output['planned'])} dự kiến")
     if output["missing"]:
         lines.append(f"- Run chưa có: {', '.join(output['missing'])}. {output['missing_reason']}")
     lines.append("")
@@ -179,6 +272,7 @@ def render_markdown(output: dict[str, Any]) -> str:
         )
     app = [run for run in output["runs"] if run["vocabulary"] == "app-demo"]
     lines += _app(app) if app else ["## Bảng app_demo", "", "NOT VERIFIED: chưa có run.", ""]
+    lines += _sequences(output)
     return "\n".join(lines)
 
 
@@ -203,9 +297,12 @@ def write_reports(output: dict[str, Any], directory: Path) -> None:
                 **common,
                 **{k: run[k] for k in ("run", "vocabulary", "kind", "seed", "bundle_digest")},
                 "manifest_sha256": output["manifests"][run["vocabulary"]][0],
+                "unknown_sha256": output["manifests"][run["vocabulary"]][1],
                 **run["metrics"],
                 **{f"rejection_{k}": v for k, v in run["rejection"].items()},
                 "train_seconds": run["fit"]["seconds"],
+                "train_peak_vram_mb": run["fit"]["peak_vram_mb"],
+                "train_peak_ram_mb": run["fit"].get("peak_ram_mb"),
             }
             for run in runs
         ],
@@ -213,3 +310,19 @@ def write_reports(output: dict[str, Any], directory: Path) -> None:
     for name in ("per_class", "per_signer", "confusion"):
         rows = [{"run": run["run"], **row} for run in runs for row in run[name]]
         _write_csv(directory / f"{name}.csv", rows)
+    if output["sequences"]:
+        keys = ["run", "vocabulary", "kind", "seed", "bundle_digest", "examples_source"]
+        keys += ["examples_sha256", "examples", "tolerance_ms", "scoring_code_sha"]
+        wer = ("wer", "substitutions", "insertions", "deletions", "reference")
+        _write_csv(
+            directory / "sequences.csv",
+            [
+                {
+                    **common,
+                    **{key: item[key] for key in keys},
+                    **item["segmentation"],
+                    **{key: (item.get("wer_synthetic") or {}).get(key) for key in wer},
+                }
+                for item in output["sequences"]
+            ],
+        )

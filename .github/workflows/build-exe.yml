@@ -11,6 +11,7 @@ on:
       - uv.lock
       - pyproject.toml
       - scripts/build_exe.ps1
+      - scripts/release_manifest.py
       - apps/desktop/packaging/**
       - apps/desktop/smoke.py
       - src/signora/keypoints/**
@@ -61,15 +62,19 @@ jobs:
           $build = $report.build
           if (-not $report.ok -or -not $report.frozen) { throw 'smoke report is not a passing packaged run' }
           if ($build.source_sha -ne $env:GITHUB_SHA) { throw "built from $($build.source_sha), expected $env:GITHUB_SHA" }
-          $sums = 'dist\Signora\SHA256SUMS'
+          $zip = @(Get-Item dist\Signora-*.zip)
+          if ($zip.Count -ne 1) { throw "expected one client zip, found $($zip.Count)" }
+          .venv\Scripts\python.exe scripts\release_manifest.py client $zip[0].FullName --source-sha $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'client zip would be refused by a release of this commit' }
           @(
             "- Build ID: ``$($build.build_id)``"
             "- Source SHA: ``$($build.source_sha)``"
             "- Model SHA-256: ``$($build.model_sha256)``"
-            "- SHA256SUMS: ``$((Get-FileHash $sums).Hash.ToLower())`` ($(@(Get-Content $sums).Count) files)"
+            "- Client: ``$($zip[0].Name)``, $([int]($zip[0].Length / 1MB)) MB, $(@(Get-Content dist\Signora\SHA256SUMS).Count) files"
             $report.checks | ForEach-Object { "- PASS $($_.name): $($_.detail)" }
           ) | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY
       # Chỉ đưa lên checksum và báo cáo; bản app khoảng 400 MB sẽ hết hạn mức lưu trữ sau vài lượt.
+      # Client của release build trên máy dev, nên không ghi SHA-256 của .zip ở đây: hai lần build khác nhau từng byte.
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         if: ${{ !cancelled() }}
         with:

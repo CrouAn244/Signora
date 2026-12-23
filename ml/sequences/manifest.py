@@ -32,6 +32,8 @@ REPEAT_RATE = 0.2
 # Ca khó trong ký hiệu: giữ tĩnh và mất dấu tay, đều ngắn hơn khoảng nghỉ ngắn nhất.
 HOLD_RATE, HOLD_MS = 0.15, (150, 350)
 DROPOUT_RATE, DROPOUT_MS = 0.15, (60, 250)
+# Lệch tối đa để một ranh giới được tính là khớp. Ghi vào từng chuỗi nên được khoá theo hash tệp.
+TOLERANCE_MS = 300
 
 
 @dataclass(frozen=True, slots=True)
@@ -53,6 +55,7 @@ class SequenceSpec:
     seed: int
     items: tuple[Item, ...]
     pauses_ms: tuple[int, ...]  # trước từ đầu, giữa các từ, sau từ cuối
+    tolerance_ms: int = TOLERANCE_MS
 
     def __post_init__(self) -> None:
         if len(self.pauses_ms) != len(self.items) + 1 or not self.items:
@@ -128,6 +131,8 @@ def check_specs(specs: Sequence[SequenceSpec], manifest: Manifest, role: str) ->
     for spec in specs:
         if (spec.vocabulary, spec.role) != (manifest.vocabulary, role):
             raise DataError(f"{spec.sequence_id}: không thuộc {manifest.vocabulary}/{role}")
+        if spec.tolerance_ms != TOLERANCE_MS:
+            raise DataError(f"{spec.sequence_id}: dung sai khác {TOLERANCE_MS} ms của mã chấm")
         for item in spec.items:
             if (item.video_id, item.sha256, item.label_id) not in allowed:
                 raise DataError(f"{spec.sequence_id}: {item.video_id} không thuộc role {role}")

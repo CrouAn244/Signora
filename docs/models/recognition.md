@@ -66,18 +66,22 @@ Kiến trúc có macro-F1 validation trung bình cao nhất trên `evaluation-su
 # 0. Khoá phân đoạn cho từng nhánh rồi commit (docs/data/segmentation.md). Bỏ qua thì dùng heuristic.
 # 1. Cần manifests/GATE_OPEN.json do An ký sau khi xem tay (lệnh in sẵn mẫu khi thiếu).
 python -m ml.train.run_all --stage validation --vocab evaluation-subset evaluation-447 app-demo
-# 2. Khoá danh sách run, checkpoint, ngưỡng. Thiếu run thì phải nêu lý do.
-python -m ml.eval.freeze
+# 2. Khoá run, checkpoint, ngưỡng, chuỗi, video tự quay. Thiếu run thì thêm --missing-reason.
+python -m ml.eval.freeze --recordings <mốc.csv> --videos <thư mục>   # chưa có thì --no-recordings
 # 3. Chấm test đúng các bundle đã khoá; bảng ở D:/signora-derived/runs/test/.
 python -m ml.eval.score_test
+# 4. WER và ranh giới cho từng bundle đã khoá (docs/data/segmentation.md); bảng ở bước 3 tự cập nhật.
+python -m ml.sequences.evaluate --cache D:/signora-derived/keypoints --vocabulary evaluation-subset --role test --bundle <bundle>
 ```
+
+`freeze.json` (`signora-freeze-v2`) ghi: từng run với seed, vai trò, hash `run.json` và bundle, ngưỡng, cấu hình phân đoạn; danh sách run dự kiến và run còn thiếu; seed, ngân sách; hash manifest, bốn tệp chuỗi, tệp mốc và video tự quay. Lệnh chấm kiểm lại tất cả và dừng khi có gì khác. Không có video tự quay lúc freeze thì tệp ghi rõ là chưa có, và không thêm sau được.
 
 Bảng test ngoài macro-F1 và Top-1 còn có hai chỉ số báo cáo thêm, chốt trước khi freeze. Chúng không tham gia chọn mô hình, ngưỡng hay run:
 
 - **Top-3**: nhãn đúng nằm trong ba nhãn điểm cao nhất, lấy từ chính `predict()` của API. Không xét ngưỡng từ chối. Clip bị pipeline từ chối tính là sai, như Top-1.
 - **Theo từng người test**: số clip, số lớp có mẫu, số clip hỏng, số đúng và Top-1 (`per_signer.csv` và bảng trong `tables.md`). Người ghi bằng mã trong manifest. Số clip mỗi người chênh nhau nhiều, nên luôn đọc Top-1 cùng số clip.
 
-Thêm `--synthetic` vào cả ba lệnh để chạy thử trên dữ liệu tổng hợp ở thư mục riêng. Lệnh 1 dừng lúc nào cũng chạy tiếp được. Sau freeze, thư mục kết quả không nhận thêm run. Mỗi lần chấm test ghi một dòng vào `test-access.jsonl`.
+Thêm `--synthetic` vào các lệnh để chạy thử trên dữ liệu tổng hợp ở thư mục riêng. Lệnh 1 dừng lúc nào cũng chạy tiếp được. Sau freeze, thư mục kết quả không nhận thêm run. Mỗi lần chấm test ghi một dòng vào `test-access.jsonl`.
 
 MLflow lấy URI từ `MLFLOW_TRACKING_URI`, mặc định sqlite ở `D:/signora-derived/mlflow`. Registry tách `signora-eval-subset`, `signora-eval-447`, `signora-app-demo`.
 
@@ -92,20 +96,43 @@ Khi có sự cố ở lệnh 1:
 
 ## 7. Bundle
 
-Thư mục gồm `bundle.json` và một tệp trọng số (`svm.npz` hoặc `weights.pt`). `load_bundle` kiểm sha256 trên chính các byte sẽ đọc, chặn tệp thiếu/thừa, sai vai trò (`expected_role`) và sai digest tin cậy (`expected_digest`). Không dùng pickle. Bundle cho test tích hợp API/app:
+Thư mục gồm `bundle.json`, một tệp trọng số (`svm.npz` hoặc `weights.pt`) và `provenance.json`. `load_bundle` kiểm sha256 trên chính các byte sẽ đọc, chặn tệp thiếu/thừa, sai vai trò (`expected_role`) và sai digest tin cậy (`expected_digest`). Không dùng pickle. Bundle cho test tích hợp API/app:
 
 ```powershell
 python -m ml.train.synthetic_bundle --out <thư mục mới> --samples <mẫu.json>
 ```
 
+`provenance.json` ghi lệnh tái lập, seed, SHA mã, hash cấu hình và manifest; tệp được liệt kê trong `files` nên digest phủ cả nó. Bundle cũ không có tệp này vẫn nạp được. Cùng lệnh đó nằm ở `reproduce_command` trong `run.json` và trong tham số của run MLflow. Để tái lập: checkout đúng `code_sha`, chạy lệnh, rồi so `val_metrics` trong thư mục `runs-reproduce`.
+
+Bàn giao cho B (chỉ ghi ra máy, không gửi đi đâu):
+
+```powershell
+python -m ml.train.handover --vocab app-demo --alias demo --version <n> --out D:/signora-derived/ban-giao/<tên>
+```
+
+Lệnh tải phiên bản đó, kiểm digest và vai trò, đặt alias, tải lại theo alias rồi xuất `bundle/` và biên bản `handover.json`, và in digest. Gói chỉ có `bundle.json`, trọng số suy luận và `provenance.json`; bundle có tệp khác hoặc thiếu lệnh tái lập thì bị từ chối và alias giữ nguyên. Gửi digest qua kênh khác với kênh gửi gói.
+
 ## 8. Thời gian dự kiến
 
-Đo 24/12/2026 bằng `python -m ml.train.benchmark` trên dữ liệu tổng hợp cỡ hai vocab, RTX 5060 Laptop 8 GB, 3 epoch mỗi mạng. Đây là đo tốc độ, không phải chất lượng.
+Đo 24/12/2026 bằng `python -m ml.train.benchmark` trên dữ liệu tổng hợp cỡ ba vocab, RTX 5060 Laptop 8 GB, 3 epoch mỗi mạng (đã bỏ lượt khởi động CUDA). Đây là đo tốc độ, không phải chất lượng.
 
-| Vocab | SVM (20 cấu hình) | GRU | TCN | ST-GCN nhỏ |
-|---|---|---|---|---|
-| evaluation-subset | 2 s | 6,4 s/epoch (gồm khởi động CUDA) | 0,9 s/epoch | 2,7 s/epoch |
-| evaluation-447 | 98 s | 2,2 s/epoch | 2,2 s/epoch | 7,4 s/epoch |
-| VRAM đỉnh (447) | CPU | 444 MB | 264 MB | 3.241 MB |
+| Vocab | Đọc cache | SVM (20 cấu hình) | GRU | TCN | ST-GCN nhỏ |
+|---|---|---|---|---|---|
+| evaluation-subset | 56 s | 2 s | 0,79 s/epoch | 0,87 s/epoch | 3,30 s/epoch |
+| evaluation-447 | 116 s | 100 s | 2,23 s/epoch | 2,47 s/epoch | 7,61 s/epoch |
+| app-demo, lượt chọn / lượt cuối | 53 s | 2 s | 0,75 / 0,77 s/epoch | 0,88 / 0,92 s/epoch | 2,44 / 2,45 s/epoch |
+| VRAM đỉnh (447) | | CPU | 444 MB | 264 MB | 3.241 MB |
 
-Trần cả ma trận evaluation (2 SVM, 18 run mạng, đủ 200 epoch) khoảng 3,7 giờ; dừng sớm sẽ rút ngắn. Chưa gồm đọc cache và app-demo.
+Trần cả lịch, mọi mạng chạy đủ 200 epoch:
+
+| Phần | Phút |
+|---|---|
+| Đọc và chuẩn hoá cache ba vocab | 4 |
+| Ma trận evaluation: 2 SVM, 18 run mạng | 174 |
+| app-demo: hai lượt fit của kiến trúc chậm nhất (ST-GCN) | 16 |
+| Dự phòng chạy lại từ đầu run dài nhất (ST-GCN 447) | 25 |
+| **Tổng** | **219 (khoảng 3,7 giờ)** |
+
+- Dừng sớm sẽ rút ngắn. Tự thử lại đi tiếp từ checkpoint của epoch gần nhất nên thường rẻ hơn mức dự phòng một run.
+- Đọc cache đo 27 ms/clip trên tệp tổng hợp 0,76 MB vừa ghi, còn nằm trong RAM; đọc lần đầu từ ổ đĩa có thể chậm hơn.
+- RAM đỉnh của tiến trình đo là 2,8 GB. Chưa gồm chấm validation bằng CPU, ghi MLflow, chấm test, và chưa đo trên dữ liệu thật (**NOT VERIFIED**).

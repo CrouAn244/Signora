@@ -15,16 +15,12 @@ from signora.contracts.sequence import KeypointArrays
 STREAMS = {"val": 12, "test": 14}  # tách khỏi các luồng số ngẫu nhiên của SyntheticSource
 
 
-def synthetic_examples(
+def synthetic_specs(
     source: SyntheticSource, vocabulary: Vocabulary, role: str, count: int = 20
-) -> tuple[list[Example], str]:
+) -> tuple[list[SequenceSpec], str]:
+    """Danh sách chuỗi và hash của nó, tương ứng tệp jsonl của dữ liệu thật."""
     stream = STREAMS[role]
     rng = np.random.default_rng([stream, source.classes])
-
-    def load(item: Item) -> KeypointArrays:
-        seed = [stream, *map(int, item.video_id.split("-"))]
-        return make_sequence(item.label_id, np.random.default_rng(seed), noise=source.noise)
-
     specs = []
     for number in range(count):
         labels = rng.integers(source.classes, size=int(rng.integers(2, 5))).tolist()
@@ -37,4 +33,15 @@ def synthetic_examples(
         pauses = (LEAD_MS, *gaps, PAUSE_MS[1])
         specs.append(SequenceSpec(name, vocabulary, role, stream, items, pauses))
     sha256 = digest([*source.hashes(vocabulary), *(asdict(spec) for spec in specs)])
+    return specs, sha256
+
+
+def synthetic_examples(
+    source: SyntheticSource, vocabulary: Vocabulary, role: str, count: int = 20
+) -> tuple[list[Example], str]:
+    def load(item: Item) -> KeypointArrays:
+        seed = [STREAMS[role], *map(int, item.video_id.split("-"))]
+        return make_sequence(item.label_id, np.random.default_rng(seed), noise=source.noise)
+
+    specs, sha256 = synthetic_specs(source, vocabulary, role, count)
     return [compose(spec, load) for spec in specs], sha256

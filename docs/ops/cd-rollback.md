@@ -8,8 +8,9 @@ Một release ghim: mã nguồn, digest image API, bundle (digest, role, extract
    - CI đẩy lên GHCR: chủ repo đặt biến repo `SIGNORA_PUBLISH_IMAGE=true`; tên và digest nằm ở phần summary của job `publish-image`.
    - Build tay đúng commit đó: `docker build -f infra/Dockerfile.api --build-arg SOURCE_SHA=$(git rev-parse HEAD) -t signora-api:v1 .`, digest là `docker image inspect signora-api:v1 --format '{{.Id}}'`.
 2. Bấm chạy tay workflow **Build exe** trên `develop` ở đúng commit sẽ phát hành và chờ xanh, làm **trước** khi commit manifest hay gộp thêm gì (workflow chạy ở đầu nhánh). `cd.yml` từ chối tag có `source_sha` chưa qua workflow này, kể cả release không kèm client. Xem mục "Build exe trên CI".
-3. Tạo manifest: `python scripts/release_manifest.py create --version v1.0.0 --image <tên>@<digest> --source-sha <SHA đã build> --bundle <thư mục bundle> [--client <app.zip>] [--illustrations <gốc ảnh>/snapshots/<phiên bản>] --out releases/v1.0.0.json`, rồi commit.
-4. Chép bundle vào `D:\signora-releases\inbox\<bundle_version>\` (và client `.zip` vào `inbox\`). Mật khẩu đọc từ `D:\signora-releases\compose.env`, không có thì `infra\.env`.
+3. Có phát hành app thì build client trên máy dev, checkout đúng commit đó và không có thay đổi chưa commit: `scripts\build_exe.ps1` (`docs/desktop/README.md`). Tự kiểm đạt thì `dist\` có `Signora-<12 ký tự đầu của SHA>.zip` và `.zip.sha256`.
+4. Tạo manifest: `python scripts/release_manifest.py create --version v1.0.0 --image <tên>@<digest> --source-sha <SHA đã build> --bundle <thư mục bundle> [--client dist/Signora-<sha>.zip] [--illustrations <gốc ảnh>/snapshots/<phiên bản>] --out releases/v1.0.0.json`, rồi commit. Lệnh từ chối client khi `build-info.json` trong `.zip` ghi mã khác `--source-sha` (kể cả hậu tố `-dirty`), khi `.zip` không phải bản app đã đóng gói, hoặc khi tệp bên trong không khớp `SHA256SUMS`.
+5. Chép bundle vào `D:\signora-releases\inbox\<bundle_version>\` (và client `.zip` vào `inbox\`, giữ nguyên tên). Mật khẩu đọc từ `D:\signora-releases\compose.env`, không có thì `infra\.env`.
 
 ## Deploy và lui bản
 
@@ -21,7 +22,7 @@ powershell -ExecutionPolicy Bypass -File scripts\rollback.ps1            # về 
 powershell -ExecutionPolicy Bypass -File scripts\rollback.ps1 -Version v1.0.0
 ```
 
-`deploy.ps1` kiểm hết digest, role, extractor, snapshot ảnh, SHA dựng image rồi mới đụng tới API. Sau đó nó chạy migration, khởi động lại API, chờ `/readyz` và chạy suy luận thử qua REST và WebSocket. Bước nào lỗi thì tự đưa bản cũ về, kể cả mức migration. Mỗi lúc chỉ một lượt.
+`deploy.ps1` kiểm hết digest, role, extractor, snapshot ảnh, SHA dựng image và SHA build client (đọc trong `.zip`, không chỉ so hash) rồi mới đụng tới API. Sau đó nó chạy migration, khởi động lại API, chờ `/readyz` và chạy suy luận thử qua REST và WebSocket. Bước nào lỗi thì tự đưa bản cũ về, kể cả mức migration. Mỗi lúc chỉ một lượt.
 
 | Mã thoát | Nghĩa |
 |---|---|
@@ -31,7 +32,7 @@ powershell -ExecutionPolicy Bypass -File scripts\rollback.ps1 -Version v1.0.0
 | 3 | Đang có lượt khác |
 | 4 | Không trở về được bản trước, cần xử lý tay |
 
-Lui qua một migration sẽ chạy bước `down` của nó: bảng do migration đó tạo bị xoá và phải nạp lại từ danh mục. Nhật ký ở `D:\signora-releases\deploy.log`. Client `.zip` của từng bản nằm trong `releases\<phiên bản>\` để giải nén lại khi lui.
+Lui qua một migration sẽ chạy bước `down` của nó: bảng do migration đó tạo bị xoá và phải nạp lại từ danh mục. Nhật ký ở `D:\signora-releases\deploy.log`. Bản nào khởi động lỗi thì dòng `deploy_failed` hoặc `rollback_failed` có `api_log`: tệp chép 300 dòng cuối log của API trước khi container bị thay. Client `.zip` của từng bản nằm trong `releases\<phiên bản>\` để giải nén lại khi lui.
 
 ## Ảnh minh hoạ trong release
 
@@ -45,12 +46,12 @@ Trường `illustrations` của manifest là tuỳ chọn, gồm `snapshot_versi
 
 ## Build exe trên CI
 
-`build-exe.yml` chạy trên máy Windows của GitHub: cài đúng `uv.lock` (nhóm `app` và `build`), tải model MediaPipe theo URL trong `README.md`, rồi gọi `scripts/build_exe.ps1` (kiểm SHA-256 model, quét tệp cấm, chạy `Signora.exe --smoke`). Smoke lỗi thì job đỏ. Phần summary ghi build ID, source SHA, SHA-256 của model và của `SHA256SUMS`; artifact giữ `SHA256SUMS`, `build-info.json`, `smoke-report.json` trong 30 ngày.
+`build-exe.yml` chạy trên máy Windows của GitHub: cài đúng `uv.lock` (nhóm `app` và `build`), tải model MediaPipe theo URL trong `README.md`, rồi gọi `scripts/build_exe.ps1` (kiểm SHA-256 model, quét tệp cấm, chạy `Signora.exe --smoke`, nén client). Smoke lỗi, hoặc `.zip` không qua được phép kiểm client của release, thì job đỏ. Phần summary ghi build ID, source SHA, SHA-256 của model, tên và cỡ client; artifact giữ `SHA256SUMS`, `build-info.json`, `smoke-report.json` trong 30 ngày.
 
-- Job Windows chạy lâu nên chỉ tự chạy khi `develop` đổi `uv.lock`, `pyproject.toml`, phần đóng gói, smoke hoặc `signora.keypoints`. Các trường hợp khác bấm chạy tay.
-- Bản app (khoảng 400 MB) không được đưa lên artifact. Client `.zip` của release vẫn build bằng cùng script trên máy dev.
+- Job Windows chạy lâu nên chỉ tự chạy khi `develop` đổi `uv.lock`, `pyproject.toml`, phần đóng gói, `release_manifest.py`, smoke hoặc `signora.keypoints`. Các trường hợp khác bấm chạy tay.
+- Bản app (khoảng 400 MB) không được đưa lên artifact. Client `.zip` của release build bằng cùng script trên máy dev; hai lần build cùng mã không giống nhau từng byte, nên chỉ so hash với `.zip.sha256` của chính lần build đó.
 - Job **không** kiểm: camera thật, GPU, đường REST/WebSocket tới API (chỉ chạy khi có `SIGNORA_API_URL`), máy Windows không có công cụ dev (S29).
-- Trạng thái trên GitHub: NOT VERIFIED cho tới lần chạy đầu tiên.
+- Trạng thái trên GitHub: đã chạy đạt, lần gần nhất là run 51414834672 ở `3f82cc1`. Bước nén và kiểm client thêm sau lần đó, trên GitHub còn NOT VERIFIED.
 
 ## CD tự động (chưa bật)
 

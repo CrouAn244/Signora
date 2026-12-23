@@ -2,6 +2,8 @@
 
 Bản nháp 24/12/2026. Thời lượng trình bày: [CẦN ĐIỀN: hỏi giảng viên]. Dàn ý này tính cho khoảng 10–12 phút nói và 5 phút demo. Chỗ ghi `[SỐ]` chỉ điền từ `D:/signora-derived/runs/test/tables.md` hoặc tệp nguồn ghi cạnh. Chưa có số thì nói "chưa đo".
 
+Tệp PPTX dựng từ mục 1 bằng `scripts/build_report.py`. Gạch đầu dòng lên slide, "Lời nói" vào ghi chú người nói. Dòng **Trình bày** chọn cách vẽ: `số lớn`, `hai cột`, `sơ đồ`, `ảnh <đường dẫn>`, `bảng <tên bảng trong bao-cao.md>: <cột>`. Bảng số liệu lấy thẳng từ `bao-cao.md`, nên chỉ cần điền số ở đó.
+
 ## 1. Dàn ý 14 slide
 
 ### Slide 1. Tên đề tài
@@ -11,28 +13,36 @@ Bản nháp 24/12/2026. Thời lượng trình bày: [CẦN ĐIỀN: hỏi giả
 **Lời nói:** "Nhóm em xây một ứng dụng Windows nhận diện từng ký hiệu qua webcam và tra clip ký hiệu từ chữ tiếng Việt."
 
 ### Slide 2. Bài toán và phạm vi
-- Có: từng từ, chuỗi có khoảng nghỉ, tra cứu, báo "chưa chắc"
-- Không có: dịch câu tự nhiên, thay người phiên dịch
+**Trình bày:** hai cột
+
+- Có: nhận diện từng từ; chuỗi từ có khoảng nghỉ; tra cứu clip theo chữ; báo "chưa chắc" khi không đủ tin cậy
+- Không có: dịch câu ký hiệu tự nhiên; đọc nét mặt, khẩu hình; thay người phiên dịch
 
 **Lời nói:** "Nhóm em nói trước giới hạn: đây là nhận diện từ riêng lẻ. Bộ dữ liệu hiện có không có câu, nên nhóm không nhận là dịch câu."
 
 ### Slide 3. Hệ thống làm việc thế nào
-- Sơ đồ "Toàn cảnh" trong `docs/architecture.md`
+**Trình bày:** sơ đồ
+
 - Hình camera được xử lý trên máy, chỉ toạ độ được gửi tới API cùng máy
 
 **Lời nói:** "Webcam được đổi thành toạ độ khớp tay và thân ngay trên máy. Mô hình chỉ nhìn toạ độ, không nhìn hình."
 
 ### Slide 4. Dữ liệu
-- VieSign-10K: 7.664 clip có nhãn, 1.182 nhãn
-- So sánh trên SI447: 447 từ, 50 người, chia theo người
-- 10.553/10.553 tệp đọc được
+**Trình bày:** số lớn
+
+- **7.664** clip có nhãn trong VieSign-10K, gồm 1.182 nhãn
+- **447** từ trong SI447, bộ dùng để so sánh các phương pháp
+- **50** người ra dấu, mỗi người chỉ nằm ở một tập
+- **10.553** tệp video, đọc được toàn bộ
 
 **Lời nói:** "Người ở tập test không xuất hiện khi học. Cách chia này cho điểm thấp hơn nhưng gần thực tế hơn."
 
 ### Slide 5. Dữ liệu khó ở đâu
-- Trung vị 4 clip học mỗi từ
-- 127/447 từ chỉ có một người thực hiện trong tập học
-- Tập 94 từ: ba người chiếm 79,4% số clip test
+**Trình bày:** số lớn
+
+- **4** clip học mỗi từ, tính theo trung vị
+- **127/447** từ chỉ có một người thực hiện trong tập học
+- **79,4%** clip test của tập 94 từ đến từ ba người
 
 **Lời nói:** "Mỗi từ rất ít mẫu. Vì vậy nhóm dùng macro-F1 và không kết luận từ những chênh lệch nhỏ."
 
@@ -44,6 +54,8 @@ Bản nháp 24/12/2026. Thời lượng trình bày: [CẦN ĐIỀN: hỏi giả
 **Lời nói:** "Nếu mô hình đã thấy người test, điểm sẽ đẹp giả. Nhóm chặn việc này bằng mã, không chỉ bằng quy ước."
 
 ### Slide 7. Tiền xử lý
+**Trình bày:** ảnh ../desktop/mot-tu-dang-ghi.png
+
 - 67 điểm: 25 điểm thân, 21 điểm mỗi tay
 - Dời gốc về giữa vai, chia cho bề rộng vai
 - Huấn luyện và app dùng cùng một mã
@@ -51,25 +63,31 @@ Bản nháp 24/12/2026. Thời lượng trình bày: [CẦN ĐIỀN: hỏi giả
 **Lời nói:** "Nhờ chuẩn hoá theo vai, người đứng gần hay xa camera cho dữ liệu tương đương."
 
 ### Slide 8. Bốn phương pháp
-- SVM, GRU, TCN, ST-GCN nhỏ
+**Trình bày:** bảng Bốn phương pháp: Phương pháp, Cấu hình, Số lần chạy
+
 - Mạng 0,5–0,7 triệu tham số, cùng ngân sách, ba seed
 
 **Lời nói:** "SVM làm mốc. Ba mạng nhìn dữ liệu theo ba cách: thứ tự thời gian, mẫu cục bộ và quan hệ giữa các khớp."
 
 ### Slide 9. Kết quả nhận diện
-- Bảng 94 từ và 447 từ: macro-F1, Top-1 `[SỐ]`
-- Khả năng từ chối: AUROC, FAR `[SỐ]`
+**Trình bày:** bảng Bảng 2: Phương pháp, Macro-F1, Top-1, AUROC, FAR
+**Trình bày:** bảng Bảng 1: Phương pháp, Macro-F1, Top-1, AUROC, FAR
+
+- FAR: tỷ lệ clip ngoài từ vựng bị nhận nhầm. AUROC: khả năng phân biệt từ quen và từ lạ
 
 **Lời nói:** "[CẦN ĐIỀN sau khi có số: phương pháp nào tốt nhất, chênh bao nhiêu, có vượt dao động giữa ba seed không]."
 
 ### Slide 10. Lỗi và mô hình của app
-- Ba cặp từ hay nhầm nhất `[SỐ]`
-- 94 từ lõi và 10 từ bổ sung: hai điểm tách riêng `[SỐ]`
+**Trình bày:** bảng Bảng 3: Nhóm từ, Lớp có clip test, Macro-F1, Top-1
+
+- Ba cặp từ hay nhầm nhất: [SỐ]
 - "bạn", "muốn", "ai" không có clip test; "nhà" học từ một người
 
 **Lời nói:** "Ba từ này nhóm không có cơ sở để nói đúng bao nhiêu phần trăm, nên để trống thay vì ghi 0 hay đoán."
 
 ### Slide 11. Chuỗi ký hiệu và tra cứu
+**Trình bày:** ảnh ../desktop/chuoi-xac-nhan.png
+
 - Tách từ khi tay nghỉ khoảng nửa giây; người dùng sửa từng thẻ
 - Tra cứu: khớp từ điển, rồi BM25, rồi embedding
 - Phần không có trong từ điển được tô rõ
@@ -77,23 +95,25 @@ Bản nháp 24/12/2026. Thời lượng trình bày: [CẦN ĐIỀN: hỏi giả
 **Lời nói:** "Hệ thống không tự thêm hay đổi từ. Gợi ý gần nghĩa phải được người dùng xác nhận."
 
 ### Slide 12. Triển khai và giám sát
+**Trình bày:** bảng 8.4 Độ trễ: Khâu, p50, p95
+
 - Docker Compose: API, PostgreSQL + pgvector, MLflow, Prometheus, Grafana
 - Bản lỗi tự lui về bản trước (đã thử với mô hình tổng hợp)
-- Độ trễ từ lúc nghỉ đến lúc hiện từ: `[SỐ]`
 
 **Lời nói:** "Trước khi thay bản đang chạy, script kiểm mã hash và chạy suy luận thử. Lỗi thì tự quay về bản cũ."
 
 ### Slide 13. Đạo đức, quyền riêng tư, khai báo AI
-- Không ghi hình, không lưu phiên
+- Hình camera xử lý ngay trên máy: không gửi đi, không ghi lại, không lưu phiên
 - Quyền từng clip chưa xác minh: chỉ phát trong demo cục bộ
-- Phần lớn mã do AI viết
+- Phần lớn mã do công cụ AI viết, khai báo ở mục 13 của báo cáo
 
 **Lời nói:** "Nhóm dùng AI để viết phần lớn mã. Phần nào thành viên đã đọc và giải thích được có ghi trong báo cáo."
 
 ### Slide 14. Giới hạn và hướng tiếp theo
-- Chưa có người biết ngôn ngữ ký hiệu kiểm chứng
-- Ít người, ít mẫu, thiếu từ giao tiếp
-- Tiếp theo: làm việc với cộng đồng người Điếc, dữ liệu có quyền rõ
+**Trình bày:** hai cột
+
+- Giới hạn: chưa có người biết ngôn ngữ ký hiệu kiểm chứng; ít người, ít mẫu; thiếu từ giao tiếp như "tôi", "không", "cảm ơn"
+- Tiếp theo: làm việc với cộng đồng người Điếc; tìm dữ liệu có quyền rõ; thêm người và mẫu kiểm thử
 
 **Lời nói:** "Bước tiếp theo quan trọng nhất là kiểm chứng với người dùng thật, không phải tăng số từ."
 

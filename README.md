@@ -80,7 +80,7 @@ uv run --no-sync python -m ml.eval.freeze --synthetic
 uv run --no-sync python -m ml.eval.score_test --synthetic
 ```
 
-Với dữ liệu thật, bỏ `--synthetic`. Lệnh đầu tiên từ chối chạy khi thiếu `manifests/GATE_OPEN.json`, tệp do An ký sau khi xem tay dữ liệu, và khi mã còn thay đổi chưa commit. Bảng kết quả nằm ở `D:/signora-derived/runs/test/tables.md`. Giao thức: [docs/models/recognition.md](docs/models/recognition.md).
+Với dữ liệu thật, bỏ `--synthetic`. Riêng lệnh `freeze` phải thêm `--recordings <mốc.csv> --videos <thư mục>`, hoặc `--no-recordings` khi chưa có video tự quay (không thêm sau được). Lệnh đầu tiên từ chối chạy khi thiếu `manifests/GATE_OPEN.json`, tệp do An ký sau khi xem tay dữ liệu, và khi mã còn thay đổi chưa commit. Bảng kết quả nằm ở `D:/signora-derived/runs/test/tables.md`. Giao thức: [docs/models/recognition.md](docs/models/recognition.md).
 
 MLflow mặc định ghi vào sqlite ở `D:/signora-derived/mlflow`. Dùng máy chủ của Compose thì đặt `$env:MLFLOW_TRACKING_URI = "http://127.0.0.1:5001"`.
 
@@ -116,7 +116,7 @@ uv run --no-sync python -m ml.train.synthetic_bundle --out D:/signora-derived/bu
    curl.exe http://127.0.0.1:8000/readyz
    ```
 
-Grafana ở `http://127.0.0.1:3001`, Prometheus ở `:9090`, MLflow ở `:5001`. Tắt bằng `docker compose --env-file infra/.env -f infra/compose.yaml down`; thêm `-v` sẽ xoá hết dữ liệu. Xử lý sự cố: `docs/ops/chay-local.md`.
+Grafana ở `http://127.0.0.1:3001`, Prometheus ở `:9090`, MLflow ở `:5001`. Tắt bằng `docker compose --env-file infra/.env -f infra/compose.yaml down`; thêm `-v` sẽ xoá hết dữ liệu. Xử lý sự cố: `docs/ops/chay-local.md`. Kết quả chạy thử toàn hệ thống: `docs/ops/kiem-toan-he-thong.md`.
 
 ## 6. Chạy app
 

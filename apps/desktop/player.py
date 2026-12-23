@@ -1,5 +1,7 @@
 """Phát một clip từ bộ nhớ bằng QtMultimedia. Không ghi clip ra đĩa."""
 
+import time
+
 from PySide6.QtCore import QBuffer, QByteArray, QIODevice, QRectF, QUrl, Signal
 from PySide6.QtGui import QColor, QImage, QPainter, QPaintEvent
 from PySide6.QtMultimedia import QMediaPlayer, QVideoFrame, QVideoSink
@@ -42,6 +44,7 @@ class ClipPlayer(QWidget):
     def __init__(self) -> None:
         super().__init__()
         self.frames_shown = 0
+        self._free_at = 0.0
         self._buffer: QBuffer | None = None
         self.view = ImageView()
         self._sink = QVideoSink(self)
@@ -84,7 +87,13 @@ class ClipPlayer(QWidget):
             self._buffer = None
 
     def _on_frame(self, frame: QVideoFrame) -> None:
+        # Đổi một khung 4K tốn khoảng 30 ms trên luồng UI. Bỏ khung tới trong quãng nghỉ dài bằng
+        # lần đổi vừa rồi, để hàng đợi không dồn và app còn chừng nửa thời gian cho việc khác.
+        started = time.perf_counter()
+        if started < self._free_at:
+            return
         image = frame.toImage()
+        self._free_at = 2 * time.perf_counter() - started
         if not image.isNull():
             self.frames_shown += 1
             self.view.set_image(image)

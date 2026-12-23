@@ -15,7 +15,13 @@ from ml.train.synthetic_bundle import (
     synthetic_labels,
     write_samples,
 )
-from signora.bundle import BundleError, bundle_digest, load_bundle, write_bundle
+from signora.bundle import (
+    BundleError,
+    bundle_digest,
+    load_bundle,
+    read_provenance,
+    write_bundle,
+)
 from signora.bundle.scoring import class_scores
 from signora.bundle.store import sha256_hex
 from signora.bundle.svm import SvmModel
@@ -161,6 +167,22 @@ def test_pickled_arrays_are_never_loaded(copy: Path) -> None:
     edit(copy, files={"svm.npz": sha256_hex((copy / "svm.npz").read_bytes())})
     with pytest.raises(BundleError):
         load_bundle(copy)
+
+
+def test_provenance_is_optional_and_covered_by_the_digest(source: Path, tmp_path: Path) -> None:
+    assert read_provenance(source) is None  # bundle ghi trước khi có tệp này
+    manifest = load_bundle(source).manifest.model_dump(exclude={"files"})
+    target, note = tmp_path / "mới", {"reproduce_command": "python -m x --có dấu"}
+    write_bundle(target, manifest, (source / "svm.npz").read_bytes(), provenance=note)
+    assert sorted(p.name for p in target.iterdir()) == ["bundle.json", "provenance.json", "svm.npz"]
+    assert read_provenance(target, bundle_digest(target)) == note
+    sequence = make_sequence(0, np.random.default_rng(0))
+    old, new = (load_bundle(path).predict(sequence) for path in (source, target))
+    assert new.top_k == old.top_k
+    (target / "provenance.json").write_text("{}", encoding="utf-8")
+    for read in (load_bundle, read_provenance):
+        with pytest.raises(BundleError, match="sha256"):
+            read(target)
 
 
 def test_bundle_is_immutable_and_failed_write_leaves_nothing(source: Path, tmp_path: Path) -> None:

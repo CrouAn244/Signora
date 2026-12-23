@@ -19,7 +19,7 @@ Mục đích: đo xem bộ phân đoạn có tìm đúng chỗ bắt đầu và 
 4. Có thể bắt chước động tác trong vài clip VieSign. Nhịp tự nhiên, không đếm theo đồng hồ.
 5. Người được quay phải đồng ý. Lưu video ở thư mục riêng ngoài repo và ngoài `data/`, ví dụ `D:/signora-recordings/`. Không gửi qua chat, Drive hay công cụ AI. Tên tệp không chứa tên thật.
 
-Chốt buổi nào là `val`, buổi nào là `test` **trước khi** xem kết quả phân đoạn. Phần `test` chỉ dùng ở lần chấm cuối (SN-036).
+Chốt buổi nào là `val`, buổi nào là `test` **trước khi** xem kết quả phân đoạn. Phần `test` chỉ dùng ở lần chấm cuối (SN-036), và phải gán mốc xong **trước khi** chạy `ml.eval.freeze`: tệp mốc hoặc video thêm hay sửa sau freeze bị từ chối.
 
 ## Gán mốc
 

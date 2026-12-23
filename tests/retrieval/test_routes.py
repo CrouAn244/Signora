@@ -3,6 +3,7 @@
 import hashlib
 import logging
 from collections.abc import Callable
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -21,7 +22,7 @@ from services.api.lookup_routes import (
 from services.api.settings import Settings
 from signora.contracts.lookup import LookupResponse
 from signora.contracts.results import ApiError
-from signora.retrieval.catalog import CatalogError
+from signora.retrieval.catalog import Catalog, CatalogError, build_catalog
 from signora.retrieval.service import HybridLookup
 from signora.retrieval.snapshot import (
     Snapshot,
@@ -42,12 +43,12 @@ def png(tag: str) -> bytes:
     return b"\x89PNG\r\n\x1a\n" + tag.encode()
 
 
-def make_client(tmp_path: Path) -> TestClient:
-    clips = CATALOG.clips
+def make_client(tmp_path: Path, catalog: Catalog = CATALOG) -> TestClient:
+    clips = catalog.clips
     media = MediaLibrary(tmp_path / "phương tiện", clips)
     pictures = IllustrationLibrary(tmp_path / "minh hoạ", clips)
-    service = HybridLookup(CATALOG, media=_Resolver(media, pictures))
-    backend = LookupBackend(service, media, pictures, lambda: service.semantic_status, CATALOG)
+    service = HybridLookup(catalog, media=_Resolver(media, pictures))
+    backend = LookupBackend(service, media, pictures, lambda: service.semantic_status, catalog)
     app = create_app(Settings(), routers=[create_lookup_router(lambda: backend)])
     return TestClient(app, base_url="http://127.0.0.1")
 
@@ -182,6 +183,23 @@ def test_missing_or_replaced_file_has_no_url(tmp_path: Path, change: str) -> Non
     )
     assert found.matches[0].variants[0].video_url is None
     assert_not_found(client, f"/v1/media/{ENTRY.entry_id}")
+
+
+def test_clip_that_failed_to_decode_has_no_url(tmp_path: Path) -> None:
+    """Tệp còn nguyên nhưng lúc kiểm dữ liệu không giải mã được: vẫn trả nhãn, không trả clip."""
+    broken = replace(ENTRY, decode_ok=False)
+    catalog = build_catalog([("tự_tin", broken), ("phở", OTHER)])
+    write_media(tmp_path / "phương tiện", catalog)
+    client = make_client(tmp_path, catalog)
+    urls = {}
+    for text in ("tự tin", "phở"):
+        response = client.post("/v1/lookup", json={"text": text})
+        found = LookupResponse.model_validate_json(response.content)
+        urls[text] = [variant.video_url for variant in found.matches[0].variants]
+        assert found.matches[0].variants[0].attribution
+    assert urls == {"tự tin": [None], "phở": [f"/v1/media/{OTHER.entry_id}"]}
+    assert_not_found(client, f"/v1/media/{ENTRY.entry_id}")
+    assert client.get("/v1/lookup/status").json()["playable_entries"] == 1
 
 
 def test_file_removed_after_start_is_404(tmp_path: Path, client: TestClient) -> None:

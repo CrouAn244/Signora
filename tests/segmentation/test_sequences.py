@@ -16,6 +16,8 @@ from ml.sequences import tune as tn
 from ml.sequences.annotations import Annotation, ClipInfo, save_annotation
 from ml.sequences.compose import Example, Word, active_range, compose
 from ml.sequences.manifest import Item, SequenceSpec, check_specs, generate, load_specs
+from ml.sequences.synthetic import synthetic_specs
+from ml.train.clips import SyntheticSource
 from signora.contracts.bundle import SegmentationConfig
 from signora.contracts.interfaces import Prediction
 from signora.contracts.results import Candidate, SegmentStatus
@@ -52,6 +54,8 @@ def test_committed_sequences_stay_inside_their_role(vocabulary: Any, role: str) 
     specs, _ = load_specs(sm.SEQUENCE_DIR / f"{vocabulary}.{role}.jsonl")
     check_specs(specs, manifest, role)
     assert specs == generate(manifest, role)
+    raw = (sm.SEQUENCE_DIR / f"{vocabulary}.{role}.jsonl").read_text("utf-8").splitlines()
+    assert {json.loads(line)["tolerance_ms"] for line in raw} == {300}
     signers = {default_catalog()[i.video_id].signer_partition for s in specs for i in s.items}
     assert ("test" in signers) == (role == "test")
     pairs = [(a, b) for s in specs for a, b in zip(s.items, s.items[1:], strict=False)]
@@ -73,6 +77,8 @@ def test_check_specs_rejects_foreign_clip() -> None:
         check_specs([bad], manifest, "val")
     with pytest.raises(DataError, match="không thuộc"):
         check_specs(specs, manifest, "test")
+    with pytest.raises(DataError, match="dung sai"):
+        check_specs([dataclasses.replace(specs[0], tolerance_ms=500)], manifest, "val")
 
 
 def test_unknown_pool_cannot_be_composed() -> None:
@@ -300,9 +306,20 @@ def test_test_role_needs_a_frozen_bundle_and_leaves_a_trace(
         ev.main([*base, "--bundle", str(bundle)])
     assert "chưa freeze" in capsys.readouterr().err and not log.exists()
 
-    run = {"run": "app-demo/svm-seed0", "vocabulary": "app-demo"}
-    run["bundle_digest"] = bundle_digest(bundle)
-    monkeypatch.setattr(fz, "load_freeze", lambda *_: {"freeze_id": "f1", "runs": [run]})
+    run: dict[str, Any] = {
+        "run": "app-demo/svm-seed0",
+        "vocabulary": "app-demo",
+        "model_role": "app_demo",
+    }
+    run |= {"kind": "svm", "seed": 0, "bundle_digest": bundle_digest(bundle)}
+    frozen = {
+        "freeze_id": "f1",
+        "runs": [run],
+        "sequences": {"app-demo.test": synthetic_specs(SyntheticSource(), "app-demo", "test")[1]},
+        "tolerance_ms": 300,
+        "recordings": {"present": False, "note": "chưa có"},
+    }
+    monkeypatch.setattr(fz, "load_freeze", lambda *_: frozen)
     for arguments in ([], ["--bundle", str(stranger)]):
         with pytest.raises(SystemExit):
             ev.main([*base, *arguments])
@@ -316,6 +333,11 @@ def test_test_role_needs_a_frozen_bundle_and_leaves_a_trace(
     with pytest.raises(SystemExit):  # cấu hình khác cấu hình đã khoá trong bundle
         ev.main([*base, "--bundle", str(bundle), "--config", str(tmp_path / "x.json")])
     assert len(log.read_text(encoding="utf-8").splitlines()) == 1
+    saved = json.loads(
+        (root / "test/sequences/app-demo.svm-seed0.composed.json").read_text(encoding="utf-8")
+    )
+    assert saved["wer_synthetic"] == report["wer_synthetic"]
+    assert (saved["freeze_id"], saved["tolerance_ms"]) == ("f1", 300)
 
 
 def test_tune_command_reads_only_val(

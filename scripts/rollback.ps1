@@ -42,7 +42,8 @@ try {
     try {
         Start-Release $Version $current
     } catch {
-        Write-Event 'rollback_failed' @{ version = $Version; reason = $_.Exception.Message }
+        $reason = $_.Exception.Message
+        Write-Event 'rollback_failed' @{ version = $Version; reason = $reason; api_log = Save-ApiLog $Version }
         if (-not $current) { exit 4 }
         try {
             Start-Release $current $Version

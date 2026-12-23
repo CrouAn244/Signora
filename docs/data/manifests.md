@@ -55,4 +55,4 @@ powershell -ExecutionPolicy Bypass -File scripts/dvc_setup.ps1 -Action Push     
 powershell -ExecutionPolicy Bypass -File scripts/dvc_setup.ps1 -Action Restore  # kiểm khôi phục
 ```
 
-`Push` chép con trỏ vào `manifests/dvc/keypoints.dvc`; chỉ con trỏ này được commit. Manifest nằm trong Git nên không track bằng DVC. Ba lệnh đã chạy thử trên dữ liệu giả; trên cache thật là **NOT VERIFIED**.
+`Push` chép con trỏ vào `manifests/dvc/keypoints.dvc`; chỉ con trỏ này được commit. Manifest nằm trong Git nên không track bằng DVC. `Init` và `Restore` tự đặt quyền riêng tư cho thư mục trước khi ghi dữ liệu. Ba lệnh đã chạy trên cache thật ngày 24/12/2026, bản khôi phục khớp sha256 toàn bộ ([keypoint-cache.md](keypoint-cache.md)). Trích lại hoặc đổi cache thì chạy lại `Push` và commit con trỏ mới.

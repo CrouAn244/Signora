@@ -5,8 +5,8 @@ from dataclasses import dataclass, fields
 from typing import Self
 
 from ml.sequences.compose import Word
+from ml.sequences.manifest import TOLERANCE_MS
 
-TOLERANCE_MS = 300
 # Hai khoảng coi là khớp khi phần chung chiếm ít nhất chừng này của khoảng ngắn hơn.
 OVERLAP_MIN = 0.2
 

@@ -1,6 +1,8 @@
 # Chạy dịch vụ local bằng Docker Compose
 
-Mọi cổng chỉ mở ở `127.0.0.1`. Tổng `mem_limit` 4,4 GB; các dịch vụ không tự bật lại cùng Docker Desktop.
+Mọi cổng chỉ mở ở `127.0.0.1`. Tổng `mem_limit` 4,4 GB; các dịch vụ không tự bật lại cùng Docker Desktop. API với gói SVM và e5-small dùng khoảng 630 MB, cao nhất đo được 737 MB.
+
+Kết quả chạy thử toàn hệ thống: [kiem-toan-he-thong.md](kiem-toan-he-thong.md).
 
 | Dịch vụ | Địa chỉ | Ghi chú |
 |---|---|---|
@@ -46,7 +48,7 @@ Mật khẩu chỉ được đọc khi volume Postgres còn trống; đổi `inf
 
 ## Hỏng thì xem gì
 
-- API không lên: `docker compose ... logs api`. Bundle hỏng thì dòng `bundle_load_failed` có trường `reason`, `/readyz` trả 503.
+- API không lên: `docker compose ... logs api`. Bundle hỏng thì dòng `bundle_load_failed` có trường `reason`, `/readyz` trả 503. Gói tạo trước khi phiên bản đặc trưng đổi sẽ bị từ chối: tạo lại gói bằng mã hiện tại.
 - `/readyz` báo `lookup`: chưa nạp danh mục. Riêng phần gợi ý ngữ nghĩa thiếu model thì vẫn sẵn sàng, xem `GET /v1/lookup/status`.
 - `/readyz` báo migration thiếu hoặc lệch: chạy lại dịch vụ `migrate`.
 - Log là JSON, không có keypoint, nhãn hay văn bản tra cứu.

@@ -280,7 +280,14 @@ def test_freeze_lists_missing_runs_and_locks_the_folder(runs: Path) -> None:
         freeze(SOURCE, runs, config)
     result = freeze(SOURCE, runs, config, missing_reason="hết giờ máy")
     assert result["missing"] == ["evaluation-447/stgcn-seed1"]
-    assert len(result["runs"]) == 14
+    assert len(result["runs"]) == 14 and len(result["planned"]) == 15
+    assert result["seeds"] == {"networks": [0, 1], "svm": [0], "app_demo": [0]}
+    roles = {run["vocabulary"]: run["model_role"] for run in result["runs"]}
+    assert roles == {
+        "evaluation-subset": "evaluation",
+        "evaluation-447": "evaluation",
+        "app-demo": "app_demo",
+    }
     with pytest.raises(FreezeError, match="đã freeze"):
         freeze(SOURCE, runs, config, missing_reason="lần hai")
     with pytest.raises(RuntimeError, match="freeze"):
@@ -341,6 +348,12 @@ def test_final_scoring_reports_every_table(runs: Path) -> None:
         assert name in text
     for name in ("summary.csv", "per_class.csv", "confusion.csv", "results.json"):
         assert (runs / "test" / name).stat().st_size > 0
+    # WER và ranh giới chưa chấm phải hiện rõ là chưa có, nêu tên mọi run đã khoá.
+    assert output["sequences"] == [] and not (runs / "test" / "sequences.csv").exists()
+    section = text.split("## WER và ranh giới", 1)[1]
+    waiting = [line for line in section.splitlines() if line.startswith("NOT VERIFIED")]
+    assert len(waiting) == 3 and "gru-seed1" in waiting[0] and "app-demo/" in waiting[1]
+    assert "- Run đã khoá: 15/15 dự kiến" in text
     assert len((runs / "test-access.jsonl").read_text(encoding="utf-8").splitlines()) == 1
 
 

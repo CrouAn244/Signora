@@ -3,9 +3,9 @@
 Deploy một release đã ghim lên Docker Compose của máy này; lỗi thì tự lui về bản đang chạy trước đó.
 
 .DESCRIPTION
-Mọi kiểm tra (manifest, digest image/bundle/client, snapshot ảnh, role, extractor, mã nguồn) làm trước khi đụng
-tới dịch vụ đang chạy. Mã thoát: 0 thành công; 1 deploy lỗi, đã lui (hoặc dừng API nếu chưa có bản
-trước); 2 release bị từ chối, dịch vụ không đổi; 3 đang có lượt deploy khác; 4 lui bản cũng lỗi.
+Mọi kiểm tra (manifest, digest image/bundle/client, snapshot ảnh, role, extractor, mã nguồn của image và
+client) làm trước khi đụng tới dịch vụ đang chạy. Mã thoát: 0 thành công; 1 deploy lỗi, đã lui (hoặc dừng
+API nếu chưa có bản trước); 2 release bị từ chối, dịch vụ không đổi; 3 đang có lượt deploy khác; 4 lui bản cũng lỗi.
 
 .EXAMPLE
 scripts\deploy.ps1 -Manifest releases\v1.0.0.json -BundleDir D:\signora-releases\inbox\app-1
@@ -55,18 +55,20 @@ try {
             $source = Get-IllustrationSource $IllustrationDir
             Import-Snapshot $pin $source
         }
+        $clientStore = $null
+        if ($release.PSObject.Properties['client'] -and $release.client) {
+            $clientStore = Join-Path $folder $release.client.archive
+            if ([IO.File]::Exists($clientStore)) { $ClientArchive = $clientStore }
+            elseif (-not $ClientArchive) { $ClientArchive = Join-Path $script:StateDir "inbox\$($release.client.archive)" }
+            Assert-Client $ClientArchive $release
+        }
         $tag = Assert-Image $release
 
         [IO.Directory]::CreateDirectory($folder) | Out-Null
-        if ($release.PSObject.Properties['client'] -and $release.client) {
-            $clientStore = Join-Path $folder $release.client.archive
-            if (-not [IO.File]::Exists($clientStore)) {
-                if (-not $ClientArchive) { $ClientArchive = Join-Path $script:StateDir "inbox\$($release.client.archive)" }
-                if (-not [IO.File]::Exists($ClientArchive)) { throw "Không thấy client $ClientArchive" }
-                if ((Get-Sha256 $ClientArchive) -ne $release.client.sha256) { throw 'Client .zip khác release manifest' }
-                Copy-Item -LiteralPath $ClientArchive -Destination $clientStore
-            }
-            if ((Get-Sha256 $clientStore) -ne $release.client.sha256) { throw 'Client .zip đã lưu bị hỏng' }
+        if ($clientStore -and -not [IO.File]::Exists($clientStore)) {
+            Copy-Item -LiteralPath $ClientArchive -Destination "$clientStore.new"
+            Assert-Client "$clientStore.new" $release
+            Move-Item -LiteralPath "$clientStore.new" -Destination $clientStore
         }
         $lines = @(
             "SIGNORA_API_IMAGE='$tag'",
@@ -91,7 +93,8 @@ try {
     try {
         Start-Release $version $current
     } catch {
-        Write-Event 'deploy_failed' @{ version = $version; reason = $_.Exception.Message }
+        $reason = $_.Exception.Message
+        Write-Event 'deploy_failed' @{ version = $version; reason = $reason; api_log = Save-ApiLog $version }
         try {
             if ($current) {
                 Start-Release $current $version

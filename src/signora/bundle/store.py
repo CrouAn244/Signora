@@ -2,6 +2,7 @@
 
 import hashlib
 import io
+import json
 import os
 import re
 import shutil
@@ -34,6 +35,9 @@ from signora.features import (
 MANIFEST_NAME = "bundle.json"
 SVM_FILE = "svm.npz"
 NETWORK_FILE = "weights.pt"
+# Tuỳ chọn: lệnh tái lập và hash của lần train. Nằm trong danh sách files của bundle.json nên được
+# digest phủ, và bundle không có tệp này vẫn nạp như trước.
+PROVENANCE_FILE = "provenance.json"
 MAX_TOP_K = 10
 _SAFE_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
 
@@ -55,18 +59,29 @@ def bundle_digest(path: Path | str) -> str:
     return sha256_hex((Path(path) / MANIFEST_NAME).read_bytes())
 
 
-def write_bundle(out: Path | str, manifest: Mapping[str, Any], weights: bytes) -> BundleManifest:
+def write_bundle(
+    out: Path | str,
+    manifest: Mapping[str, Any],
+    weights: bytes,
+    provenance: Mapping[str, Any] | None = None,
+) -> BundleManifest:
     """Ghi bundle mới (không ghi đè); manifest là các trường BundleManifest trừ files."""
     target = Path(out)
     if target.exists():
         raise BundleError(f"đã tồn tại, bundle là bất biến: {target}")
     name = weights_file(str(manifest["model_kind"]))
-    checked = BundleManifest.model_validate({**manifest, "files": {name: sha256_hex(weights)}})
+    contents = {name: weights}
+    if provenance is not None:
+        text = json.dumps(provenance, ensure_ascii=False, indent=2) + "\n"
+        contents[PROVENANCE_FILE] = text.encode("utf-8")
+    files = {key: sha256_hex(data) for key, data in contents.items()}
+    checked = BundleManifest.model_validate({**manifest, "files": files})
     _build_logits(checked, weights)  # từ chối ghi gói không nạp lại được
     target.parent.mkdir(parents=True, exist_ok=True)
     staging = Path(tempfile.mkdtemp(prefix=".bundle-", dir=target.parent))
     try:
-        (staging / name).write_bytes(weights)
+        for key, data in contents.items():
+            (staging / key).write_bytes(data)
         text = checked.model_dump_json(indent=2) + "\n"
         (staging / MANIFEST_NAME).write_bytes(text.encode("utf-8"))
         os.replace(staging, target)
@@ -111,6 +126,20 @@ def _read_verified(
             raise BundleError(f"sai sha256: {name}")
         contents[name] = data
     return manifest, contents
+
+
+def read_provenance(path: Path | str, expected_digest: str | None = None) -> dict[str, Any] | None:
+    """Nội dung provenance.json sau khi kiểm toàn gói; None với bundle cũ không có tệp này."""
+    _, contents = _read_verified(Path(path), None, expected_digest)
+    if PROVENANCE_FILE not in contents:
+        return None
+    try:
+        value = json.loads(contents[PROVENANCE_FILE])
+    except ValueError as error:
+        raise BundleError(f"{PROVENANCE_FILE} không phải JSON") from error
+    if not isinstance(value, dict):
+        raise BundleError(f"{PROVENANCE_FILE} không phải một đối tượng JSON")
+    return value
 
 
 LogitsFn = Callable[[Prepared], NDArray[Any]]

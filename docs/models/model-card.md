@@ -69,7 +69,7 @@ Ba mạng dùng chung ngân sách: tối đa 200 epoch, dừng sớm sau 40 epoc
 
 ## 6. Đóng gói và truy vết
 
-Mỗi mô hình là một thư mục gồm `bundle.json` và một tệp trọng số (`svm.npz` hoặc `weights.pt`). `bundle.json` ghi vai trò, danh sách nhãn, ngưỡng và nguồn ngưỡng, cấu hình phân đoạn, seed, SHA mã nguồn, hash manifest huấn luyện, phiên bản bộ trích điểm và SHA-256 của tệp trọng số. API từ chối gói có hash, vai trò hoặc bộ trích điểm không khớp. Gói không dùng pickle.
+Mỗi mô hình là một thư mục gồm `bundle.json`, một tệp trọng số (`svm.npz` hoặc `weights.pt`) và `provenance.json` (lệnh tái lập). `bundle.json` ghi vai trò, danh sách nhãn, ngưỡng và nguồn ngưỡng, cấu hình phân đoạn, seed, SHA mã nguồn, hash manifest huấn luyện, phiên bản bộ trích điểm và SHA-256 của tệp trọng số. API từ chối gói có hash, vai trò hoặc bộ trích điểm không khớp. Gói không dùng pickle.
 
 MLflow có ba registry riêng: `signora-eval-subset`, `signora-eval-447`, `signora-app-demo`.
 
