@@ -84,8 +84,24 @@ Không ghi mật khẩu hay token. Ghi kết luận tương ứng vào mục 10 
 
 ## Bước 4. Sinh ảnh
 
-Lần đầu thử với **hai ảnh tổng hợp** (không phải khung VieSign) để biết Antigravity có nhận cả hai
-ảnh và xuất được tệp không. Đạt rồi mới chạy lô thật:
+### Thử trước bằng ảnh tổng hợp
+
+Để biết Antigravity có nhận cả hai ảnh và xuất được tệp không. Không cần căn cứ ở bước 3 vì không có
+người thật trong ảnh:
+
+```
+python -m scripts.illustration_synthetic make
+```
+
+1. Lệnh tạo `D:/signora-derived/illustration-synthetic/step-01` và `step-02`, mỗi thư mục có
+   `frame.png` (người vẽ phẳng), `stick.png` và `prompt.txt` như lô thật. Lệnh không gửi gì đi.
+2. Mở phiên Antigravity mới, đính kèm hai ảnh của `step-01`, dán `prompt.txt`, lưu ảnh kết quả ra tệp.
+3. Kiểm tệp: `python -m scripts.illustration_synthetic check 1 đường/dẫn/ảnh.png`.
+4. Tự nhìn ảnh. Bước 1: tay phải giơ hai ngón cạnh đầu, tay trái xoè trước bụng. Bước 2: tay phải chỉ
+   một ngón trước ngực, tay trái xoè giơ cao. Tay phải của nhân vật nằm bên **trái** ảnh.
+5. Ghi vào bảng Trạng thái ở đầu trang: nhận đủ hai ảnh không, xuất được tệp không, còn bao nhiêu quota.
+
+### Lô thật
 
 ```
 python -m scripts.illustration_jobs enqueue --batch pilot-1 --words "mẹ,cơm"
@@ -124,14 +140,19 @@ python -m scripts.illustration_review --report
 5. **Phát hành các bộ đã duyệt** tạo bản mới và đưa vào phục vụ ngay. **Quay về bản này** lui về bản
    cũ. **Thu hồi** là vĩnh viễn và áp dụng cho mọi bản. Nếu bản đang chạy ghim ảnh trong release
    manifest thì cả ba nút chưa đổi gì ở API: phát hành cần release mới, thu hồi gấp phải chạy lại
-   `deploy.ps1` với manifest đang chạy ([chi tiết](../ops/cd-rollback.md)).
+   `deploy.ps1` với manifest đang chạy ([chi tiết](../ops/cd-rollback.md)). Công cụ không biết API
+   đang chạy theo cách nào, nên câu báo sau mỗi nút nêu cả hai trường hợp.
 
 Bản phát hành ở `D:/signora-derived/illustration-snapshots/`, đặt làm `illustration_dir` của API. Nó
 chỉ có ảnh AI, mô tả, `entry_id`, phiên bản và hash clip nguồn; không có khung gốc, hình que, ID
 người ký hay prompt.
 
 `--report` in số bàn giao cho SN-034: số bộ đạt trên 104 từ, số ảnh sai/sinh lại, từ thiếu khung,
-từ thiếu ảnh và số phút duyệt.
+từ thiếu ảnh và số phút duyệt. `snapshot_sha256` là hash release manifest phải ghim;
+`words_without_images` liệt kê từng từ chưa có ảnh trong bản đang chọn, xếp theo lý do.
+
+App bỏ cả bộ và quay về clip khi một ảnh bị thu hồi, thiếu hoặc hỏng sau lúc tra cứu. Không có clip thì
+app chỉ hiện thông tin của từ.
 
 ## Ghi chú kỹ thuật
 
