@@ -31,9 +31,10 @@ logger = logging.getLogger("signora.retrieval")
 
 # Chọn trên tập dev của ml/retrieval_eval, xem docs/retrieval/danh-gia-tra-cuu.md.
 BM25_MIN_SCORE = 0.6
-SEMANTIC_MIN_SCORE = 0.9
+SEMANTIC_MIN_SCORE = 0.88
 # Văn bản tối đa 500 ký tự; quá số đoạn này thì đoạn sau chỉ báo chưa hỗ trợ, không có gợi ý.
 MAX_CANDIDATE_SPANS = 16
+MAX_PHRASE_TOKENS = 4
 
 NEGATIONS = frozenset({"không", "chưa", "chẳng", "chả", "đừng", "chớ", "khong"})
 # fmt: off
@@ -127,7 +128,7 @@ class HybridLookup:
         hits, missing = self._dictionary_pass(tokens)
         reasons = _reasons(tokens)
         runs = _runs(tokens, missing, lambda _: True)
-        candidates = self._candidates(tokens, runs, request.top_k)
+        candidates = self._candidates(tokens, hits, runs, request.top_k)
         ordered = sorted([*hits, *candidates], key=lambda hit: hit.first)
         matches = [self._to_match(text, tokens, hit) for hit in ordered]
         parts = []
@@ -145,6 +146,7 @@ class HybridLookup:
 
     def _dictionary_pass(self, tokens: Sequence[Token]) -> tuple[list[_Hit], list[int]]:
         plain = all(unaccented(t.text) for t in tokens)
+        names = _inside_names(tokens)
         hits: list[_Hit] = []
         missing: list[int] = []
         index = 0
@@ -157,6 +159,8 @@ class HybridLookup:
                     missing += range(index, index + loose)
                     index += loose
                     continue
+            if size == 1 and names[index]:
+                size = 0  # "Văn" trong "Nguyễn Văn An" không phải môn văn
             if size:
                 kind: MatchType = "exact" if size == len(tokens) else "longest"
                 hits.append(_Hit(index, index + size - 1, labels[0], kind, 1.0))
@@ -165,13 +169,23 @@ class HybridLookup:
             index += size or 1
         return hits, missing
 
-    def _candidates(self, tokens: Sequence[Token], runs: list[list[int]], top_k: int) -> list[_Hit]:
+    def _candidates(
+        self,
+        tokens: Sequence[Token],
+        direct: list[_Hit],
+        runs: list[list[int]],
+        top_k: int,
+    ) -> list[_Hit]:
         plain = all(unaccented(t.text) for t in tokens)
         hits: list[_Hit] = []
-        segments: list[list[int]] = []
+        segments = _short_phrases(tokens, direct)
         for run in runs:
-            hits += self._loose_pass(tokens, run, plain, top_k)
-            segments += _segments(tokens, run)
+            loose = self._loose_pass(tokens, run, plain, top_k)
+            hits += loose
+            # Cả đoạn đã nhận ra là một nhãn gõ thiếu dấu thì không đoán thêm. Chỉ nhận ra từng
+            # tiếng ("trung", "thu") thì vẫn tìm cả đoạn, vì có thể là từ vốn không có dấu.
+            known = {(hit.first, hit.last) for hit in loose}
+            segments += [s for s in _segments(tokens, run) if (s[0], s[-1]) not in known]
         segments = segments[:MAX_CANDIDATE_SPANS]
         semantic = self._search_semantic(tokens, segments, top_k)
         for segment, found in zip(segments, semantic, strict=True):
@@ -184,7 +198,7 @@ class HybridLookup:
             first, last = segment[0], segment[-1]
             hits += [_Hit(first, last, i, "bm25", s) for i, s in lexical]
             hits += [_Hit(first, last, i, "semantic", s) for i, s in found]
-        return self._limit(tokens, runs, hits, top_k)
+        return self._limit(tokens, direct, hits, top_k)
 
     def _loose_pass(
         self, tokens: Sequence[Token], run: list[int], plain: bool, top_k: int
@@ -223,28 +237,25 @@ class HybridLookup:
         return [[(i, s) for i, s in row if s >= self._semantic_min] for row in found]
 
     def _limit(
-        self, tokens: Sequence[Token], runs: list[list[int]], hits: list[_Hit], top_k: int
+        self, tokens: Sequence[Token], direct: list[_Hit], hits: list[_Hit], top_k: int
     ) -> list[_Hit]:
-        """Mỗi vị trí tối đa top_k nhãn, một đoạn không lặp nhãn, không đánh rơi phủ định."""
+        """Mỗi vị trí tối đa top_k nhãn, chỗ chồng nhau không lặp nhãn, không đánh rơi phủ định."""
         kept: list[_Hit] = []
         count: Counter[tuple[int, int]] = Counter()
-        for run in runs:
-            seen: set[int] = set()
-            for hit in hits:
-                span = (hit.first, hit.last)
-                if not run[0] <= hit.first <= run[-1]:
-                    continue
-                if count[span] == top_k or (
-                    span not in count and len(count) == MAX_CANDIDATE_SPANS
-                ):
-                    continue
-                negated = any(tokens[i].text in NEGATIONS for i in range(hit.first, hit.last + 1))
-                group = self._dictionary.siblings(hit.label_id)[0]
-                if group in seen or negated != self._negated[hit.label_id]:
-                    continue
-                seen.add(group)
-                count[span] += 1
-                kept.append(hit)
+        for hit in hits:
+            span = (hit.first, hit.last)
+            if count[span] == top_k or (span not in count and len(count) == MAX_CANDIDATE_SPANS):
+                continue
+            negated = any(tokens[i].text in NEGATIONS for i in range(hit.first, hit.last + 1))
+            group = self._dictionary.siblings(hit.label_id)
+            repeated = any(
+                other.label_id in group and other.first <= hit.last and hit.first <= other.last
+                for other in [*direct, *kept]
+            )
+            if repeated or negated != self._negated[hit.label_id]:
+                continue
+            count[span] += 1
+            kept.append(hit)
         return kept
 
     def _to_match(self, text: str, tokens: Sequence[Token], hit: _Hit) -> Match:
@@ -300,6 +311,21 @@ def _runs(
     return runs
 
 
+def _short_phrases(tokens: Sequence[Token], direct: list[_Hit]) -> list[list[int]]:
+    """Cụm ngắn mà từ điển chỉ bắt được tiếng lẻ ("nhà" trong "nhà thương"): tìm thêm cả cụm."""
+    alone = {hit.first for hit in direct if hit.first == hit.last}
+    covered = {i for hit in direct for i in range(hit.first, hit.last + 1)}
+    return [
+        phrase
+        for phrase in _runs(tokens, range(len(tokens)), lambda _: True)
+        if 2 <= len(phrase) <= MAX_PHRASE_TOKENS
+        and not alone.isdisjoint(phrase)
+        and covered.intersection(phrase) <= alone
+        and not covered.issuperset(phrase)
+        and all(tokens[i].kind == "word" for i in phrase)
+    ]
+
+
 def _segments(tokens: Sequence[Token], run: list[int]) -> list[list[int]]:
     """Phần đem tìm gần đúng: bỏ phủ định, số và ký hiệu vì gợi ý cho chúng dễ sai nghĩa."""
     segments: list[list[int]] = [[]]
@@ -312,16 +338,34 @@ def _segments(tokens: Sequence[Token], run: list[int]) -> list[list[int]]:
     return [segment for segment in segments if segment]
 
 
-def _reasons(tokens: Sequence[Token]) -> list[str]:
-    all_caps = all(t.capitalized for t in tokens)
-    reasons: list[str] = []
+def _names(tokens: Sequence[Token]) -> list[bool]:
+    """Viết hoa giữa câu, hoặc đầu câu mà tiếng sau cũng viết hoa. Văn bản viết hoa mọi tiếng thì
+    chữ hoa không nói lên điều gì."""
+    if all(t.capitalized for t in tokens):
+        return [False] * len(tokens)
+    result = []
     for index, token in enumerate(tokens):
         following = tokens[index + 1] if index + 1 < len(tokens) else None
         opening = index == 0 or token.after_break
-        name = token.capitalized and (
-            not opening
-            or (following is not None and following.capitalized and not following.after_break)
-        )
+        next_upper = following is not None and following.capitalized and not following.after_break
+        result.append(token.capitalized and (not opening or next_upper))
+    return result
+
+
+def _inside_names(tokens: Sequence[Token]) -> list[bool]:
+    """Tiếng viết hoa đứng sau một tiếng viết hoa khác trong cùng tên."""
+    names = _names(tokens)
+    return [
+        name and index > 0 and names[index - 1] and not tokens[index].after_break
+        for index, name in enumerate(names)
+    ]
+
+
+def _reasons(tokens: Sequence[Token]) -> list[str]:
+    names = _names(tokens)
+    reasons: list[str] = []
+    for index, token in enumerate(tokens):
+        following = tokens[index + 1] if index + 1 < len(tokens) else None
         glued_number = (token.glued and tokens[index - 1].kind == "number") or (
             following is not None and following.glued and following.kind == "number"
         )
@@ -331,7 +375,7 @@ def _reasons(tokens: Sequence[Token]) -> list[str]:
             reasons.append(REASON_SYMBOL)
         elif token.text in NEGATIONS:
             reasons.append(REASON_NEGATION)
-        elif name and not all_caps:
+        elif names[index]:
             reasons.append(REASON_NAME)
         elif token.text in TIME_WORDS:
             reasons.append(REASON_TIME)

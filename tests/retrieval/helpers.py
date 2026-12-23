@@ -77,6 +77,6 @@ def check_invariants(text: str, response: LookupResponse) -> None:
     assert not lost, f"từ bị bỏ ngầm: {lost}"
     for match in response.matches:
         if match.needs_confirmation:
-            assert any(p.start <= match.start < p.end for p in response.unsupported_parts), (
-                "ứng viên phải nằm trên đoạn chưa hỗ trợ"
-            )
+            assert any(
+                p.start < match.end and match.start < p.end for p in response.unsupported_parts
+            ), "ứng viên phải nằm trên đoạn chưa hỗ trợ"

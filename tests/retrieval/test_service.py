@@ -73,6 +73,18 @@ def test_accentless_or_spelling_variants_need_confirmation(text: str, label: str
     assert "".join(t for t, _ in missing(response)) == text
 
 
+def test_recognised_accentless_text_is_not_sent_to_the_model() -> None:
+    catalog = make_catalog()
+    semantic = FakeSemantic(catalog, {"tu tin": {"buồn": 0.99}})
+    response = ask("tu tin", HybridLookup(catalog, semantic=semantic))
+    assert candidates(response) == [("tu tin", "tự tin")] and not semantic.seen
+
+
+def test_word_without_accents_is_searched_as_a_whole() -> None:
+    service = HybridLookup(make_catalog(["trứng", "thứ", "tết_trung_thu", "sữa"]))
+    assert ("trung thu", "tết trung thu") in candidates(ask("trung thu", service))
+
+
 def test_accentless_phrase_is_not_cut_by_shorter_exact_label() -> None:
     response = ask("tim hieu")
     assert not solid(response) and candidates(response)[0] == ("tim hieu", "tìm hiểu")
@@ -121,6 +133,30 @@ def test_names_and_symbols_are_reported() -> None:
     assert ("Nguyễn Lan", REASON_NAME) in missing(response)
     assert ("Đà Lạt", REASON_NAME) in missing(response)
     assert ("😀", REASON_SYMBOL) in missing(response)
+
+
+def test_name_part_is_not_taken_as_a_common_word() -> None:
+    catalog = make_catalog(["văn", "mẹ", "đi"])
+    service = HybridLookup(catalog)
+    response = ask("Nguyễn Văn An đi", service)
+    assert missing(response) == [("Nguyễn Văn An", REASON_NAME)]
+    # Đầu câu và văn bản viết hoa mọi tiếng vẫn tra bình thường.
+    assert [m.label_vi for m in ask("Mẹ Lan đi", service).matches] == ["mẹ", "đi"]
+    assert [m.label_vi for m in ask("Mẹ Đi", service).matches] == ["mẹ", "đi"]
+
+
+def test_short_phrase_gets_candidates_even_when_one_word_is_known() -> None:
+    catalog = make_catalog(["nhà", "bệnh_viện", "phở_bò"])
+    semantic = FakeSemantic(catalog, {"nhà thương": {"bệnh viện": 0.95}})
+    service = HybridLookup(catalog, semantic=semantic)
+    response = ask("nhà thương", service)
+    assert solid(response) == [("nhà", "nhà", "longest")]
+    assert candidates(response) == [("nhà thương", "bệnh viện")]
+    semantic.seen.clear()
+    ask("phở bò ngon", service)
+    ask("nhà thương ở xa quá", service)
+    assert "phở bò ngon" not in semantic.seen, "đã khớp trọn một từ ghép"
+    assert "nhà thương ở xa quá" not in semantic.seen, "chỉ áp dụng cho cụm ngắn"
 
 
 def test_text_without_words_is_valid() -> None:
