@@ -48,4 +48,12 @@ Bấm vào một ô trong bảng để nhảy tới mốc đó; bấm đúp đ�
 
 ## Kiểm độ lệch giữa hai người gán
 
-An và Dương cùng gán **độc lập** 2 clip `val` (cùng tệp CSV, khác tên người gán). Hai bản lệch quá 150 ms ở nhiều mốc thì thống nhất lại cách nhìn trước khi gán tiếp. Dung sai khi chấm là 300 ms. Trước khi dò tham số, mỗi clip chỉ giữ một bản gán: chép CSV ra tệp mới rồi xoá các dòng của bản kia. Lệnh chấm báo lỗi nếu còn hai.
+An và Dương cùng gán **độc lập** 2 clip `val` (cùng tệp CSV, khác tên người gán), rồi so:
+
+```powershell
+python -m scripts.compare_annotations --csv D:/signora-recordings/pauses.csv
+```
+
+Lệnh ghép ký hiệu của hai người theo phần thời gian chung và in cho từng clip: số mốc lệch trong dung sai, lệch trung vị và tối đa, các mốc chỉ một người có, các cặp cần xem lại. "Có dấu" cho biết người thứ hai đặt mốc sớm (âm) hay muộn (dương) hơn. Từ ba người gán trở lên thì thêm `--annotators an duong`. Lệnh chỉ đọc CSV.
+
+Hai bản lệch quá 150 ms ở nhiều mốc thì thống nhất lại cách nhìn trước khi gán tiếp. Dung sai khi chấm là 300 ms. Trước khi dò tham số, mỗi clip chỉ giữ một bản gán: chép CSV ra tệp mới rồi xoá các dòng của bản kia. Lệnh chấm báo lỗi nếu còn hai.
