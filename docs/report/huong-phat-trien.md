@@ -1,6 +1,6 @@
 # Việc chưa xong và hướng phát triển
 
-Trạng thái ngày 24/12/2026, `develop` ở `8509ed5`. "Có mã" nghĩa là đã viết và có test tự động, chưa có nghĩa là đã nghiệm thu với dữ liệu hoặc người thật.
+Trạng thái ngày 24/12/2026, `develop` ở `b6bd638`. "Có mã" nghĩa là đã viết và có test tự động, chưa có nghĩa là đã nghiệm thu với dữ liệu hoặc người thật.
 
 ## 1. Đang chờ người
 
@@ -20,7 +20,7 @@ Các việc này không công cụ nào làm thay được. Hai việc đầu ch
 
 | Phần | Thẻ | Trạng thái | Bằng chứng |
 |---|---|---|---|
-| Môi trường, khung repo, CI | SN-001, 004 | Xong. CI chưa chạy trên các commit sau `0c8dab4` | GitHub Actions run 47309241898 |
+| Môi trường, khung repo, CI | SN-001, 004 | Xong. CI xanh ở `b6bd638` | GitHub Actions run 51417916531 |
 | Audit dữ liệu | SN-003 | Phần máy xong, chờ xem tay | `docs/data/viesign-audit.md` |
 | Manifest, chống rò rỉ | SN-005 | Có mã | `docs/data/manifests.md` |
 | Trích điểm hàng loạt | SN-006, 008, 009 | Đang chạy, chưa kiểm toàn bộ | `D:/signora-derived/keypoints/holistic-cache-v1/` |
@@ -31,18 +31,18 @@ Các việc này không công cụ nào làm thay được. Hai việc đầu ch
 | API nhận diện, WebSocket | SN-013, 023 | Có mã | `services/api` |
 | App: một từ, chuỗi, tra cứu | SN-014, 022, 024 | Có mã, đã chụp màn hình với API giả | `docs/desktop/` |
 | Đóng gói `.exe` | SN-010, 025 | Tự kiểm đạt trên máy phát triển | `D:/signora-derived/desktop-dist/smoke-report.json` |
-| Tra cứu, vector | SN-021 | Có mã trên nhánh riêng, chưa gộp, chưa có báo cáo đo | nhánh `feat/sn-021-retrieval` |
+| Tra cứu, vector | SN-021 | Có mã và báo cáo đo. An chưa duyệt đáp án của bộ truy vấn | `docs/retrieval/danh-gia-tra-cuu.md` |
 | Compose, MLflow | SN-015 | Có mã | `docs/ops/chay-local.md` |
 | Release, rollback | SN-026 | Chạy thử với mô hình tổng hợp. Runner chưa bật | `docs/ops/cd-rollback.md` |
 | Giám sát, CI mở rộng | SN-027 | Có mã, chưa có số liệu phiên thật | `infra/` |
 | Quy trình ảnh minh hoạ | SN-031, 032, 033, 035 | Có mã, **chưa có ảnh nào** | `docs/illustrations/README.md` |
 | Mô hình thật chạy trong app | SN-016 | **Chưa làm** | |
-| Đo độ trễ | SN-028 | **Chưa làm**, chưa có script | |
+| Đo độ trễ | SN-028 | Có script, mới chạy thử với dữ liệu tổng hợp. **Chưa đo chính thức** | `docs/ops/do-tre.md` |
 | Tích hợp cuối, video dự phòng | SN-038 | **Chưa làm** | |
 
 ## 3. Thứ tự đến ngày bảo vệ
 
-Theo lịch bảo vệ 09/01/2027. Nếu giảng viên xác nhận hạn 25/12/2026 thì phải cắt phạm vi ngay.
+Theo lịch bảo vệ 09/01/2027. Ngày 25/12/2026 trong Action Plan không phải hạn cứng (An xác nhận 24/12/2026).
 
 1. An xem tay và ký cổng dữ liệu.
 2. Trích điểm xong và kiểm cache.

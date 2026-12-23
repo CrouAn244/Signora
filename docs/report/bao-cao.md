@@ -232,7 +232,7 @@ Nguồn: `D:/signora-derived/runs/test/tables.md` và `results.json`, sinh bởi
 
 Ba từ **bạn, muốn, ai không có clip test**, nên không có điểm. Từ **nhà** học từ một người duy nhất.
 
-Phân tích lỗi: [CẦN ĐIỀN: các cặp từ hay nhầm từ `D:/signora-derived/runs/test/confusion.csv`, lớp yếu từ `per_class.csv`]. Bộ chấm chưa tách kết quả theo từng người test, nên chưa trả lời được mô hình có kém hẳn với một người nào không.
+Phân tích lỗi: [CẦN ĐIỀN: các cặp từ hay nhầm từ `D:/signora-derived/runs/test/confusion.csv`, lớp yếu từ `per_class.csv`]. Kết quả theo từng người test nằm ở `per_signer.csv`: [CẦN ĐIỀN: mô hình có kém hẳn với người nào không].
 
 ### 8.2 Tách từ trong chuỗi
 
@@ -250,13 +250,21 @@ Nguồn: kết quả `python -m ml.sequences.evaluate --role test`, cấu hình 
 
 Bộ thử có 110 truy vấn, chia đôi thành phần chỉnh ngưỡng và phần kiểm thử. Truy vấn và đáp án mong đợi **do công cụ AI soạn, An chưa duyệt**. Bộ thử đo việc tra từ, không đo chất lượng dịch.
 
+Kết quả trên phần kiểm thử: 34 truy vấn khái niệm, 9 truy vấn ngoài danh mục.
+
 | Cách tìm | Top-1 | Recall@5 | Recall@5 sau ngưỡng | Từ chối đúng từ ngoài danh mục |
 |---|---|---|---|---|
-| Khớp từ điển | NOT VERIFIED | NOT VERIFIED | NOT VERIFIED | NOT VERIFIED |
-| BM25 | NOT VERIFIED | NOT VERIFIED | NOT VERIFIED | NOT VERIFIED |
-| Embedding (e5-small) | NOT VERIFIED | NOT VERIFIED | NOT VERIFIED | NOT VERIFIED |
+| Khớp từ điển | 10/34 | 10/34 | 10/34 | 9/9 |
+| BM25 | 24/34 | 26/34 | 23/34 | 9/9 |
+| Embedding (e5-small) | 21/34 | 22/34 | 20/34 | 9/9 |
+| Dịch vụ, không embedding | 23/34 | không đo | 23/34 | 9/9 |
+| **Dịch vụ, có e5-small (đang dùng)** | **24/34** | không đo | **24/34** | 9/9 |
 
-Nguồn: `docs/retrieval/danh-gia-tra-cuu.md`, sinh từ `python -m ml.retrieval_eval.run --split test` (SN-021, chưa có lúc viết).
+Hai dòng dịch vụ là số của **lần chấm đầu tiên**. Lần chấm đó lộ một lỗi logic; sửa xong recall@5 của bản đang dùng là 25/34, nhưng số này không còn độc lập với tập kiểm thử nên không dùng làm kết quả.
+
+Embedding chỉ thêm được một truy vấn so với khi không dùng. Tập nhỏ, nên chưa kết luận được là embedding có ích. Điểm yếu rõ nhất là **từ đồng nghĩa: chỉ đúng 1/10**.
+
+Nguồn: `docs/retrieval/danh-gia-tra-cuu.md`, sinh từ `python -m ml.retrieval_eval.run --split test` (SN-021).
 
 ### 8.4 Độ trễ
 
@@ -267,7 +275,7 @@ Nguồn: `docs/retrieval/danh-gia-tra-cuu.md`, sinh từ `python -m ml.retrieval
 | Chuẩn hoá và suy luận | NOT VERIFIED | NOT VERIFIED |
 | Từ lúc nghỉ đến lúc hiện từ | NOT VERIFIED | NOT VERIFIED |
 
-Cách đo: máy cố định, một yêu cầu mỗi lần, có làm nóng, ít nhất 100 lượt. Tệp kết quả: [CẦN ĐIỀN: SN-028 chưa có script và tên tệp].
+Cách đo: máy cố định, một yêu cầu mỗi lần, có làm nóng, ít nhất 100 lượt. Script `scripts/measure_latency.py`, định nghĩa từng khâu ở `docs/ops/do-tre.md`. Mới có lượt chạy thử với hình và mô hình tổng hợp, không dùng làm kết quả. Tệp kết quả: [CẦN ĐIỀN: tên tệp đo chính thức trong `D:/signora-derived/latency/`].
 
 Số tham khảo khi chọn bộ trích điểm (SN-001, 12 clip, chạy một mình): Holistic trung vị 21,1 ms/frame, p95 25,6 ms. Đây không phải độ trễ của ứng dụng.
 
@@ -311,7 +319,7 @@ Các dịch vụ chạy bằng Docker Compose, chỉ mở ở `127.0.0.1`.
 
 ### CI/CD
 
-- **CI** trên GitHub Actions kiểm định dạng, kiểu và chạy test. Lần chạy xanh gần nhất ở commit `0c8dab4` (04/12/2026, run 47309241898). Các commit sau **chưa được đẩy lên nên chưa qua CI**.
+- **CI** trên GitHub Actions kiểm định dạng, kiểu và chạy test trên Linux và Windows, kèm PostgreSQL thật. Lần chạy xanh gần nhất lúc viết: commit `b6bd638` (24/12/2026, run 51417916531). Workflow đóng gói `.exe` cũng đã chạy đạt (run 51414834672).
 - **Triển khai** dùng `scripts/deploy.ps1`. Script kiểm mã hash của image và mô hình, chạy suy luận thử, và tự quay về bản trước khi lỗi.
 - **CD tự động** đã có workflow, nhưng runner **chưa bật**. Hiện triển khai bằng tay.
 
