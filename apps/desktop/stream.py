@@ -114,6 +114,10 @@ class StreamSession:
             self._ending = False
         self._command(Cancel(session_id=self.session_id), last=True)
 
+    @property
+    def closed(self) -> bool:
+        return self._future.done()
+
     def wait(self, timeout: float) -> None:
         """Chờ phiên đóng hẳn (dùng khi thoát app và trong test)."""
         with suppress(Exception):
