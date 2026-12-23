@@ -90,20 +90,23 @@ class AppContext(QObject):
     def run(self, work: Coroutine[Any, Any, Any]) -> NetTask:
         return NetTask(self.network, work, self)
 
-    def check_api(self) -> None:
+    def check_api(self, *, quiet: bool = False) -> None:
+        """quiet: kiểm ngầm, chỉ đổi trạng thái khi có kết quả."""
         self._retry.stop()
         if self._task:
             self._task.cancel()
-        if self.state is not ApiState.OFFLINE:  # đang thử lại ngầm thì giữ nguyên thông báo lỗi
+        if not quiet and self.state is not ApiState.OFFLINE:  # tự thử lại thì giữ thông báo lỗi
             self._set(ApiState.CHECKING)
         self._task = self.run(self.client.version())
         self._task.done.connect(self._on_version)
         self._task.failed.connect(self._on_failed)
 
     def report(self, error: ClientError) -> None:
-        """Lỗi gặp khi đang dùng: mất tương thích thì kiểm lại phiên bản ngay."""
+        """Lỗi gặp khi đang dùng: mất kết nối hoặc lệch phiên bản thì kiểm lại API ngay."""
         if error.code is ErrorCode.INCOMPATIBLE:
             self.check_api()
+        elif error.code in (None, ErrorCode.NOT_READY):
+            self.check_api(quiet=True)
 
     def hello(self) -> Hello:
         assert self.version is not None

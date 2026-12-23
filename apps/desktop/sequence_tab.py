@@ -199,6 +199,10 @@ class SequenceTab(QWidget):
     # Phiên
 
     def _on_started(self) -> None:
+        if not self._context.ready:  # API mất trong lúc đếm ngược
+            self.panel.set_idle()
+            self._say("Mất kết nối API trước khi bắt đầu phiên.", "error")
+            return
         self._waiting = True
         self._clock = TurnClock()
         self._say("Đang nối tới API…")

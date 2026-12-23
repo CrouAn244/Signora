@@ -394,6 +394,19 @@ def test_app_opened_before_api_connects_by_itself(
     assert window.clean
 
 
+def test_api_dying_mid_use_updates_status_and_locks(qtbot: Any) -> None:
+    with FakeApi() as api:
+        app = App(qtbot, api)
+        app.ready()
+    record(app)
+    word = app.window.word
+    app.until(lambda: word.stack.currentWidget() is word.error)
+    app.until(lambda: app.window.context.state is ApiState.OFFLINE)
+    assert not word.panel.primary.isEnabled() and not word.retry.isEnabled()
+    app.window.close()
+    assert app.window.clean
+
+
 def test_bundle_change_triggers_recheck(app: App) -> None:
     app.ready()
     app.api.script.version = version_info(bundle_version="demo-2")
