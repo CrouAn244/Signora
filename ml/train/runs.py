@@ -26,6 +26,7 @@ from ml.eval.metrics import (
 )
 from ml.train.clips import ClipSet, LearningSets
 from ml.train.config import REPO, ExperimentConfig, RunSpec, digest
+from ml.train.segmentation import load_segmentation
 from ml.train.svm import SvmGrid, fit_svm, with_invalid
 from ml.train.tracking import RunLogger, push_run
 from signora.bundle import bundle_digest, load_bundle, write_bundle
@@ -37,7 +38,6 @@ from signora.keypoints import ASSET_SHA256, EXTRACTOR_VERSION
 RUN_FILE = "run.json"
 HISTORY_FILE = "history.json"
 MIN_INDEPENDENT_DEV = 20  # ít hơn thì ngưỡng app sau refit chỉ là kế thừa, ghi heuristic
-SEGMENTATION_FILE = REPO / "configs" / "segmentation.json"
 
 Logits = Callable[[ClipSet], NDArray[Any]]
 
@@ -79,8 +79,9 @@ def run_fingerprint(
             "augment": config.augment.model_dump(),
             "score_rule": config.network_score_rule,
         }
-    if spec.vocabulary == "app-demo":  # chỉ bundle app chạy chuỗi có phân đoạn
-        method["segmentation"] = load_segmentation().model_dump()
+    # Nằm trong bundle nên thuộc về run; mỗi nhánh đọc tệp của riêng mình.
+    locked = load_segmentation(spec.vocabulary, data_kind)
+    method["segmentation"] = (locked or SegmentationConfig()).model_dump(mode="json")
     return digest(
         {
             "run": spec.name,
@@ -91,13 +92,6 @@ def run_fingerprint(
             "method": method,
         }
     )
-
-
-def load_segmentation(path: Path = SEGMENTATION_FILE) -> SegmentationConfig:
-    """Cấu hình phân đoạn đã khoá nếu có; chưa có thì mặc định heuristic của hợp đồng."""
-    if path.is_file():
-        return SegmentationConfig.model_validate_json(path.read_bytes())
-    return SegmentationConfig()
 
 
 def _fit_svm(
@@ -254,6 +248,7 @@ def execute_run(
     fingerprint = run_fingerprint(
         spec, config, data_kind, (sets.manifest_sha256, sets.unknown_sha256)
     )
+    segmentation = load_segmentation(spec.vocabulary, data_kind)
     started = datetime.now(UTC)
     classes = len(sets.labels)
     train, val, unknown = (part.of(spec.kind) for part in (sets.train, sets.val, sets.unknown_val))
@@ -301,6 +296,7 @@ def execute_run(
         "fit": fitted.info,
         "val_metrics": chosen.report.summary(),
         "trials": fitted.trials,
+        "segmentation": segmentation.model_dump(mode="json") if segmentation else None,
     }
     if app:
         # Lần fit cuối thêm app-dev thuộc SI447-train; tham số đã khoá từ lượt trên. Ngưỡng chọn
@@ -343,7 +339,7 @@ def execute_run(
             "training_manifest_hash": sets.manifest_sha256,
             "labels": sets.labels,
             "threshold": record["threshold"],
-            "segmentation": load_segmentation(),
+            "segmentation": segmentation.config if segmentation else SegmentationConfig(),
             "seed": spec.seed,
             "code_sha": sha,
         },

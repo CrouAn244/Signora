@@ -15,6 +15,7 @@ import json
 import sys
 import traceback
 from collections.abc import Sequence
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, get_args
 
@@ -31,6 +32,7 @@ from ml.train.config import (
 )
 from ml.train.gate import GATE_FILE, GateError, require_gate
 from ml.train.runs import code_sha, execute_run, read_run, run_fingerprint, write_json
+from ml.train.segmentation import SegmentationError, check_segmentation
 from ml.train.tracking import RunLogger, connect, pending_runs
 from signora.contracts.bundle import Vocabulary
 
@@ -90,8 +92,33 @@ def _pending(
         if record["fingerprint"] != expected:
             raise RuntimeError(
                 f"{spec.name} đã chạy với cấu hình hoặc manifest khác; dùng --runs-root mới"
+                + (", hoặc --redo-app-demo để chỉ chạy lại app" * (vocabulary == "app-demo"))
             )
     return pending
+
+
+def _supersede_app(root: Path, config: ExperimentConfig, source: DataSource) -> None:
+    """Dời run app-demo khác cấu hình hiện tại sang superseded/ để chạy lại; không xoá gì.
+
+    evaluation không đọc gì từ app-demo nên giữ nguyên.
+    """
+    try:
+        specs = planned(root, config, "app-demo")
+    except RuntimeError:  # chưa chọn được kiến trúc thì cũng chưa có gì để dời
+        return
+    for spec in specs:
+        folder, record = root / spec.name, read_run(root, spec)
+        if record is None:  # dở dang: không rõ checkpoint thuộc cấu hình nào
+            stale = any(folder.glob("*.pt"))
+        else:
+            expected = run_fingerprint(spec, config, source.kind, source.hashes("app-demo"))
+            stale = record["fingerprint"] != expected
+        if stale:
+            stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%S%f")
+            target = root / "app-demo" / "superseded" / f"{folder.name}-{stamp}"
+            target.parent.mkdir(exist_ok=True)
+            folder.rename(target)
+            print(f"{spec.name}: bản cũ dời sang {target}", flush=True)
 
 
 def _fail(path: Path, name: str, error: Exception, attempts: int = 1) -> None:
@@ -134,14 +161,18 @@ def run_all(
     device: str,
     tracker: RunLogger | None,
     gate: Path = GATE_FILE,
+    redo_app: bool = False,
 ) -> dict[str, str]:
     """Trả trạng thái từng run: done | failed; vocab không chạy được thì chỉ có tên vocab.
 
     Một run hoặc một vocab lỗi không chặn phần còn lại.
     """
     require_gate(source, vocabularies, gate)
+    check_segmentation(source, vocabularies)
     claim_root(root, source.kind)
     broken = _check_sources(source, vocabularies, root, config)
+    if redo_app and "app-demo" in vocabularies and "app-demo" not in broken:
+        _supersede_app(root, config, source)
     status: dict[str, str] = {}
     for vocabulary in vocabularies:
         if vocabulary in broken:
@@ -278,6 +309,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--device", default="cuda")
     parser.add_argument("--synthetic", action="store_true")
     parser.add_argument("--no-mlflow", action="store_true", help="không ghi MLflow, đẩy bù sau")
+    parser.add_argument(
+        "--redo-app-demo",
+        action="store_true",
+        help="app-demo đã chạy với cấu hình khác (ví dụ vừa khoá phân đoạn): dời bản cũ, chạy lại",
+    )
     args = parser.parse_args(argv)
 
     source: DataSource = SyntheticSource() if args.synthetic else ManifestSource(args.cache_root)
@@ -287,7 +323,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         parser.error("src/ml/configs còn thay đổi chưa commit; commit trước để truy được mã")
     try:
         require_gate(source, args.vocab)
-    except GateError as error:
+        check_segmentation(source, args.vocab)
+    except (GateError, SegmentationError) as error:
         parser.exit(2, f"{error}\n")
     warn_power()
     tracker: RunLogger | None = None
@@ -308,6 +345,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         sha=sha,
         device=args.device,
         tracker=tracker,
+        redo_app=args.redo_app_demo,
     )
     done = sum(value == "done" for value in status.values())
     print(f"xong {done}/{len(status)} run trong {root}")

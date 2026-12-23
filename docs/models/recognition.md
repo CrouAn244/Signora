@@ -63,6 +63,7 @@ Kiến trúc có macro-F1 validation trung bình cao nhất trên `evaluation-su
 ## 6. Lệnh
 
 ```powershell
+# 0. Khoá phân đoạn cho từng nhánh rồi commit (docs/data/segmentation.md). Bỏ qua thì dùng heuristic.
 # 1. Cần manifests/GATE_OPEN.json do An ký sau khi xem tay (lệnh in sẵn mẫu khi thiếu).
 python -m ml.train.run_all --stage validation --vocab evaluation-subset evaluation-447 app-demo
 # 2. Khoá danh sách run, checkpoint, ngưỡng. Thiếu run thì phải nêu lý do.
@@ -77,11 +78,12 @@ MLflow lấy URI từ `MLFLOW_TRACKING_URI`, mặc định sqlite ở `D:/signor
 
 Khi có sự cố ở lệnh 1:
 
-- **Lúc khởi động** lệnh kiểm nguồn điện (cảnh báo phải cắm sạc), MLflow và cache của mọi vocab. MLflow không kết nối được thì dừng ngay; thêm `--no-mlflow` để train trước.
+- **Lúc khởi động** lệnh kiểm nguồn điện (cảnh báo phải cắm sạc), MLflow, tệp khoá phân đoạn và cache của mọi vocab. MLflow không kết nối được thì dừng ngay; thêm `--no-mlflow` để train trước.
 - **MLflow lỗi giữa chừng** không làm hỏng run: `run.json` được ghi trước, trạng thái MLflow nằm ở `mlflow.json` bên cạnh. Đẩy bù: `python -m ml.train.tracking --runs-root D:/signora-derived/runs`, chạy được cả sau freeze.
 - **Một vocab thiếu cache** chỉ làm vocab đó `failed`. app-demo cần evaluation-subset xong.
 - **Hết bộ nhớ, lỗi driver GPU, tệp bị giữ**: run tự thử lại một lần từ checkpoint. Lỗi khác ghi vào `failed.json`, chạy lại cùng lệnh để thử lại.
 - **Chạy tiếp bằng mã khác**: cảnh báo, và `fit.code_shas` trong `run.json` liệt kê mọi phiên bản mã đã học run đó.
+- **Khoá phân đoạn app sau khi app-demo đã chạy**: thêm `--redo-app-demo`. Bản cũ được dời sang `app-demo/superseded/`, evaluation không phải train lại. Khoá phân đoạn evaluation sau khi evaluation đã chạy thì phải dùng `--runs-root` mới.
 
 ## 7. Bundle
 

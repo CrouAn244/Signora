@@ -244,7 +244,7 @@ Chuỗi thử được ghép từ clip đơn: 60 chuỗi mỗi tập, 2–5 từ
 | Từ bị cắt thừa / gộp / bỏ sót | NOT VERIFIED | NOT VERIFIED |
 | WER trên chuỗi tổng hợp | NOT VERIFIED | không áp dụng |
 
-Nguồn: kết quả `python -m ml.sequences.evaluate --role test`, cấu hình từ `D:/signora-derived/segmentation/tune-synthetic.json`; video tự quay từ `tune-recordings.json`. Ngưỡng hiện tại là giá trị đặt theo kinh nghiệm.
+Nguồn: kết quả `python -m ml.sequences.evaluate --role test`, cấu hình nằm trong bundle đã freeze (từ `configs/segmentation-<nhánh>.json`, nếu đã khoá). Ngưỡng hiện tại là giá trị đặt theo kinh nghiệm.
 
 ### 8.3 Tra cứu
 

@@ -131,9 +131,11 @@ class Tracker:
         ]
         for start in range(0, len(metrics), 900):
             self._client.log_batch(run_id, metrics=metrics[start : start + 900])
+        listed = [Param(k, str(v)[:6000]) for k, v in params.items()]
+        for start in range(0, len(listed), 100):  # trần của MLflow mỗi lần gọi
+            self._client.log_batch(run_id, params=listed[start : start + 100])
         self._client.log_batch(
             run_id,
-            params=[Param(k, str(v)[:6000]) for k, v in params.items()][:100],
             tags=[
                 RunTag("model_role", manifest.model_role),
                 RunTag("code_sha", manifest.code_sha),
