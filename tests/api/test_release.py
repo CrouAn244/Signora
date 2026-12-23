@@ -77,13 +77,38 @@ def test_cd_runs_only_for_version_tags_on_labelled_runner() -> None:
     assert cd["concurrency"]["cancel-in-progress"] == "false"
 
 
-def test_ci_never_uses_self_hosted_runner_and_actions_are_pinned() -> None:
-    assert "self-hosted" not in (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
-    for name in ("ci.yml", "cd.yml"):
-        for job in workflow(name)["jobs"].values():
+def test_hosted_workflows_have_read_only_token_and_all_actions_are_pinned() -> None:
+    names = {path.name for path in (ROOT / ".github/workflows").glob("*.yml")}
+    assert names == {"ci.yml", "cd.yml", "build-exe.yml"}
+    for name in names:
+        loaded = workflow(name)
+        assert loaded["permissions"] == {"contents": "read"}
+        for job in loaded["jobs"].values():
+            assert name == "cd.yml" or "self-hosted" not in job["runs-on"]
             for step in job["steps"]:
                 if "uses" in step:
                     assert re.search(r"@[0-9a-f]{40}$", step["uses"]), step["uses"]
+
+
+def test_exe_build_is_locked_smoked_and_required_before_release() -> None:
+    build = workflow("build-exe.yml")
+    # Không chạy ở mọi push, nhưng bấm tay được để có kết quả cho đúng SHA sắp phát hành.
+    assert "workflow_dispatch" in build["on"] and build["on"]["push"]["paths"]
+    for path in build["on"]["push"]["paths"]:
+        assert list(ROOT.glob(path)), f"đường dẫn không còn tồn tại: {path}"
+    steps = build["jobs"]["build-exe"]["steps"]
+    commands = [step.get("run", "") for step in steps]
+    assert "uv sync --locked --no-default-groups --group app --group build" in commands
+    packaging = next(step for step in steps if "build_exe.ps1" in step.get("run", ""))
+    assert "SkipSmoke" not in packaging["run"]
+    assert not any("continue-on-error" in step for step in steps)
+    assert packaging["env"]["MODEL_URL"] in (ROOT / "README.md").read_text(encoding="utf-8")
+    for step in steps:
+        if step.get("shell") == "powershell":
+            # Runner ghi tệp không BOM, Windows PowerShell 5.1 đọc chữ có dấu sẽ sai.
+            assert step["run"].isascii(), step["name"]
+    gate = "\n".join(step.get("run", "") for step in workflow("cd.yml")["jobs"]["verify"]["steps"])
+    assert re.search(r"^green build-exe\.yml", gate, re.M)
 
 
 # --- deploy.ps1: các ca bị từ chối trước khi đụng tới Docker ---
