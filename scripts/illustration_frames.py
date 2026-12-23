@@ -226,7 +226,10 @@ class FramesWindow(QMainWindow):
     # --- sửa mốc ----------------------------------------------------------------------------
 
     def _shown_frame(self) -> int:
-        return int(np.abs(self._times - self.player.position_ms).argmin())
+        shown = self.player.position_ms
+        if shown is None:
+            raise ValueError("clip chưa hiện hình, chờ một chút")
+        return int(np.abs(self._times - shown).argmin())
 
     def move_step(self) -> None:
         number = self._group.checkedId()
