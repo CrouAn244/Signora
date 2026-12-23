@@ -1,6 +1,7 @@
 """Bản giả và server thật (uvicorn trên cổng loopback ngẫu nhiên) cho test API."""
 
 import json
+import socket
 import threading
 import time
 from collections.abc import Callable, Iterator
@@ -182,21 +183,23 @@ def make_app(recognizer: Recognizer | None = None, **settings: Any) -> FastAPI:
 
 
 @contextmanager
-def serve(app: FastAPI) -> Iterator[str]:
+def serve(app: FastAPI, *, send_buffer: int | None = None) -> Iterator[str]:
     """Trả 'host:port' của uvicorn thật chạy trong luồng riêng."""
-    config = uvicorn.Config(
-        app, host="127.0.0.1", port=0, log_config=None, access_log=False, ws_max_size=256_000
-    )
+    listener = socket.socket()
+    if send_buffer is not None:  # kết nối nhận từ socket này thừa hưởng cỡ đệm
+        listener.setsockopt(socket.SOL_SOCKET, socket.SO_SNDBUF, send_buffer)
+    listener.bind(("127.0.0.1", 0))
+    address = f"127.0.0.1:{listener.getsockname()[1]}"
+    config = uvicorn.Config(app, log_config=None, access_log=False, ws_max_size=256_000)
     server = uvicorn.Server(config)
-    thread = threading.Thread(target=server.run, daemon=True)
+    thread = threading.Thread(target=server.run, args=([listener],), daemon=True)
     thread.start()
     deadline = time.monotonic() + 10
     while not server.started:
         assert thread.is_alive() and time.monotonic() < deadline, "server không khởi động"
         time.sleep(0.005)
-    port = server.servers[0].sockets[0].getsockname()[1]
     try:
-        yield f"127.0.0.1:{port}"
+        yield address
     finally:
         server.should_exit = True
         thread.join(10)

@@ -3,7 +3,7 @@
 Deploy một release đã ghim lên Docker Compose của máy này; lỗi thì tự lui về bản đang chạy trước đó.
 
 .DESCRIPTION
-Mọi kiểm tra (manifest, digest image/bundle/client, role, extractor, mã nguồn) làm trước khi đụng
+Mọi kiểm tra (manifest, digest image/bundle/client, snapshot ảnh, role, extractor, mã nguồn) làm trước khi đụng
 tới dịch vụ đang chạy. Mã thoát: 0 thành công; 1 deploy lỗi, đã lui (hoặc dừng API nếu chưa có bản
 trước); 2 release bị từ chối, dịch vụ không đổi; 3 đang có lượt deploy khác; 4 lui bản cũng lỗi.
 
@@ -14,6 +14,7 @@ param(
     [Parameter(Mandatory)][string]$Manifest,
     [string]$BundleDir,
     [string]$ClientArchive,
+    [string]$IllustrationDir,
     [string]$ExpectedVersion,
     [string]$StateDir = 'D:\signora-releases',
     [string]$EnvFile,
@@ -49,6 +50,11 @@ try {
             Move-Item -LiteralPath $staging -Destination $bundleStore
         }
         Assert-Bundle $bundleStore $release.bundle
+        $pin = Get-IllustrationPin $release
+        if ($pin) {
+            $source = Get-IllustrationSource $IllustrationDir
+            Import-Snapshot $pin $source
+        }
         $tag = Assert-Image $release
 
         [IO.Directory]::CreateDirectory($folder) | Out-Null
@@ -69,8 +75,11 @@ try {
             "SIGNORA_EXPECTED_DIGEST='$($release.bundle.digest)'",
             "SIGNORA_EXPECTED_EXTRACTOR='$($release.bundle.extractor_version)'"
         )
+        # Không ghim ảnh thì giữ thư mục ghi trong compose.env như trước.
+        if ($pin) { $lines += "SIGNORA_ILLUSTRATION_HOST_DIR='$($IllustrationStore.Replace('\', '/'))'" }
         [IO.File]::WriteAllText((Join-Path $folder 'release.env'), ($lines -join "`n") + "`n", $Utf8)
         if (-not [IO.File]::Exists($saved)) { Copy-Item -LiteralPath $Manifest -Destination $saved }
+        if ($pin) { Merge-Revoked $source }
     } catch {
         Write-Host "TỪ CHỐI: $($_.Exception.Message)"
         if ($lock) { Write-Event 'deploy_rejected' @{ manifest = $Manifest; reason = $_.Exception.Message } }

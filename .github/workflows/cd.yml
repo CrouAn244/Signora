@@ -31,7 +31,7 @@ jobs:
       - run: uv python install 3.12.16
       - run: uv sync --locked --no-default-groups --group dev
       - run: uv run --no-sync python scripts/release_manifest.py validate "releases/$GITHUB_REF_NAME.json"
-      - name: Mã nguồn đã nằm trong develop và CI xanh
+      - name: Mã nguồn đã nằm trong develop, CI và build exe xanh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -39,8 +39,12 @@ jobs:
           test "$(jq -er .release_version "releases/$GITHUB_REF_NAME.json")" = "$GITHUB_REF_NAME"
           git merge-base --is-ancestor "$GITHUB_SHA" origin/develop
           git merge-base --is-ancestor "$source_sha" "$GITHUB_SHA"
-          green=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$source_sha&event=push&branch=develop&status=success" --jq .total_count)
-          test "$green" -ge 1
+          green() {
+            count=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$1/runs?head_sha=$source_sha&branch=develop&status=success$2" --jq .total_count)
+            test "$count" -ge 1 || { echo "::error::$1 chưa xanh ở $source_sha"; exit 1; }
+          }
+          green ci.yml "&event=push"
+          green build-exe.yml ""
 
   deploy:
     needs: verify

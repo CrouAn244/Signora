@@ -3,12 +3,14 @@
 Lui về release trước (previous.txt) hoặc release đã deploy được chỉ định.
 
 .DESCRIPTION
-Phục hồi cùng lúc image API, bundle và mức migration của bản đó, rồi kiểm bằng suy luận thật. Client
+Phục hồi cùng lúc image API, bundle, snapshot ảnh minh hoạ và mức migration của bản đó, rồi kiểm bằng
+suy luận thật. Ảnh đã thu hồi vẫn bị chặn sau khi lui. Client
 .zip của bản đó nằm ở releases\<phiên bản>\. Mã thoát: 0 thành công; 1 lỗi, đã trở về bản đang chạy;
 2 bị từ chối; 3 đang có lượt khác; 4 không trở về được bản đang chạy.
 #>
 param(
     [string]$Version,
+    [string]$IllustrationDir,
     [string]$StateDir = 'D:\signora-releases',
     [string]$EnvFile,
     [string]$ProjectName = 'signora',
@@ -28,6 +30,9 @@ try {
         if ($Version -cnotmatch '^v[0-9A-Za-z.-]+$') { throw 'Phiên bản không hợp lệ' }
         if ($Version -eq $current) { throw "$Version đang chạy" }
         if (-not [IO.File]::Exists((Join-Path $script:StateDir "releases\$Version\release.env"))) { throw "$Version chưa từng deploy trên máy này" }
+        if (Get-IllustrationPin (Read-Release (Join-Path $script:StateDir "releases\$Version\manifest.json"))) {
+            Merge-Revoked (Get-IllustrationSource $IllustrationDir)
+        }
     } catch {
         Write-Host "TỪ CHỐI: $($_.Exception.Message)"
         exit 2

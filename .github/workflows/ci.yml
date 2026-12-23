@@ -33,6 +33,7 @@ jobs:
 
   test:
     strategy:
+      fail-fast: false # một OS đỏ vẫn cần kết quả của OS kia
       matrix:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
@@ -86,7 +87,19 @@ jobs:
           enable-cache: false
       - run: uv python install 3.12.16
       - run: uv sync --locked --no-default-groups --group dev
-      - run: uv run --no-sync pytest -q -m postgres
+      # Test duyệt ảnh minh hoạ cần OpenCV, nhóm dev không có.
+      - run: uv pip install --no-deps --require-hashes -r .github/requirements-opencv.txt
+      - name: Test PostgreSQL, không chấp nhận test bị bỏ qua
+        shell: bash # có pipefail
+        run: |
+          # Chỉ nạp tệp có test postgres: tệp khác tự bỏ qua vì thiếu PySide6, torch là chuyện thường.
+          files=$(grep -rlE --include='test_*.py' 'mark\.postgres' tests)
+          uv run --no-sync pytest -q -m postgres -rs $files | tee postgres.log
+          # Trước khi gộp SN-021 chưa có review_store nên test duyệt ảnh còn bị bỏ qua hợp lệ.
+          if [ -f src/signora/retrieval/review_store.py ] && grep -q '^SKIPPED' postgres.log; then
+            echo '::error::Có test PostgreSQL bị bỏ qua'
+            exit 1
+          fi
 
   api-image:
     runs-on: ubuntu-latest

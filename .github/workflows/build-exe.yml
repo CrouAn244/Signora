@@ -1,0 +1,81 @@
+# Build thử app Windows và tự kiểm bản đóng gói. Chạy lâu nên không chạy ở mọi push:
+# chỉ khi đổi thứ ảnh hưởng tới đóng gói, còn trước mỗi release thì bấm chạy tay trên develop.
+# cd.yml từ chối tag có source_sha chưa qua workflow này.
+name: Build exe
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [develop]
+    paths:
+      - uv.lock
+      - pyproject.toml
+      - scripts/build_exe.ps1
+      - apps/desktop/packaging/**
+      - apps/desktop/smoke.py
+      - src/signora/keypoints/**
+      - .github/workflows/build-exe.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-exe:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
+        with:
+          version: "0.13.6"
+          enable-cache: false
+      - run: uv python install 3.12.16
+      - run: uv sync --locked --no-default-groups --group app --group build
+      # Windows Server không chắc có sẵn Media Foundation; OpenCV và clip H.264 của tự kiểm cần nó.
+      - name: Media Foundation
+        shell: powershell
+        run: |
+          $feature = Install-WindowsFeature Server-Media-Foundation
+          if (-not $feature.Success -or $feature.RestartNeeded -eq 'Yes') { throw 'Media Foundation not ready' }
+      # build_exe.ps1 so SHA-256 của model với ASSET_SHA256 trong mã trước khi dùng. Runner chạy bước
+      # "powershell" từ tệp không BOM nên phần lệnh dưới đây chỉ dùng ASCII.
+      - name: Build và tự kiểm
+        shell: powershell
+        env:
+          MODEL_URL: https://storage.googleapis.com/mediapipe-models/holistic_landmarker/holistic_landmarker/float16/latest/holistic_landmarker.task
+        run: |
+          $model = Join-Path $env:RUNNER_TEMP 'holistic_landmarker.task'
+          curl.exe --fail --silent --show-error --location --retry 3 --output $model $env:MODEL_URL
+          if ($LASTEXITCODE -ne 0) { throw 'model download failed' }
+          & scripts\build_exe.ps1 -Python .venv\Scripts\python.exe -Model $model -BuildId "ci-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
+      - name: Đối chiếu nguồn gốc, ghi tóm tắt
+        shell: powershell
+        run: |
+          $report = Get-Content -Raw -Encoding UTF8 dist\smoke-report.json | ConvertFrom-Json
+          $build = $report.build
+          if (-not $report.ok -or -not $report.frozen) { throw 'smoke report is not a passing packaged run' }
+          if ($build.source_sha -ne $env:GITHUB_SHA) { throw "built from $($build.source_sha), expected $env:GITHUB_SHA" }
+          $sums = 'dist\Signora\SHA256SUMS'
+          @(
+            "- Build ID: ``$($build.build_id)``"
+            "- Source SHA: ``$($build.source_sha)``"
+            "- Model SHA-256: ``$($build.model_sha256)``"
+            "- SHA256SUMS: ``$((Get-FileHash $sums).Hash.ToLower())`` ($(@(Get-Content $sums).Count) files)"
+            $report.checks | ForEach-Object { "- PASS $($_.name): $($_.detail)" }
+          ) | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY
+      # Chỉ đưa lên checksum và báo cáo; bản app khoảng 400 MB sẽ hết hạn mức lưu trữ sau vài lượt.
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: ${{ !cancelled() }}
+        with:
+          name: build-exe-${{ github.sha }}
+          path: |
+            dist/Signora/SHA256SUMS
+            dist/Signora/_internal/assets/build-info.json
+            dist/smoke-report.json
+          retention-days: 30
