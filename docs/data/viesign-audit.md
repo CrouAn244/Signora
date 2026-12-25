@@ -125,11 +125,10 @@ Baseline đo được khớp toàn bộ mốc tham chiếu (`reference_mismatche
   - Theo ID, signer test tách rời với các split khác (giao = 0).
   - Theo byte, không có cặp nào nối signer test với signer khác hay chưa biết.
   - Theo dHash: **quyết định người dùng (10/12/2026)** cho phép mở cổng có điều kiện. Điều kiện: An xem tay 15 cặp test – signer khác có cùng `Meaning` và 17 cặp test – chưa nhãn có khoảng cách ≤ 1 (tổng 32 cặp); ngoài ra xem bổ sung 2 tệp test chữ ký chưa đủ. Danh sách: `plan/sn-003-evidence/manual-review-pairs.md`. Phần trùng hình còn lại ghi **NOT VERIFIED** (giới hạn heuristic).
-- **TRẠNG THÁI CỔNG HIỆN TẠI: CHỜ XEM TAY / NOT VERIFIED.** Kết luận 32/32 cặp và 2/2 tệp đang trống; checklist đại diện 0/28 clip đã mở (yêu cầu ≥ 10). SN-005/SN-008/SN-009 **chưa được** dùng cổng này để train cho tới khi:
-  1. An điền đủ 32 cặp + 2 tệp và ≥ 10 clip đại diện;
-  2. không có cặp nào được kết luận "cùng nguồn" nối signer test với dữ liệu học, hoặc nếu có thì người dùng đã quyết định cách xử lý;
-  3. cặp "không chắc" được ghi rõ và người dùng chấp nhận.
-  Khi đạt, cổng chuyển "mở có điều kiện"; decode SI447 đạt theo quyết định 1; trùng byte trong cùng split "đã biết", bàn giao SN-005.
+- **TRẠNG THÁI CỔNG: MỞ (An duyệt 25/12/2026, `manifests/GATE_OPEN.json`).** An đã xem đủ 32/32 cặp, 2/2 tệp test và 28/28 clip đại diện (mục 8).
+  - 31 cặp "khác nguồn". Một cặp "cùng nguồn": `VTV2168` (test, người 5) và `VTV2172` (val, người 6), cùng nhãn `phi_công`.
+  - **Quyết định của An:** bỏ `VTV2172` khỏi validation, giữ nguyên test. SI447-val còn 1.020 clip; train và test không đổi. Chốt chặn từ chối clip này ở mọi đường học và chọn tham số.
+  - Chữ ký gắn với hash manifest: đổi manifest thì phải duyệt lại.
 - Bất biến (không phụ thuộc cổng): mọi video của signer test, gồm 513 dòng `excluded`, và mọi tệp chưa biết signer bị loại khỏi train, pretrain, fitting chuẩn hoá, calibration, chọn checkpoint và chọn ngưỡng ở cả `evaluation` lẫn `app_demo`.
 - **D6 (ứng viên `excluded`, bàn giao SN-005 chốt vocab):** mẫu số là dòng `excluded` có signer train (1.890) hoặc val (949).
   - Đạt kỹ thuật theo công cụ (chỉ `expected_stop`): train 1.441, val 179. Theo quyết định 1: train 1.890, val 949.
@@ -147,7 +146,10 @@ Sau review toàn nhánh, công cụ được bổ sung: (1) trước khi công b
 
 - Checklist `plan/sn-003-evidence/manual-review.md` do `sample` sinh với seed 20261204 (sinh lại sau khi sửa nhãn lý do; bản cũ chưa điền lưu ở `derived/sn-003-logs/`). Gồm 28 clip: 14 MP4 và 14 WebM, 25 lớp, 14 signer, đủ ba split, có clip thuộc nhóm 10 dài nhất (thời lượng có căn cứ), biến thể B/N/T, tệp chưa nhãn và cặp dính signer test. Không có ngoại lệ fps/thời lượng và không có lỗi decode thật để chọn mẫu.
 - Danh sách cặp cần xem: `plan/sn-003-evidence/manual-review-pairs.md` (32 cặp và 2 tệp).
-- Kết quả xem tay: **NOT VERIFIED**, chờ An mở ít nhất 10 clip và điền. Kết luận chỉ ở mức nhóm tự đối chiếu, không xác nhận danh tính hay nhãn ngôn ngữ.
+- **Kết quả (An, 25/12/2026):** 28/28 clip đại diện và 2/2 tệp test "ổn"; 31/32 cặp "khác nguồn", 1 cặp "cùng nguồn". Không có mục "không chắc". Bản ghi: `plan/sn-003-evidence/manual-review-results.csv`. Kết luận chỉ ở mức nhóm tự đối chiếu, không xác nhận danh tính hay nhãn ngôn ngữ.
+- **Đối chiếu bằng điểm mốc:** so quỹ đạo đầu và tay của 9.874 cặp cùng nhãn giữa signer test và signer train/val. Điểm 0 là giống hệt. Mốc đối chứng là các cặp cùng người, cùng nhãn: 391 cặp có điểm dưới 0,1 và kho có 317 cặp trùng byte. Không cặp test nào dưới 0,15, nên không thấy thêm trường hợp cùng lần quay. Phép này không soi được clip có tay bị che gần hết.
+- Cặp `VTV2168`/`VTV2172` có điểm 0,339, tức là phép đo **không** ủng hộ kết luận cùng lần quay. An đã được báo và giữ kết luận, nên clip bị bỏ theo hướng thận trọng.
+- **Giới hạn:** nếu hai clip đúng là một lần quay thì mã người 5 (test) và 6 (val) có thể là cùng một người. Người 6 còn 442 clip val dùng để chọn tham số, và 5 clip `nhà` trong app-train. Chưa có căn cứ để gộp hai mã.
 
 ## 9. Quyền phát và attribution (Q11, Q2; bàn giao SN-021)
 

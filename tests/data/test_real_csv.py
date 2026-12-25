@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from ml.data.manifests import SUPPLEMENTAL_LABELS, load_manifest, main
+from ml.data.manifests import SAME_TAKE_AS_TEST, SUPPLEMENTAL_LABELS, load_manifest, main
 
 
 def _root() -> Path | None:
@@ -46,13 +46,17 @@ def test_source_counts(name: str, column: str) -> None:
     assert {v for k, v in published.items() if k.endswith("signer_overlap")} == {"0"}
 
 
-def test_manifest_447_equals_source() -> None:
+def test_manifest_447_equals_source_minus_same_take_clips() -> None:
     expected = {
         (r["ID_video"], r["Meaning"], r["Signer"], r["split"])
         for r in _rows("ISLR_447classes_4252videos.csv")
     }
+    dropped = {item for item in expected if item[0] in SAME_TAKE_AS_TEST}
+    assert dropped == {("VTV2172", "phi_công", "6", "val")}
     manifest = load_manifest("evaluation-447")
-    assert {(r.video_id, r.source_label, r.signer, r.role) for r in manifest.known} == expected
+    known = {(r.video_id, r.source_label, r.signer, r.role) for r in manifest.known}
+    assert known == expected - dropped
+    assert Counter(r.role for r in manifest.known) == {"train": 2344, "val": 1020, "test": 887}
 
 
 def test_supplemental_labels_exist_in_source() -> None:

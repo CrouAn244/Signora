@@ -3,7 +3,7 @@
   "vocabulary": "evaluation-subset",
   "vocabulary_version": "evaluation-subset-82e107f0e0e9",
   "seed": 20261224,
-  "sha256": "bf21af47fc86abf14c9d1b171039804057f3619f1fec04af9ebad3f23043098d",
+  "sha256": "e9e2bc320f0cf3ab3ccc9a185f0059f9605e288c583721259f2d05537c3c3268",
   "unknown_sha256": "bb7dc071d74b4d7b1fa9dc227990a6a81c6754ef8d9f1ecbefbe96e100f77909",
   "counts": {
     "train": {
@@ -12,7 +12,7 @@
       "signers": 20
     },
     "val": {
-      "clips": 319,
+      "clips": 318,
       "classes": 94,
       "signers": 9
     },
@@ -33,7 +33,8 @@
     }
   },
   "rules": [
-    "lớp SI447 có train>=6, val>=2, test>=2; clip và split giữ nguyên SI447",
+    "lớp SI447 có train>=6, val>=2, test>=2 (đếm trên SI447 công bố); clip và split giữ nguyên SI447",
+    "bỏ clip val cùng lần quay với clip test: VTV2172",
     "lớp ngoài SI447, bỏ lớp đã biết của vocab; signer val -> unknown_val, signer test -> unknown_test; lớp có ở cả hai phía chia đôi theo seed; app bỏ signer đã ở app-train"
   ],
   "unknown_shared_classes": {

@@ -7,6 +7,7 @@ danh mục canonical. Clip không có trong danh mục bị từ chối.
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 
+from ml.data import manifests
 from ml.data.manifests import CORE, SUPPLEMENTAL, UNKNOWN_ROLES, Manifest, ManifestRow
 from ml.data.viesign import EXCLUDED, Catalog, Clip, DataError, default_catalog
 from signora.contracts.bundle import Vocabulary
@@ -29,6 +30,8 @@ def _canonical(row: ManifestRow, catalog: Catalog) -> Clip:
         raise LeakageError(f"{row.video_id}: manifest lệch danh mục canonical")
     if clip.signer_partition == "test":
         raise LeakageError(f"{row.video_id}: signer SI447-test không được học hay chọn tham số")
+    if row.video_id in manifests.SAME_TAKE_AS_TEST:
+        raise LeakageError(f"{row.video_id}: cùng lần quay với một clip test")
     if clip.signer_partition not in ("train", "val"):
         raise LeakageError(f"{row.video_id}: signer chưa được gán partition")
     return clip

@@ -217,6 +217,21 @@ def test_duplicates_dropped_from_app_but_kept_in_benchmark(
     assert {"lõi_a-1-1", "lõi_a-1-2", "lõi_b-1-2"} <= benchmark
 
 
+def test_same_take_as_test_never_reaches_learning(
+    catalog: dict[str, Clip], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (tmp_path / "a").mkdir()
+    (tmp_path / "b").mkdir()
+    before = _load(catalog, "evaluation-447", tmp_path / "a")
+    victim = next(row for row in before.rows("val"))
+    monkeypatch.setattr(mf, "SAME_TAKE_AS_TEST", {victim.video_id: "t"})
+    after = _load(catalog, "evaluation-447", tmp_path / "b")
+    assert set(before.known) - set(after.known) == {victim}
+    assert after.labels == before.labels
+    with pytest.raises(LeakageError, match="cùng lần quay"):  # manifest cũ vẫn bị chặn
+        learning_data(before, catalog)
+
+
 def test_tampered_manifest_is_rejected(catalog: dict[str, Clip], tmp_path: Path) -> None:
     _load(catalog, "app-demo", tmp_path)
     path = tmp_path / "app-demo.csv"

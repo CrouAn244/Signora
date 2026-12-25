@@ -45,6 +45,8 @@ NEGATIVE = "unknown"
 
 # D5: lọc lớp trên metadata, khoá trước huấn luyện.
 SUBSET_MIN = {"train": 6, "val": 2, "test": 2}
+# Clip học -> clip test mà An xem tay kết luận là cùng một lần quay (SN-003, 25/12/2026).
+SAME_TAKE_AS_TEST = {"VTV2172": "VTV2168"}
 # D6: nhãn nguồn của mười từ bổ sung, thứ tự này quyết định label_id 94..103.
 SUPPLEMENTAL_LABELS = (
     "bạn",
@@ -138,7 +140,9 @@ def evaluation_rows(catalog: Catalog, labels: Sequence[str]) -> list[ManifestRow
     return _ordered(
         _row(clip, ids[clip.label], clip.row_partition, CORE)
         for clip in catalog.values()
-        if clip.row_partition in PARTITIONS and clip.label in ids
+        if clip.row_partition in PARTITIONS
+        and clip.label in ids
+        and clip.video_id not in SAME_TAKE_AS_TEST
     )
 
 
@@ -307,11 +311,16 @@ def _label_table(core: Sequence[str], extra: Sequence[str] = ()) -> list[Label]:
     return table
 
 
+SAME_TAKE_RULE = f"bỏ clip val cùng lần quay với clip test: {', '.join(sorted(SAME_TAKE_AS_TEST))}"
 RULES = {
-    "evaluation-447": ["SI447 nguyên trạng, giữ cả cặp trùng byte trong cùng split"],
+    "evaluation-447": [
+        "SI447 nguyên trạng, giữ cả cặp trùng byte trong cùng split",
+        SAME_TAKE_RULE,
+    ],
     "evaluation-subset": [
         f"lớp SI447 có train>={SUBSET_MIN['train']}, val>={SUBSET_MIN['val']}, "
-        f"test>={SUBSET_MIN['test']}; clip và split giữ nguyên SI447"
+        f"test>={SUBSET_MIN['test']} (đếm trên SI447 công bố); clip và split giữ nguyên SI447",
+        SAME_TAKE_RULE,
     ],
     "app-demo": [
         "lõi = nhãn evaluation-subset cùng label_id; bổ sung = 10 từ D6",

@@ -1,0 +1,19 @@
+{
+  "gate": "SN-003",
+  "approved_by": "Phạm Việt An",
+  "approved_at": "2026-12-25T13:18:45+07:00",
+  "manifests": {
+    "evaluation-subset": {
+      "sha256": "e9e2bc320f0cf3ab3ccc9a185f0059f9605e288c583721259f2d05537c3c3268",
+      "unknown_sha256": "bb7dc071d74b4d7b1fa9dc227990a6a81c6754ef8d9f1ecbefbe96e100f77909"
+    },
+    "evaluation-447": {
+      "sha256": "2767700225e728ef1d83e48e4faed314d28cb10597fb1f11f0f163860fe7eb33",
+      "unknown_sha256": "bb7dc071d74b4d7b1fa9dc227990a6a81c6754ef8d9f1ecbefbe96e100f77909"
+    },
+    "app-demo": {
+      "sha256": "f4c8c0557488b70d2b7634b9be24f5da97f644427528478a604689c4cca4cc8a",
+      "unknown_sha256": "d3d89f3b9a10535de341051de7a43d135dbd325eaffaca93e9756bd7839d0a1e"
+    }
+  }
+}

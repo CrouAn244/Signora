@@ -24,12 +24,12 @@ Ba bộ từ vựng, mỗi bộ có manifest riêng. Ô trong bảng là số cl
 | Vai trò | evaluation-447 | evaluation-subset | app-demo |
 |---|---|---|---|
 | train | 2.344 / 447 / 25 | 859 / 94 / 20 | 847 / 104 / 18 |
-| val | 1.021 / 447 / 13 | 319 / 94 / 9 | 88 / 39 / 11 |
+| val | 1.020 / 447 / 13 | 318 / 94 / 9 | 88 / 39 / 11 |
 | test | 887 / 447 / 12 | 253 / 94 / 6 | 270 / 101 / 6 |
 | unknown_val | 896 / 473 / 11 | 896 / 473 / 11 | 80 / 35 / 7 |
 | unknown_test | 439 / 205 / 9 | 439 / 205 / 9 | 426 / 199 / 9 |
 
-- `evaluation-447` giữ nguyên cách chia VieSign công bố. Không người nào có mặt ở hai tập (giao bằng 0 cho cả ba cặp).
+- `evaluation-447` giữ cách chia VieSign công bố, chỉ bỏ một clip validation (`VTV2172`) mà An kết luận là cùng lần quay với một clip test. Không người nào có mặt ở hai tập (giao bằng 0 cho cả ba cặp).
 - `evaluation-subset` gồm 94 lớp có ít nhất 6 clip train, 2 clip val, 2 clip test. Quy tắc dựa trên số đếm, chốt trước khi huấn luyện, không dựa vào điểm test.
 - `app-demo` gồm 94 lớp trên cộng 10 từ bổ sung cho ứng dụng. Kết quả của bộ này không so với hai bảng evaluation.
 - `unknown_*` là clip của những từ nằm ngoài từ vựng, dùng để đo khả năng từ chối.
@@ -74,7 +74,7 @@ Không từ nào trong nhóm này có clip validation. Ứng dụng gắn nhãn 
 - Đọc được 10.553/10.553 tệp. 4.299 clip có số frame đọc được ít hơn metadata 1–2 frame, được coi là sai số ước lượng của container.
 - 364 cặp tệp trùng từng byte. Không cặp nào nối clip của người trong tập test với người khác. Trong cùng một tập có 35 cặp ở train, 20 ở val và 5 ở test; benchmark giữ nguyên các cặp này.
 - Ba cặp trùng byte nhưng khác nhãn. Cặp `B0912`/`B0913` nằm trong SI447-val.
-- **NOT VERIFIED:** hướng ảnh, độ khớp giữa nhãn và nội dung clip, 32 cặp hình có thể cùng nguồn với tập test, 2 tệp test chưa so đủ. Các việc này chờ An xem tay. Chưa xong thì cổng dữ liệu chưa mở và nhóm **không huấn luyện trên dữ liệu thật**.
+- An đã xem tay 32 cặp hình nghi cùng nguồn, 2 tệp test và 28 clip đại diện ngày 25/12/2026. Một cặp cùng nguồn, clip validation của cặp đó đã bị bỏ. Hướng ảnh và độ khớp nhãn chỉ mới kiểm trên 30 clip này. Chi tiết: [viesign-audit.md](viesign-audit.md) mục 6 và 8.
 
 Nhãn lấy nguyên từ nguồn. Nhóm không có người biết ngôn ngữ ký hiệu để xác nhận nhãn đúng.
 

@@ -8,14 +8,14 @@ python -m ml.data.manifests --data-root <...>/VieSign10K/VieSign10K [--check]
 
 Trainer chỉ lấy dữ liệu qua `ml.data.guards.learning_data(load_manifest(vocab))`. Hàm này trả `train`, `val`, `unknown_val`, không bao giờ trả dòng test. Code tự ghép dòng để fit (scaler, pretrain, refit) phải gọi `guard_fit`. Chốt chặn tra lại signer, nhãn và hash theo `manifests/viesign/inventory.csv`, không tin cột trong manifest.
 
-**Có manifest không có nghĩa là được train.** Cổng SN-003 vẫn chờ An xem tay (`viesign-audit.md` mục 6).
+**Cổng SN-003 đã mở** (An duyệt 25/12/2026). `manifests/GATE_OPEN.json` gắn với hash của ba manifest; đổi manifest thì trainer từ chối cho tới khi An duyệt lại (`viesign-audit.md` mục 6).
 
 ## Số đếm (clip / lớp / signer)
 
 | Role | evaluation-447 | evaluation-subset | app-demo |
 |---|---|---|---|
 | train | 2.344 / 447 / 25 | 859 / 94 / 20 | 847 / 104 / 18 |
-| val | 1.021 / 447 / 13 | 319 / 94 / 9 | 88 / 39 / 11 |
+| val | 1.020 / 447 / 13 | 318 / 94 / 9 | 88 / 39 / 11 |
 | test | 887 / 447 / 12 | 253 / 94 / 6 | 270 / 101 / 6 |
 | unknown_val | 896 / 473 / 11 | 896 / 473 / 11 | 80 / 35 / 7 |
 | unknown_test | 439 / 205 / 9 | 439 / 205 / 9 | 426 / 199 / 9 |
@@ -23,7 +23,7 @@ Trainer chỉ lấy dữ liệu qua `ml.data.guards.learning_data(load_manifest(
 ## Quy tắc
 
 - **Cột split:** `ISLR_447classes_4252videos.csv` dùng `split`; `ISLR_447_all_rows.csv` dùng `split_signer_independent`. Tên tệp lạ bị từ chối.
-- **evaluation-447 / evaluation-subset:** giữ nguyên benchmark, kể cả cặp trùng byte trong cùng split. Tập con là 94 lớp có train ≥ 6, val ≥ 2, test ≥ 2. `label_id` theo thứ tự `sorted()` của nhãn nguồn, giống README của VieSign.
+- **evaluation-447 / evaluation-subset:** giữ nguyên benchmark, kể cả cặp trùng byte trong cùng split, trừ một clip val (`VTV2172`) cùng lần quay với clip test `VTV2168`. Tập con là 94 lớp có train ≥ 6, val ≥ 2, test ≥ 2. `label_id` theo thứ tự `sorted()` của nhãn nguồn, giống README của VieSign.
 - **Pool âm:** lấy từ 735 lớp ngoài SI447. Signer val vào `unknown_val`, signer test vào `unknown_test`; signer train và signer chưa gán bị loại. 72 lớp có ở cả hai phía chia 36/36 theo seed, dùng chung cho cả ba vocab. Danh sách nằm trong JSON. Ví dụ lịch sử 891/443 trong spec không còn danh sách lớp nên không tái lập; số trên là số của quy tắc cố định này.
 - Pool của tập con giống pool của 447. 353 lớp SI447 ngoài tập con không được đưa vào, vì checkpoint khởi tạo từ 447 đã học chúng.
 - **app-demo:** 94 lớp lõi giữ `label_id` của tập con (0–93), mười từ bổ sung là 94–103.

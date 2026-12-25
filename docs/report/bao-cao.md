@@ -132,11 +132,11 @@ Nhiều lớp là danh từ: đồ vật, con vật, món ăn. Video quay ổn �
 
 | Tập | Mục đích | Train | Validation | Test |
 |---|---|---|---|---|
-| evaluation-447 | So sánh chính thức | 2.344 / 447 / 25 | 1.021 / 447 / 13 | 887 / 447 / 12 |
-| evaluation-subset | So sánh khi lớp có đủ mẫu hơn | 859 / 94 / 20 | 319 / 94 / 9 | 253 / 94 / 6 |
+| evaluation-447 | So sánh chính thức | 2.344 / 447 / 25 | 1.020 / 447 / 13 | 887 / 447 / 12 |
+| evaluation-subset | So sánh khi lớp có đủ mẫu hơn | 859 / 94 / 20 | 318 / 94 / 9 | 253 / 94 / 6 |
 | app-demo | Mô hình của ứng dụng | 847 / 104 / 18 | 88 / 39 / 11 | 270 / 101 / 6 |
 
-- `evaluation-447` giữ nguyên cách chia VieSign công bố. Ba tập không có người chung.
+- `evaluation-447` giữ cách chia VieSign công bố, chỉ bỏ một clip validation mà An kết luận là cùng lần quay với một clip test. Theo mã người của VieSign, ba tập không có người chung.
 - `evaluation-subset` chọn lớp theo số clip (ít nhất 6 train, 2 validation, 2 test), chốt trước khi huấn luyện.
 - `app-demo` thêm mười từ thông dụng hơn: bạn, muốn, uống, khỏe, học, nhà, bệnh viện, đau, chào, ai. Kết quả của tập này báo cáo riêng.
 
