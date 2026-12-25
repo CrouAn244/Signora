@@ -1,0 +1,35 @@
+{
+  "format": "signora-segmentation-v1",
+  "model_role": "evaluation",
+  "vocabulary": "evaluation-subset",
+  "data_kind": "viesign",
+  "examples_source": "composed",
+  "role": "val",
+  "manifest_sha256": "e9e2bc320f0cf3ab3ccc9a185f0059f9605e288c583721259f2d05537c3c3268",
+  "examples_sha256": "40481bbdf9b86b12533fe9fb2994ec15fc6938fddecc0564ff382cd79bee7674",
+  "examples": 60,
+  "code_sha": "9e7dcb759a011801583cb62aec88365f4b4a61aa",
+  "config": {
+    "start_speed": 0.6,
+    "stop_speed": 0.3,
+    "min_active_ms": 450,
+    "min_pause_ms": 650,
+    "max_segment_ms": 15000,
+    "max_gap_ms": 400,
+    "source": "validation"
+  },
+  "scores": {
+    "boundary_precision": 0.9090909090909091,
+    "boundary_recall": 0.9,
+    "boundary_f1": 0.9045226130653267,
+    "false_emissions_per_minute": 0.0,
+    "truth": 200,
+    "predicted": 198,
+    "boundary_matched": 360,
+    "false_emissions": 0,
+    "missed": 1,
+    "over": 4,
+    "under": 5,
+    "duration_ms": 904298
+  }
+}

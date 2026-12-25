@@ -11,7 +11,18 @@
 - Quá `max_segment_ms` mà vẫn chuyển động thì cắt, phần sau thành đoạn mới.
 - Động tác thu tay (≤ 700 ms, từ tay giơ yên xuống tay hạ) bị bỏ. Hệ quả: một ký hiệu rất ngắn bắt đầu từ tay giơ yên và kết thúc bằng hạ tay cũng bị bỏ.
 
-Ngưỡng mặc định là **heuristic, chưa hiệu chuẩn**.
+Ngưỡng mặc định trong mã là **heuristic**. Mô hình thật dùng ngưỡng đã khoá ở `configs/segmentation-*.json`.
+
+## Ngưỡng đã khoá (25/12/2026)
+
+Chọn trên 60 chuỗi ghép **validation** của mỗi nhánh, 144 cấu hình, không đọc test:
+
+| Nhánh | `start_speed` | `stop_speed` | `min_active_ms` | `min_pause_ms` | Precision | Recall | F1 ranh giới | Cắt thừa / gộp / bỏ sót | Thẻ sai |
+|---|---|---|---|---|---|---|---|---|---|
+| evaluation (200 từ) | 0,6 | 0,30 | 450 | 650 | 0,909 | 0,900 | 0,905 | 4 / 5 / 1 | 0 |
+| app-demo (213 từ) | 0,4 | 0,14 | 200 | 500 | 0,923 | 0,923 | 0,923 | 3 / 3 / 0 | 0 |
+
+Đây là số trên chính tập dùng để chọn, nên lạc quan; cả hai nhánh **chỉ kiểm trên chuỗi tổng hợp**, chưa có video tự quay. Ngưỡng mặc định đạt F1 0,891 (evaluation) và 0,894 (app-demo) trên cùng chuỗi, tức chỉ kém 0,014 và 0,029. Khi đứng yên thật trước camera: **NOT VERIFIED**.
 
 ## Chuỗi tổng hợp
 
@@ -26,7 +37,7 @@ Mốc tham chiếu là phần clip có tốc độ tay trên 15% mức cao của
 - WER = (S + I + D) / số từ tham chiếu, luôn gọi là **WER trên chuỗi tổng hợp**. Thẻ chưa chắc tính là sai; đoạn `invalid_input` không tạo từ.
 - Số đếm được cộng trên cả tập rồi mới chia.
 
-## Lệnh (NOT VERIFIED: chưa chấm hay dò trên dữ liệu thật)
+## Lệnh
 
 Chỉ chạy khi cổng SN-003 đã mở (cả `tune` và `evaluate` đều kiểm chữ ký) và cache có đủ clip val. Lưới gồm 144 cấu hình. Thêm `--synthetic`, bỏ `--cache`, để chạy thử trên keypoint tổng hợp.
 
@@ -61,4 +72,4 @@ Video tự quay (chỉ ranh giới, dùng bundle app-demo) thêm `--recordings`,
 
 ## Hạn chế đã biết
 
-Với ngưỡng mặc định, bộ phân đoạn cắt đôi một số clip một từ có đoạn giữ tay dài hơn 500 ms ở giữa: 34/782 clip (4,3%) trên mẫu một phần ba SI447-train, và 1 clip không ra đoạn nào. Ngưỡng chưa được dò để sửa việc này. Tab "Một từ" không qua bộ phân đoạn nên không bị ảnh hưởng.
+Với ngưỡng mặc định, bộ phân đoạn cắt đôi một số clip một từ có đoạn giữ tay dài hơn 500 ms ở giữa: 34/782 clip (4,3%) trên mẫu một phần ba SI447-train, và 1 clip không ra đoạn nào. Phép đo này dùng ngưỡng mặc định, chưa đo lại với ngưỡng đã khoá. Tab "Một từ" không qua bộ phân đoạn nên không bị ảnh hưởng.

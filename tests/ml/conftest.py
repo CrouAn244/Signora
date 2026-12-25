@@ -10,6 +10,15 @@ from ml.train.config import DEFAULT_CONFIG, ExperimentConfig, RunSpec
 SOURCE = SyntheticSource(classes=5, train_per_class=6, eval_per_class=4, unknown_classes=4)
 
 
+@pytest.fixture(autouse=True)
+def no_repo_segmentation_lock(
+    tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Test dùng manifest giả nên không được đọc tệp khoá thật trong configs/ của repo."""
+    empty = tmp_path_factory.mktemp("segmentation")
+    monkeypatch.setattr("ml.train.segmentation.SEGMENTATION_DIR", empty)
+
+
 def tiny_config(**budget: float) -> ExperimentConfig:
     raw = json.loads(DEFAULT_CONFIG.read_text(encoding="utf-8"))
     raw["seeds"] = [0, 1]
