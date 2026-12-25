@@ -90,7 +90,7 @@ sequenceDiagram
   S-->>A: segment cuối nếu có, rồi closed
 ```
 
-- Bộ phân đoạn có bốn trạng thái: chờ, hoạt động, nghỉ ứng viên, kết thúc. Tốc độ tay tính theo bề rộng vai mỗi giây. Ngưỡng hiện là **heuristic, chưa hiệu chuẩn**.
+- Bộ phân đoạn có bốn trạng thái: chờ, hoạt động, nghỉ ứng viên, kết thúc. Tốc độ tay tính theo bề rộng vai mỗi giây. Ngưỡng đã dò trên chuỗi tổng hợp từ validation và khoá trong `configs/segmentation-*.json`; chưa kiểm trên video quay liền mạch.
 - App khử trùng theo cặp `(session_id, segment_id)`. Mất kết nối thì mở phiên mới, không ghép đoạn dở.
 - Hàng đợi của API có giới hạn. Đầy thì API ngừng đọc để client chậm lại, quá hạn mới báo `buffer_overflow`.
 - Câu được ghép bằng quy tắc: khoảng trắng, viết hoa, dấu câu. App không thêm, bỏ hay đổi thứ tự từ, và người dùng phải xác nhận.

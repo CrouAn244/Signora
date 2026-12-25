@@ -2,7 +2,7 @@
 
 Mã: `src/signora/features`, `src/signora/bundle`, `ml/train`, `ml/eval`. Cấu hình duy nhất: `configs/experiment.json` (`exp-2`).
 
-**Trạng thái:** mã đã kiểm trên dữ liệu tổng hợp. Mọi số trên VieSign là **NOT VERIFIED** cho tới khi cổng SN-003 mở và chạy xong các lệnh ở mục 6.
+**Trạng thái (25/12/2026):** đã huấn luyện 21/21 run trên VieSign ở commit `4eaec73`, khoá mô hình (freeze `bf3768a0d812`) và chấm test một lần. Số đo nằm ở [báo cáo](../report/bao-cao.md) mục 8 và [thẻ mô hình](model-card.md).
 
 ## 1. Tiền xử lý (`feat-2`)
 
@@ -135,4 +135,5 @@ Trần cả lịch, mọi mạng chạy đủ 200 epoch:
 
 - Dừng sớm sẽ rút ngắn. Tự thử lại đi tiếp từ checkpoint của epoch gần nhất nên thường rẻ hơn mức dự phòng một run.
 - Đọc cache đo 27 ms/clip trên tệp tổng hợp 0,76 MB vừa ghi, còn nằm trong RAM; đọc lần đầu từ ổ đĩa có thể chậm hơn.
-- RAM đỉnh của tiến trình đo là 2,8 GB. Chưa gồm chấm validation bằng CPU, ghi MLflow, chấm test, và chưa đo trên dữ liệu thật (**NOT VERIFIED**).
+- RAM đỉnh của tiến trình đo là 2,8 GB. Chưa gồm chấm validation bằng CPU, ghi MLflow, chấm test.
+- **Chạy thật 25/12/2026:** cả lịch 21 run hết 2 giờ 49 phút, ngắn hơn trần nhờ dừng sớm. RAM đỉnh của tiến trình khoảng 6,6 GB.
