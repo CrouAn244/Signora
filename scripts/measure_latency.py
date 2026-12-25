@@ -360,6 +360,18 @@ def wait_until(condition: Callable[[], object], timeout_s: float) -> bool:
     return bool(condition())
 
 
+def mark_measuring(window: Any) -> None:
+    """Báo trên tiêu đề và bỏ nút thu nhỏ, đóng để cửa sổ đo không bị tắt nhầm.
+
+    Cửa sổ bị thu nhỏ thì Qt không vẽ thẻ và lượt đo không dùng được."""
+    from PySide6.QtCore import Qt
+
+    window.setWindowTitle("Signora: ĐANG ĐO ĐỘ TRỄ, đừng thu nhỏ hay đóng")
+    window.setWindowFlags(
+        Qt.WindowType.Window | Qt.WindowType.CustomizeWindowHint | Qt.WindowType.WindowTitleHint
+    )
+
+
 def on_painted(widget: Any, done: Callable[[float], None]) -> None:
     """Gọi done sau khi Qt vẽ xong lượt đầu tiên có widget này."""
     from PySide6.QtCore import QEvent, QObject, QTimer
@@ -411,6 +423,8 @@ def run_stream(
         nonlocal stopped
         if isinstance(event, SegmentResult):
             turn = Turn(event, received[event.segment_id])
+            if window.isMinimized() or not window.isVisible():
+                errors["window_hidden"] += 1
             turns.append(turn)
             card = tab._flow.itemAt(tab._flow.count() - 1)
             assert card is not None
@@ -828,6 +842,7 @@ def measure(plan: Plan, inner: "KeypointBackend | None" = None) -> dict[str, Any
         def drive(url: str, api_pid: int | None) -> dict[str, Any]:
             window = MainWindow(Settings(api_url=url, countdown_s=0), backend, open_source)
             window.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
+            mark_measuring(window)
             window.resize(1366, 768)
             window.show()
             window.camera.tracked.connect(lambda f: probe.seqs.__setitem__(f.t_ms, f.seq))

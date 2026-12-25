@@ -59,7 +59,7 @@ Lượt chạy thử có ba giới hạn, và tệp kết quả ghi rõ từng c
 1. Tắt mọi việc khác trên máy, cắm sạc. Mã đã commit, đúng SHA của bản phát hành.
 2. Mở Compose bằng bundle phát hành (`docs/ops/chay-local.md`) để đo khi app và Compose chạy cùng nhau.
 3. Chuẩn bị nguồn hình: một video tự quay có đồng ý, nhiều ký hiệu, sau mỗi ký hiệu nghỉ khoảng một giây (`docs/data/pause-recording.md`). Script phát lặp tệp này như camera. Không dùng clip của người thuộc SI447-test. Muốn đo với camera thật thì thay `--video` bằng `--camera 0`, đứng ra dấu và nghỉ đều cho tới khi đủ lượt; ở phần Một từ, app tự ghi mỗi lượt 1,2 giây nên cứ vẫy tay liên tục.
-4. Chạy:
+4. Chạy. Cửa sổ có tiêu đề "ĐANG ĐO ĐỘ TRỄ" phải mở suốt lượt đo, khoảng 15 phút; che đi được, thu nhỏ thì không.
 
 ```sh
 bash plan/tools/heavy.sh 4 python -m scripts.measure_latency --official \
@@ -75,6 +75,6 @@ Mã thoát: 0 đủ lượt, 1 thiếu lượt (bảng ghi **CHƯA ĐỦ**), 2 s
 
 Ở `D:/signora-derived/latency/`, ngoài Git: `<giờ>-<trial|official>-<nguồn>.json` và bảng `.md` cùng tên. Trong đó có p50, p95, lớn nhất và mẫu số từng khâu; số lượt hợp lệ và lỗi; máy, SHA mã, digest và vai trò bundle; RAM đỉnh của app, API và RAM trống thấp nhất của máy. RAM của API ghi kèm nguồn ở `memory.api_source`: `process` là working set đỉnh của tiến trình, `docker_stats` là số lớn nhất trong `api_samples` lần đọc. Hai cách tính khác nhau, đừng so trực tiếp. Không có keypoint, tên clip, nhãn hay văn bản.
 
-Lượt bị tính là lỗi, không vào p50/p95: `invalid_input`, `no_paint` (thẻ không được vẽ), `missed_signs` (chỉ nguồn tổng hợp: tay đã dừng mà không ra đoạn), và mã lỗi API hoặc mất kết nối.
+Lượt bị tính là lỗi, không vào p50/p95: `invalid_input`, `no_paint` (thẻ không được vẽ, thường do cửa sổ đo bị thu nhỏ; `window_hidden` đếm số kết quả WS tới lúc cửa sổ đang ẩn), `missed_signs` (chỉ nguồn tổng hợp: tay đã dừng mà không ra đoạn), và mã lỗi API hoặc mất kết nối.
 
 `infer` chạy trên CPU với mọi loại mô hình, đúng như API phát hành.

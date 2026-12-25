@@ -98,6 +98,21 @@ def test_missed_signs_are_stops_without_a_result() -> None:
     assert latency.missed_signs([], probe, 0, rest_index=2) == 0
 
 
+@pytest.mark.gui
+def test_measuring_window_cannot_be_closed_by_accident() -> None:
+    pytest.importorskip("PySide6")
+    from PySide6.QtCore import Qt
+    from PySide6.QtWidgets import QApplication, QWidget
+
+    _app = QApplication.instance() or QApplication([])
+    window = QWidget()
+    latency.mark_measuring(window)
+    assert "ĐANG ĐO" in window.windowTitle()
+    flags = window.windowFlags()
+    assert not flags & Qt.WindowType.WindowCloseButtonHint
+    assert not flags & Qt.WindowType.WindowMinimizeButtonHint
+
+
 def test_percentiles() -> None:
     assert latency.stat([]) is None
     assert latency.stat([float(i) for i in range(1, 102)]) == {
