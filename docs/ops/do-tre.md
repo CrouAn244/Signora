@@ -7,7 +7,7 @@ Script: `scripts/measure_latency.py` (SN-028). Nó mở cửa sổ app thật, �
 
 API, segmenter, MediaPipe, WebSocket và giao diện đều là mã đang dùng. Script chỉ ghi mốc thời gian ở các điểm nối, không sửa app hay API.
 
-**Trạng thái:** script đã chạy thử trên hình và bundle tổng hợp. Số đo của bản phát hành là **NOT VERIFIED** cho tới khi chạy lệnh ở mục "Đo chính thức".
+**Trạng thái (25/12/2026):** đã đo chính thức với mô hình app thật, tệp `20261225T102333Z-official-video`; số ở [báo cáo](../report/bao-cao.md) mục 8.4. Nguồn là video ghép từ clip huấn luyện, chưa phải webcam. Số trên bản phát hành cuối: **NOT VERIFIED**, cần đo lại khi có SHA phát hành.
 
 ## Các khâu
 

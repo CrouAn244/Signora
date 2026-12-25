@@ -10,7 +10,7 @@
 | Giảng viên hướng dẫn | TS. Hà Thị Thanh |
 | Ngày nộp | [CẦN ĐIỀN: chờ xác nhận hạn, xem yeu-cau-hoc-phan.md] |
 
-> **Bản nháp, trạng thái ngày 24/12/2026.** Mô hình chưa được huấn luyện trên dữ liệu thật. Ô ghi **NOT VERIFIED** là chưa đo; tên tệp sẽ cung cấp số liệu ghi ngay cạnh bảng. Xoá khung này khi nộp.
+> **Bản nháp, trạng thái ngày 25/12/2026.** Mô hình đã huấn luyện, khoá và chấm test trên dữ liệu thật. Ô ghi **NOT VERIFIED** là chưa đo; tên tệp sẽ cung cấp số liệu ghi ngay cạnh bảng. Xoá khung này khi nộp.
 
 ## Tóm tắt
 
@@ -18,7 +18,7 @@
 
 Hệ thống nhận diện **từ riêng lẻ**. Chế độ chuỗi yêu cầu người dùng nghỉ giữa các từ, sau đó ghép từ bằng quy tắc. Đây không phải là dịch câu ký hiệu tự nhiên. Nhóm cũng chưa có người biết ngôn ngữ ký hiệu tham gia kiểm chứng.
 
-Kết quả chính: [CẦN ĐIỀN: hai đến ba câu, lấy từ `D:/signora-derived/runs/test/tables.md`].
+Kết quả chính: TCN có điểm trung bình cao nhất ở cả hai bảng. Trên 94 từ, TCN đạt macro-F1 0,636 và Top-1 0,668 (253 clip, 6 người chưa gặp); trên 447 từ là 0,337 và 0,389 (887 clip, 12 người). ST-GCN nhỏ bám sát, và ở tập 94 từ chênh lệch nằm trong dao động giữa ba seed. Khả năng từ chối từ lạ còn yếu: mô hình của ứng dụng vẫn nhận nhầm 18,8% clip ngoài từ vựng.
 
 Báo cáo theo mười bước của quy trình khoa học dữ liệu ở chương 3 của học phần [3].
 
@@ -46,10 +46,10 @@ Bốn câu hỏi lấy từ Action Plan, mục 1.5.
 
 | Câu hỏi | Cách trả lời | Trả lời |
 |---|---|---|
-| Thông tin chuyển động phân biệt các lớp SI447 tới đâu? | So bốn phương pháp trên cùng mẫu, cách chia và bộ điểm | NOT VERIFIED (mục 8.1) |
-| Mô hình hoạt động thế nào với người chưa gặp? | Test có người tách biệt với train và validation | NOT VERIFIED (mục 8.1) |
-| Gặp ký hiệu ngoài từ vựng, hệ thống có biết từ chối không? | Đo tỷ lệ nhận nhầm trên các từ ngoài từ vựng | NOT VERIFIED (mục 8.1) |
-| Ứng dụng có phản hồi kịp không? | Đo từng khâu trên bản `.exe` | NOT VERIFIED (mục 8.4) |
+| Thông tin chuyển động phân biệt các lớp SI447 tới đâu? | So bốn phương pháp trên cùng mẫu, cách chia và bộ điểm | Một phần: tốt nhất là TCN, macro-F1 0,337 trên 447 từ và 0,636 trên 94 từ (mục 8.1) |
+| Mô hình hoạt động thế nào với người chưa gặp? | Test có người tách biệt với train và validation | Rất khác nhau theo người: Top-1 của TCN trên 94 từ từ 0,361 đến 0,808 ở năm người có từ 12 clip (mục 8.1) |
+| Gặp ký hiệu ngoài từ vựng, hệ thống có biết từ chối không? | Đo tỷ lệ nhận nhầm trên các từ ngoài từ vựng | Chưa đủ tốt: AUROC khoảng 0,7 với 94 từ và 0,6 với 447 từ (mục 8.1) |
+| Ứng dụng có phản hồi kịp không? | Đo từng khâu với API và mô hình thật | Có trên máy thử: hiện từ sau 0,57 giây (p50) kể từ lúc nghỉ tay (mục 8.4). Chưa đo với webcam |
 
 Nhóm không đặt trước một con số độ chính xác, vì chưa có cơ sở để hứa.
 
@@ -205,7 +205,7 @@ Ngưỡng được chọn trên validation, sao cho nhận đúng nhiều từ t
 
 ### Trạng thái
 
-Mã huấn luyện, khoá và chấm test đã chạy trọn đường trên dữ liệu tổng hợp. **Chưa có mô hình nào học từ dữ liệu thật**, vì còn chờ xem tay một số clip (cổng SN-003). Thời gian tối đa ước tính cho bảng so sánh là 3,7 giờ trên RTX 5060 Laptop 8 GB, dựa trên phép đo tốc độ với dữ liệu tổng hợp.
+Ngày 25/12/2026, sau khi An xem tay và duyệt cổng dữ liệu SN-003, nhóm huấn luyện đủ 21 lần chạy trong khoảng 2 giờ 50 phút trên RTX 5060 Laptop 8 GB, không lần nào lỗi. Kiến trúc của ứng dụng là TCN vì có macro-F1 validation trung bình cao nhất trên 94 từ (0,646; GRU 0,607; ST-GCN 0,535; SVM 0,433). Cả 21 mô hình được khoá trước khi mở tập test, và phần nhận diện của test chỉ chấm một lần.
 
 ## 8. Đánh giá (Evaluation)
 
@@ -221,42 +221,54 @@ Nguồn: `D:/signora-derived/runs/test/tables.md` và `results.json`, sinh bởi
 
 | Phương pháp | Macro-F1 | Top-1 | AUROC | FAR | Coverage | Đúng trong phần nhận |
 |---|---|---|---|---|---|---|
-| SVM RBF | NOT VERIFIED | NOT VERIFIED | NOT VERIFIED | NOT VERIFIED | NOT VERIFIED | NOT VERIFIED |
-| GRU (3 seed) | NOT VERIFIED | NOT VERIFIED | NOT VERIFIED | NOT VERIFIED | NOT VERIFIED | NOT VERIFIED |
-| TCN (3 seed) | NOT VERIFIED | NOT VERIFIED | NOT VERIFIED | NOT VERIFIED | NOT VERIFIED | NOT VERIFIED |
-| ST-GCN nhỏ (3 seed) | NOT VERIFIED | NOT VERIFIED | NOT VERIFIED | NOT VERIFIED | NOT VERIFIED | NOT VERIFIED |
+| SVM RBF | 0,169 | 0,232 | 0,521 | 0,000 | 0,003 | 0,000 |
+| GRU (3 seed) | 0,276 ± 0,007 | 0,334 ± 0,003 | 0,595 ± 0,011 | 0,051 ± 0,026 | 0,152 ± 0,016 | 0,700 ± 0,048 |
+| TCN (3 seed) | 0,337 ± 0,008 | 0,389 ± 0,012 | 0,588 ± 0,007 | 0,074 ± 0,011 | 0,167 ± 0,017 | 0,774 ± 0,038 |
+| ST-GCN nhỏ (3 seed) | 0,310 ± 0,007 | 0,374 ± 0,001 | 0,600 ± 0,013 | 0,098 ± 0,012 | 0,220 ± 0,021 | 0,733 ± 0,019 |
 
 **Bảng 2. Tập con 94 lớp, 253 clip test, 6 người**
 
 | Phương pháp | Macro-F1 | Top-1 | AUROC | FAR | Coverage | Đúng trong phần nhận |
 |---|---|---|---|---|---|---|
-| SVM RBF | NOT VERIFIED | NOT VERIFIED | NOT VERIFIED | NOT VERIFIED | NOT VERIFIED | NOT VERIFIED |
-| GRU (3 seed) | NOT VERIFIED | NOT VERIFIED | NOT VERIFIED | NOT VERIFIED | NOT VERIFIED | NOT VERIFIED |
-| TCN (3 seed) | NOT VERIFIED | NOT VERIFIED | NOT VERIFIED | NOT VERIFIED | NOT VERIFIED | NOT VERIFIED |
-| ST-GCN nhỏ (3 seed) | NOT VERIFIED | NOT VERIFIED | NOT VERIFIED | NOT VERIFIED | NOT VERIFIED | NOT VERIFIED |
+| SVM RBF | 0,339 | 0,407 | 0,482 | 0,000 | 0,000 | không có |
+| GRU (3 seed) | 0,530 ± 0,019 | 0,568 ± 0,020 | 0,697 ± 0,006 | 0,213 ± 0,012 | 0,497 ± 0,016 | 0,765 ± 0,073 |
+| TCN (3 seed) | 0,636 ± 0,044 | 0,668 ± 0,027 | 0,711 ± 0,015 | 0,161 ± 0,109 | 0,453 ± 0,115 | 0,894 ± 0,026 |
+| ST-GCN nhỏ (3 seed) | 0,622 ± 0,020 | 0,650 ± 0,020 | 0,696 ± 0,006 | 0,152 ± 0,010 | 0,433 ± 0,057 | 0,894 ± 0,009 |
 
 **Bảng 3. Mô hình ứng dụng, 270 clip test, 6 người.** Không so với bảng 1 và 2.
 
 | Nhóm từ | Lớp có clip test | Macro-F1 | Top-1 |
 |---|---|---|---|
-| 94 từ lõi | 94/94 | NOT VERIFIED | NOT VERIFIED |
-| 10 từ bổ sung | 7/10 | NOT VERIFIED | NOT VERIFIED |
+| 94 từ lõi | 94/94 | 0,608 | 0,648 |
+| 10 từ bổ sung | 7/10 | 0,560 | 0,588 |
 
 Ba từ **bạn, muốn, ai không có clip test**, nên không có điểm. Từ **nhà** học từ một người duy nhất.
 
-Phân tích lỗi: [CẦN ĐIỀN: các cặp từ hay nhầm từ `D:/signora-derived/runs/test/confusion.csv`, lớp yếu từ `per_class.csv`]. Kết quả theo từng người test nằm ở `per_signer.csv`: [CẦN ĐIỀN: mô hình có kém hẳn với người nào không].
+Trên 270 clip trong từ vựng và 426 clip ngoài từ vựng, mô hình ứng dụng có AUROC 0,684. Ở ngưỡng đã khoá, nó nhận 46,7% clip trong từ vựng và đúng 90,5% trong số đó, nhưng cũng nhận nhầm 18,8% clip ngoài từ vựng.
+
+**Đọc kết quả.**
+
+- **TCN và ST-GCN gần nhau.** Trên 94 từ, TCN hơn 0,014 macro-F1, nhỏ hơn độ lệch giữa ba seed (0,044), nên chưa thể nói TCN tốt hơn. Trên 447 từ, TCN hơn 0,027, lớn hơn dao động giữa seed, nhưng ST-GCN lại hơn ở một số người. Nhóm chưa kiểm định thống kê.
+- **Thứ hạng đổi giữa validation và test.** ST-GCN đứng thứ ba trên validation (0,535) nhưng gần ngang TCN trên test (0,622). Hai tập ít người và có độ phủ tay khác nhau (mục 15).
+- **Số từ tăng thì điểm giảm mạnh.** Cùng TCN, macro-F1 từ 0,636 (94 từ) xuống 0,337 (447 từ).
+- **Từ chối của SVM không dùng được.** Khoảng cách điểm giữa hai lớp đầu của SVM một-đối-một gần như luôn bằng một phiếu, nên không phân biệt được từ quen với từ lạ (AUROC 0,48 và 0,52). Quy tắc này đã chốt trước khi chạy nên được giữ nguyên. Macro-F1 và Top-1 không bị ảnh hưởng.
+
+**Các cặp hay nhầm** của TCN trên 94 từ, cộng ba seed: chăm sóc thành áo dài (13 lượt), trường cấp hai thành trường cấp ba (12), tự lập thành áo dài (11), ông ngoại thành áo phông (9). Có 12/94 từ sai hết ở cả ba seed, mỗi từ chỉ có 2–4 clip test của một người. Trên 447 từ, 197 từ có F1 bằng 0 ở cả ba seed.
+
+**Theo người.** TCN trên 94 từ đạt Top-1 0,808 với người 12 (66 clip) và 0,738 với người 11 (56 clip), nhưng chỉ 0,479 với người 10 (39 clip) và 0,361 với người 21 (12 clip). Vì vậy một con số trung bình không nói được hệ thống sẽ đúng bao nhiêu với một người mới. Bảng đầy đủ: `per_signer.csv`.
 
 ### 8.2 Tách từ trong chuỗi
 
 Chuỗi thử được ghép từ clip đơn: 60 chuỗi mỗi tập, 2–5 từ, nghỉ 700–1.500 ms. Cách đặt mốc tham chiếu dùng cùng phép đo tốc độ với bộ tách, nên kết quả **có thể lạc quan**.
 
-| Phép đo | Chuỗi tổng hợp | Video tự quay |
-|---|---|---|
-| F1 ranh giới (dung sai 300 ms) | NOT VERIFIED | NOT VERIFIED (chưa quay) |
-| Từ bị cắt thừa / gộp / bỏ sót | NOT VERIFIED | NOT VERIFIED |
-| WER trên chuỗi tổng hợp | NOT VERIFIED | không áp dụng |
+| Phép đo | Chuỗi tổng hợp, SI447 | Chuỗi tổng hợp, app | Video tự quay |
+|---|---|---|---|
+| Số từ | 215 | 216 | chưa quay |
+| F1 ranh giới (dung sai 300 ms) | 0,838 | 0,831 | NOT VERIFIED |
+| Từ bị cắt thừa / gộp / bỏ sót | 30 / 3 / 0 | 32 / 3 / 0 | NOT VERIFIED |
+| WER trên chuỗi tổng hợp (TCN) | 0,682 ± 0,099 | 0,727 | không áp dụng |
 
-Nguồn: `python -m ml.sequences.evaluate --role test`, kết quả lưu ở `D:/signora-derived/runs/test/sequences/`. Cấu hình nằm trong bundle đã freeze (từ `configs/segmentation-<nhánh>.json`, nếu đã khoá). Ngưỡng hiện tại là giá trị đặt theo kinh nghiệm.
+Nguồn: `python -m ml.sequences.evaluate --role test`, kết quả lưu ở `D:/signora-derived/runs/test/sequences/`. Cấu hình nằm trong bundle đã freeze (từ `configs/segmentation-<nhánh>.json`, nếu đã khoá). Ngưỡng được chọn trên chuỗi tổng hợp của validation, nơi F1 là 0,905 (SI447) và 0,923 (app); test thấp hơn ở cả hai. Lỗi chính là cắt thừa: một từ có chỗ giữ tay bị tách đôi, sinh thêm từ sai. WER cao vì cộng cả lỗi tách, lỗi nhận diện và thẻ "chưa chắc".
 
 ### 8.3 Tra cứu
 
@@ -282,12 +294,19 @@ Nguồn: `docs/retrieval/danh-gia-tra-cuu.md`, sinh từ `python -m ml.retrieval
 
 | Khâu | p50 | p95 |
 |---|---|---|
-| Trích điểm mỗi frame | NOT VERIFIED | NOT VERIFIED |
-| Chờ xác nhận khoảng nghỉ (cấu hình 500 ms) | NOT VERIFIED | NOT VERIFIED |
-| Chuẩn hoá và suy luận | NOT VERIFIED | NOT VERIFIED |
-| Từ lúc nghỉ đến lúc hiện từ | NOT VERIFIED | NOT VERIFIED |
+| Trích điểm mỗi frame (23.657 frame) | 21,3 ms | 22,8 ms |
+| Chờ xác nhận khoảng nghỉ (cấu hình 500 ms) | 500,1 ms | 635,4 ms |
+| Tính toán sau khi chốt nghỉ | 66 ms | 92 ms |
+| **Chuỗi: từ đầu khoảng nghỉ đến lúc thẻ hiện** | **573 ms** | **706 ms** |
+| **Một từ: từ lúc bấm Kết thúc đến lúc hiện kết quả** | **27 ms** | **31 ms** |
 
-Cách đo: máy cố định, một yêu cầu mỗi lần, có làm nóng, ít nhất 100 lượt. Script `scripts/measure_latency.py`, định nghĩa từng khâu ở `docs/ops/do-tre.md`. Mới có lượt chạy thử với hình và mô hình tổng hợp, không dùng làm kết quả. Tệp kết quả: [CẦN ĐIỀN: tên tệp đo chính thức trong `D:/signora-derived/latency/`].
+Phần lớn thời gian là khoảng nghỉ 500 ms mà bộ tách từ cố ý chờ. Trong phần tính toán, chuẩn hoá mất 4,3 ms và suy luận 2,1 ms (p50). RAM đỉnh: ứng dụng 982 MB, API 705 MB.
+
+Cách đo: máy cố định, một yêu cầu mỗi lần, bỏ 5 lượt làm nóng, 100 lượt hợp lệ trên 110 kết quả ở đường chuỗi và trên 218 ở đường một từ. Các lượt bị loại đều do API trả "không thấy đủ bàn tay", vì script bắt đầu ghi ở thời điểm bất kỳ của video. Ứng dụng chạy từ mã nguồn với API và mô hình thật trong Docker.
+
+**Nguồn hình là video ghép từ 12 clip huấn luyện của một người**, phát lặp như camera, không phải webcam. Độ trễ của camera và màn hình không nằm trong số này. Đây là số tốc độ, không phải số độ chính xác. Trên máy lúc đó còn khoảng 10 container khác không thuộc dự án.
+
+Nguồn: `D:/signora-derived/latency/20261225T102333Z-official-video.md` (mã `bd1e4d1`). Hai lượt trước không dùng: một lượt thiếu mẫu và một lượt bị dừng, do cửa sổ đo bị thu nhỏ. Định nghĩa từng khâu ở `docs/ops/do-tre.md`.
 
 Số tham khảo khi chọn bộ trích điểm (SN-001, 12 clip, chạy một mình): Holistic trung vị 21,1 ms/frame, p95 25,6 ms. Đây không phải độ trễ của ứng dụng.
 
@@ -295,8 +314,8 @@ Số tham khảo khi chọn bộ trích điểm (SN-001, 12 clip, chạy một m
 
 | Câu hỏi | Trả lời |
 |---|---|
-| Huấn luyện có thành công chưa? | NOT VERIFIED |
-| Thành công tới đâu? | NOT VERIFIED, trả lời bằng bảng 1–3 |
+| Huấn luyện có thành công chưa? | Có: 21/21 lần chạy xong; mọi phương pháp hơn xa đoán ngẫu nhiên (khoảng 0,011 Top-1 với 94 từ) |
+| Thành công tới đâu? | Đủ cho bản trình diễn có người xác nhận, chưa đủ để dùng tự động (bảng 1–3) |
 | Khi nào dừng? | Khi macro-F1 validation không tăng sau 40 epoch |
 | Khi nào cập nhật? | Khi có thêm người, thêm mẫu, hoặc đổi bộ trích điểm. Không cập nhật theo điểm test |
 
@@ -335,7 +354,7 @@ Các dịch vụ chạy bằng Docker Compose [25], chỉ mở ở `127.0.0.1`.
 
 ### CI/CD
 
-- **CI** trên GitHub Actions [26] kiểm định dạng, kiểu và chạy test trên Linux và Windows, kèm PostgreSQL thật. Lần chạy xanh gần nhất lúc viết: commit `afcf536` (24/12/2026, run 51432165784). Workflow đóng gói `.exe` cũng đã chạy đạt (commit `529e860`, run 51427664725).
+- **CI** trên GitHub Actions [26] kiểm định dạng, kiểu và chạy test trên Linux và Windows, kèm PostgreSQL thật. Lần chạy xanh gần nhất lúc viết: commit `4eaec73` (25/12/2026, run 51740451075). Workflow đóng gói `.exe` cũng đã chạy đạt (commit `529e860`, run 51427664725).
 - **Triển khai** dùng `scripts/deploy.ps1`. Script kiểm mã hash của image và mô hình, chạy suy luận thử, và tự quay về bản trước khi lỗi.
 - **CD tự động** đã có workflow, nhưng runner **chưa bật**. Hiện triển khai bằng tay.
 
@@ -350,13 +369,24 @@ Kết quả chạy thử ngày 24/12/2026 với mô hình tổng hợp, không p
 | Sửa manifest của bản đã phát hành | Từ chối |
 | Lui từ v0.0.2 về v0.0.1 | Thành công, 34 giây |
 
-Nguồn: `D:/signora-derived/sn013/run4/state/deploy.log`. Triển khai với mô hình thật: **NOT VERIFIED**.
+Nguồn: `D:/signora-derived/sn013/run4/state/deploy.log`. Ngày 25/12/2026, nhóm triển khai mô hình ứng dụng thật (`v0.1.0`, commit `4eaec73`, bundle `app-demo-tcn-seed0-aa681b20-4eaec73`) lên máy cá nhân của trưởng nhóm bằng cùng script: xong trong 25 giây, suy luận thử qua REST và WebSocket đều đạt, API dùng khoảng 0,7 GB RAM. Đây là manifest nội bộ, chưa phải bản phát hành trên GitHub.
 
 ### Bản `.exe`
 
 Bản đóng gói bằng PyInstaller [27] đã tự kiểm đạt trên máy phát triển, trong thư mục có dấu tiếng Việt và không có Python trong PATH: trích điểm, mở cửa sổ, phát bốn định dạng clip và gọi API. Gói phát hành ghi mã commit, và chỉ được ghép với API dựng từ cùng commit.
 
 Ngày 24/12/2026, bản này chạy cùng toàn bộ dịch vụ thật, với mô hình tổng hợp: tám mục tự kiểm đều đạt, và chạy liên tục 10 phút không có lỗi. Khi API dừng hoặc treo, ứng dụng báo lỗi và giữ các từ đã có. Nguồn: `docs/ops/kiem-toan-he-thong.md`.
+
+Ngày 25/12/2026, bản `.exe` dựng từ `4eaec73` chạy với API và mô hình thật. Nhóm mở sáu clip validation, chọn trước khi chạy:
+
+| Kết quả của app | Số clip |
+|---|---|
+| Nhận và đúng | 2 |
+| Nhận nhưng sai ("mẹ" thành "bố") | 1 |
+| "Chưa chắc", từ đúng đứng đầu gợi ý | 2 |
+| "Chưa chắc", từ đúng không có trong gợi ý | 1 |
+
+Tra cứu và phát clip cũng chạy đạt. Sáu clip chỉ để kiểm đường chạy, không phải số đo độ chính xác. Nguồn: `D:/signora-derived/real/exe.log`.
 
 **NOT VERIFIED** trên máy Windows sạch và với người thật trước camera.
 
@@ -382,7 +412,7 @@ Ngày 24/12/2026, bản này chạy cùng toàn bộ dịch vụ thật, với m
 | Quyền riêng tư | Không gửi hình, không lưu phiên | Xem mục 12 |
 | Phúc lợi | Hướng tới hỗ trợ giao tiếp | Chưa kiểm chứng lợi ích với người Điếc |
 | Tự do, tự chủ | Người dùng xác nhận mọi kết quả, luôn huỷ được | |
-| Sự tin tưởng | Báo "chưa chắc" thay vì đoán; công bố giới hạn | Tỷ lệ từ chối đúng chưa đo |
+| Sự tin tưởng | Báo "chưa chắc" thay vì đoán; công bố giới hạn | Vẫn nhận nhầm 18,8% clip ngoài từ vựng; bỏ qua hơn nửa số clip trong từ vựng |
 | Bền vững | Mạng nhỏ, chạy trên laptop | Chưa đo điện năng |
 | Nhân phẩm | Không tuyên bố hiểu thay người Điếc | Chưa có người Điếc góp ý cách trình bày |
 
@@ -445,16 +475,16 @@ Quy định của học phần về AI: **chưa xác nhận**, xem câu hỏi tr
 | Phạm Việt An | Dữ liệu, mô hình, đánh giá | [CẦN ĐIỀN] |
 | Nguyễn Đăng Dương | Ứng dụng, API, triển khai | [CẦN ĐIỀN] |
 
-Tới 24/12/2026, mọi commit trên `develop` do tài khoản của An tạo, gồm cả các phần thuộc phân công của Dương. Bảng đóng góp cần ghi đúng thực tế này.
+Tới 25/12/2026, mọi commit trên `develop` do tài khoản của An tạo, gồm cả các phần thuộc phân công của Dương. Bảng đóng góp cần ghi đúng thực tế này.
 
 ## 15. Giới hạn
 
 1. **Không có người biết ngôn ngữ ký hiệu kiểm chứng** nhãn, kết quả và cách trình bày.
-2. **Chưa có kết quả trên dữ liệu thật** ở thời điểm viết.
+2. **Độ chính xác còn thấp** với người chưa gặp, nhất là khi có 447 từ, và chênh nhiều giữa các người.
 3. **Ít mẫu, ít người.** Chênh lệch nhỏ giữa hai phương pháp có thể do ngẫu nhiên.
 4. **Mười từ bổ sung yếu hơn phần lõi.** "bạn", "muốn", "ai" không có clip test; "nhà" học từ một người; không từ nào có clip validation.
-5. **Ngưỡng của ứng dụng dựa trên tập nhỏ** (88 clip, 39/104 lớp). Phần dùng để chọn ngưỡng dưới 20 clip thì ngưỡng được ghi là `heuristic`.
-6. **Ngưỡng tách từ chưa hiệu chuẩn**, và chưa có video tự quay để kiểm.
+5. **Ngưỡng của ứng dụng dựa trên tập nhỏ**: 40 clip của 5 người, không có clip nào của mười từ bổ sung.
+6. **Phần tách từ chỉ kiểm trên chuỗi tổng hợp.** Nhóm khoá kết quả khi chưa có video tự quay, nên chưa có phép kiểm độc lập.
 7. **Từ vựng thiếu từ giao tiếp cơ bản** như "tôi", "không", "cảm ơn".
 8. **Không dùng biểu cảm khuôn mặt**, dù đây là một phần của ngôn ngữ ký hiệu.
 9. **Quyền từng clip chưa xác minh.**
@@ -464,7 +494,10 @@ Tới 24/12/2026, mọi commit trên `develop` do tài khoản của An tạo, g
 
 ## 16. Kết luận
 
-[CẦN ĐIỀN sau khi có kết quả: trả lời bốn câu hỏi ở mục 1, mỗi câu một đến hai câu, kèm số bảng].
+1. **Chuyển động phân biệt được các từ tới mức nào?** Một phần. Phương pháp tốt nhất, TCN, đạt macro-F1 0,636 trên 94 từ và 0,337 trên 447 từ (bảng 1, 2). ST-GCN nhỏ gần ngang.
+2. **Với người chưa gặp thì sao?** Các số trên đều đo với người chưa gặp. Kết quả chênh nhiều giữa từng người, nên cần thêm người trước khi kết luận chung.
+3. **Có biết từ chối từ lạ không?** Chưa đủ tốt. Mô hình ứng dụng đúng 90,5% khi nó chịu trả lời, nhưng chỉ trả lời 46,7% clip trong từ vựng và vẫn nhận nhầm 18,8% clip ngoài từ vựng. Vì vậy người dùng phải xác nhận từng từ.
+4. **Có phản hồi kịp không?** Có, trên máy thử. Từ lúc nghỉ tay đến lúc hiện từ mất 573 ms (p50) và 706 ms (p95), trong đó 500 ms là khoảng nghỉ cố ý chờ. Chưa đo với webcam và máy khác.
 
 Việc chưa xong và hướng tiếp theo: [huong-phat-trien.md](huong-phat-trien.md).
 

@@ -1,6 +1,6 @@
 # Slide, kịch bản demo và câu hỏi bảo vệ
 
-Bản nháp 24/12/2026. Thời lượng trình bày: [CẦN ĐIỀN: hỏi giảng viên]. Dàn ý này tính cho khoảng 10–12 phút nói và 5 phút demo. Chỗ ghi `[SỐ]` chỉ điền từ `D:/signora-derived/runs/test/tables.md` hoặc tệp nguồn ghi cạnh. Chưa có số thì nói "chưa đo".
+Bản nháp 25/12/2026. Thời lượng trình bày: [CẦN ĐIỀN: hỏi giảng viên]. Dàn ý này tính cho khoảng 10–12 phút nói và 5 phút demo. Chỗ ghi `[SỐ]` chỉ điền từ `D:/signora-derived/runs/test/tables.md` hoặc tệp nguồn ghi cạnh. Chưa có số thì nói "chưa đo".
 
 Tệp PPTX dựng từ mục 1 bằng `scripts/build_report.py`. Gạch đầu dòng lên slide, "Lời nói" vào ghi chú người nói. Dòng **Trình bày** chọn cách vẽ: `số lớn`, `hai cột`, `sơ đồ`, `ảnh <đường dẫn>`, `bảng <tên bảng trong bao-cao.md>: <cột>`. Bảng số liệu lấy thẳng từ `bao-cao.md`, nên chỉ cần điền số ở đó.
 
@@ -75,12 +75,12 @@ Tệp PPTX dựng từ mục 1 bằng `scripts/build_report.py`. Gạch đầu d
 
 - FAR: tỷ lệ clip ngoài từ vựng bị nhận nhầm. AUROC: khả năng phân biệt từ quen và từ lạ
 
-**Lời nói:** "[CẦN ĐIỀN sau khi có số: phương pháp nào tốt nhất, chênh bao nhiêu, có vượt dao động giữa ba seed không]."
+**Lời nói:** "TCN cao nhất ở cả hai bảng. Với 94 từ, TCN chỉ hơn ST-GCN 0,014, nằm trong dao động giữa ba seed, nên nhóm không nói TCN chắc chắn tốt hơn. Với 447 từ, khoảng cách là 0,027, lớn hơn dao động."
 
 ### Slide 10. Lỗi và mô hình của app
 **Trình bày:** bảng Bảng 3: Nhóm từ, Lớp có clip test, Macro-F1, Top-1
 
-- Ba cặp từ hay nhầm nhất: [SỐ]
+- Cặp hay nhầm (TCN, 94 từ, ba seed): chăm sóc → áo dài 13 lượt; trường cấp hai → trường cấp ba 12; tự lập → áo dài 11
 - "bạn", "muốn", "ai" không có clip test; "nhà" học từ một người
 
 **Lời nói:** "Ba từ này nhóm không có cơ sở để nói đúng bao nhiêu phần trăm, nên để trống thay vì ghi 0 hay đoán."
@@ -100,7 +100,7 @@ Tệp PPTX dựng từ mục 1 bằng `scripts/build_report.py`. Gạch đầu d
 - Docker Compose: API, PostgreSQL + pgvector, MLflow, Prometheus, Grafana
 - Bản lỗi tự lui về bản trước (đã thử với mô hình tổng hợp)
 
-**Lời nói:** "Trước khi thay bản đang chạy, script kiểm mã hash và chạy suy luận thử. Lỗi thì tự quay về bản cũ."
+**Lời nói:** "Từ lúc nghỉ tay đến lúc hiện từ mất khoảng 0,57 giây, phần lớn là khoảng nghỉ cố ý chờ. Số này đo với video phát lặp, chưa đo với webcam. Trước khi thay bản đang chạy, script kiểm mã hash và chạy suy luận thử. Lỗi thì tự quay về bản cũ."
 
 ### Slide 13. Đạo đức, quyền riêng tư, khai báo AI
 - Hình camera xử lý ngay trên máy: không gửi đi, không ghi lại, không lưu phiên
@@ -136,7 +136,7 @@ Tệp PPTX dựng từ mục 1 bằng `scripts/build_report.py`. Gạch đầu d
 | 0:00–0:30 | Chỉ trạng thái API và tên gói trong app | "App chỉ cho nhận diện khi phiên bản app và API khớp nhau." |
 | 0:30–1:30 | Tab **Một từ**: F5, ra dấu "xe máy", F5, xác nhận | "App đưa ba ứng viên. Người dùng là người quyết định." |
 | 1:30–2:00 | F5, để tay ngoài khung hình, F5 | "Không thấy tay thì app báo lý do, không đoán." |
-| 2:00–2:30 | Ra một động tác ngoài từ vựng | "Mong đợi là 'chưa chắc'. Vẫn có thể nhận nhầm, tỷ lệ đo được là [SỐ]." |
+| 2:00–2:30 | Ra một động tác ngoài từ vựng | "Mong đợi là 'chưa chắc'. Vẫn có thể nhận nhầm, tỷ lệ đo được là 18,8% số clip ngoài từ vựng." |
 | 2:30–3:30 | Tab **Chuỗi ký hiệu**: hai từ, nghỉ rõ ở giữa, sửa một thẻ, xác nhận câu | "Câu chỉ được ghép từ các thẻ, app không tự thêm từ." |
 | 3:30–4:30 | Tab **Tra cứu**: "mẹ đau bụng đi bệnh viện", rồi "tôi muốn uống nước" | "Câu đầu tìm đủ bốn cụm. Câu sau báo từ 'tôi' chưa có trong từ điển." |
 | 4:30–5:00 | Mở Grafana, chỉ độ trễ và số lượt "chưa chắc" | "Đây là số liệu của chính phiên vừa chạy." |
@@ -165,13 +165,13 @@ Khi dùng video dự phòng phải nói rõ đó là video quay sẵn, ngày qua
 ### Dữ liệu và đánh giá
 
 **Độ chính xác bao nhiêu?**
-[CẦN ĐIỀN: macro-F1 và Top-1 của phương pháp tốt nhất, kèm số lớp, số clip, số người]. Chưa có số thì trả lời: "Nhóm chưa có kết quả trên dữ liệu thật."
+Tốt nhất là TCN. Với 94 từ: macro-F1 0,636, Top-1 0,668, đo trên 253 clip của 6 người chưa gặp. Với 447 từ: 0,337 và 0,389, trên 887 clip của 12 người. Mô hình trong app có Top-1 0,648 trên 94 từ lõi; khi nó chịu trả lời thì đúng 90,5%, nhưng nó chỉ trả lời 46,7% số clip.
 
-**Sao điểm thấp hơn nhiều bài báo?** *(chỉ dùng nếu đúng với kết quả)*
+**Sao điểm thấp hơn nhiều bài báo?** 
 Các bài khác thường khác về dữ liệu, số từ và cách chia, nên không so trực tiếp được. Tập của nhóm có trung vị 4 clip học mỗi từ và test trên người chưa gặp.
 
 **Làm sao chắc không rò rỉ dữ liệu test?**
-Ba tập không có người chung. Mã chặn clip của người test khi học và chọn ngưỡng. Nhóm so mã hash để tìm tệp trùng và không thấy cặp nào nối người test với người khác. Hình cùng nguồn nhưng khác tệp thì phải xem tay. [CẦN ĐIỀN: kết quả An xem tay].
+Ba tập không có người chung. Mã chặn clip của người test khi học và chọn ngưỡng. Nhóm so mã hash để tìm tệp trùng và không thấy cặp nào nối người test với người khác. Hình cùng nguồn nhưng khác tệp thì phải xem tay. An đã xem tay các cặp nghi ngờ và bỏ một clip khỏi validation vì cùng lần quay với một clip test. Không loại trừ được hết trường hợp một người mang hai mã.
 
 **Sao có cặp trùng mà vẫn giữ?**
 35 cặp ở train, 20 ở validation, 5 ở test, đều nằm trong cùng một tập. Nhóm giữ nguyên bộ công bố để so sánh được, và ghi rõ trong thẻ dữ liệu.
@@ -197,7 +197,7 @@ Ba mạng cùng dữ liệu, cùng ngân sách, mỗi mạng một cấu hình c
 Không. Điểm chưa được hiệu chuẩn, chỉ dùng để so với ngưỡng.
 
 **Ngưỡng "chưa chắc" chọn thế nào?**
-Trên validation, để nhận đúng nhiều mà ít nhận nhầm từ lạ. Với app, nếu phần dữ liệu để chọn quá nhỏ thì ngưỡng được ghi là `heuristic`. [CẦN ĐIỀN: trường hợp thực tế, xem `threshold_source` trong `results.json`].
+Trên validation, để nhận đúng nhiều mà ít nhận nhầm từ lạ. Với app, nếu phần dữ liệu để chọn quá nhỏ thì ngưỡng được ghi là `heuristic`. Lần này ngưỡng của app chọn được trên validation, với 40 clip của 5 người, không có clip nào của mười từ bổ sung.
 
 **Vì sao không dùng nét mặt?**
 Mô hình chính chưa dùng điểm mặt. Nét mặt có mang nghĩa, nên đây là giới hạn thật. Nhóm chưa đo ảnh hưởng.
@@ -208,7 +208,7 @@ Mô hình chính chưa dùng điểm mặt. Nét mặt có mang nghĩa, nên đ�
 Chưa. App tách từ theo khoảng nghỉ rồi ghép theo thứ tự ra dấu. Ngữ pháp ngôn ngữ ký hiệu khác tiếng Việt, nên chuỗi ghép không phải bản dịch.
 
 **Đo tách từ trên dữ liệu ghép thì có đáng tin không?**
-Chỉ một phần. Mốc tham chiếu dùng cùng phép đo với bộ tách nên kết quả có thể lạc quan. Kiểm độc lập là video tự quay. [CẦN ĐIỀN: đã quay chưa, kết quả].
+Chỉ một phần. Mốc tham chiếu dùng cùng phép đo với bộ tách nên kết quả có thể lạc quan. Kiểm độc lập là video tự quay. Nhóm chưa quay, và đã khoá kết quả mà không có phần này. F1 ranh giới trên chuỗi tổng hợp là 0,838.
 
 **Vì sao cần Docker và cơ sở dữ liệu vector cho bài toán nhỏ?**
 Với 1.182 nhãn, tìm trong bộ nhớ cũng đủ nhanh. Nhóm dùng pgvector để danh mục, vector và phiên bản nằm cùng một chỗ, và để đáp ứng phần vận hành của đề tài. Với quy mô này, đó không phải lựa chọn bắt buộc về hiệu năng.

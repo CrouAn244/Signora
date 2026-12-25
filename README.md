@@ -7,7 +7,7 @@ Nguyên mẫu hỗ trợ giao tiếp giữa ngôn ngữ ký hiệu Việt Nam v�
 
 Hệ thống không dịch câu và không thay người phiên dịch. Nhóm chưa có người biết ngôn ngữ ký hiệu kiểm chứng.
 
-> **Trạng thái 24/12/2026:** chưa có mô hình học từ dữ liệu thật, vì cổng dữ liệu còn chờ xem tay. Các bước ở mục 4 và 5 chạy được với mô hình tổng hợp để thử hệ thống. Chi tiết: [việc chưa xong](docs/report/huong-phat-trien.md).
+> **Trạng thái 25/12/2026:** đã huấn luyện và chấm test trên dữ liệu thật; mô hình 104 từ của app chạy được trong API cục bộ. Checkpoint không nằm trong repo, nên bản sao mới vẫn dùng mô hình tổng hợp để thử hệ thống ở mục 4 và 5. Chưa thử với người thật trước camera. Chi tiết: [việc chưa xong](docs/report/huong-phat-trien.md).
 
 ## 1. Cần có
 
